@@ -20,14 +20,14 @@ export function ReductionPortfolioCard() {
     <div className="reduction-statuses">
       {projectStatusData.map(status => <button key={status.id} type="button" data-status={status.id}
         aria-pressed={selected === status.id}
-        aria-label={`${status.name}, ${status.count} projects, ${format(status.tonnage)} tonnes CO₂ equivalent`}
+        aria-label={`${status.name} ${status.count} projects, ${format(status.tonnage)} tonnes CO₂ equivalent`}
         onPointerEnter={() => setPreview(status.id)} onPointerLeave={() => setPreview(null)}
         onFocus={() => setPreview(status.id)} onBlur={() => setPreview(null)}
         onClick={() => setSelected(selected === status.id ? null : status.id)}
         onKeyDown={event => {
           if (event.key === 'Escape') { setSelected(null); setPreview(null); }
         }}>
-        <span className="reduction-dot" aria-hidden="true" />{status.name}<strong>{status.count}</strong>
+        <span className="reduction-dot" aria-hidden="true" />{status.name}{' '}<strong>{status.count}</strong>
       </button>)}
     </div>
     <p className="bento-caption">{current ? `${format(current.tonnage)} tCO₂e · Sample portfolio` : 'Sample portfolio'}</p>

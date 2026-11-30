@@ -352,7 +352,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .scope-unit { font-size: var(--font-label); color: var(--text-secondary); white-space: nowrap; }
 .overview-analysis .emissions-chart { margin-top: 0; }
 .emissions-chart .chart-note { margin-top: 18px; font-size: var(--font-label); color: var(--text-secondary); }
-.overview-assurance { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; column-gap: 20px; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --motion-fast: 0ms; --motion-standard: 0ms; --motion-panel: 0ms; --motion-chart: 0ms; }
@@ -425,8 +424,11 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .reference-plot .axis { visibility: visible; grid-template-columns: repeat(5, 1fr) 0; }
 }
 
-.annual-highlights { margin-top: 32px; padding: 9px; border-radius: 10px; background: #eef2f5; }
-.highlights-panel { background: var(--surface-page); border: 1px solid #dbe3ec; border-radius: 8px; padding: 16px; color: #273143; }
+.annual-highlights { margin-top: 32px; }
+.analytics-panel-shell { padding: 9px; border-radius: 10px; background: #eef2f5; }
+.workspace-section + .analytics-panel-shell { padding-top: 9px; border-top: 0; }
+.analytics-panel { min-width: 0; background: var(--surface-page); border: 1px solid #dbe3ec; border-radius: 8px; padding: 16px; }
+.highlights-panel { color: #273143; }
 .highlights-panel h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 16px; border-bottom: 1px solid #edf0f3; font-size: 15px; font-weight: 600; }
 .highlights-panel h2 span { font-size: 13px; font-weight: 400; color: #52647d; }
 .highlights-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 26px 12px; }
@@ -505,11 +507,7 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   --timeline-scope2: #57b7bf;
   --timeline-scope3: #a9dce0;
   color: var(--timeline-ink);
-  border: 1px solid #dbe3ec;
-  border-radius: 10px;
-  padding: 16px;
 }
-.workspace-section + .emission-timeline { padding-top: 16px; border-top-color: #dbe3ec; }
 .timeline-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-bottom: 12px; border-bottom: 1px solid var(--border-subtle); }
 .timeline-heading h2, .timeline-insights h3 { font-size: 16px; font-weight: 600; }
 .timeline-heading .control > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -729,3 +727,55 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .capsule-panel::backdrop { background: var(--surface-page); }
 }
 @media (prefers-reduced-motion: reduce) { .capsule-loading > span { animation: none; } }
+
+.savings-progress > h3, .savings-values dt {
+  color: var(--text-secondary); font-size: var(--font-metadata); font-weight: 600;
+  letter-spacing: .04em; text-transform: uppercase;
+}
+.savings-progress > h3 { margin-bottom: 3px; }
+.savings-gauge {
+  position: relative; display: block; width: min(100%, 210px); margin-inline: auto;
+  padding: 0; border: 1px solid transparent; border-radius: var(--radius-control);
+  background: transparent; cursor: pointer;
+  transition: background-color var(--motion-standard), border-color var(--motion-standard);
+}
+.savings-gauge:is(:hover, :focus-visible, [aria-pressed="true"]) { background: var(--surface-subtle); }
+.savings-gauge[aria-pressed="true"] { border-color: var(--action-primary); }
+.savings-gauge svg { display: block; width: 100%; height: auto; }
+.savings-gauge line { stroke: var(--border-control); stroke-width: 3.5; }
+.savings-gauge line[data-complete="true"] { stroke: #075364; }
+.savings-gauge[data-entered="true"] line[data-complete="true"] {
+  animation: highlight-fade var(--motion-chart) var(--ease-standard) var(--segment-delay) backwards;
+}
+.savings-gauge-badge {
+  position: absolute; inset: auto 0 4px; width: max-content; margin-inline: auto; padding: 3px 8px;
+  color: var(--text-primary); background: var(--surface-page); border-radius: var(--radius-pill);
+  border: 1px solid var(--border-subtle); font-size: var(--font-metadata); opacity: 0;
+  transition: opacity var(--motion-standard);
+}
+.savings-gauge:is(:hover, :focus-visible, [aria-pressed="true"]) .savings-gauge-badge { opacity: 1; }
+.savings-values { display: flex; justify-content: space-between; gap: 8px; margin-block: 6px; }
+.savings-values div:last-child { text-align: end; }
+.savings-values dd { color: #075364; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.savings-values div:last-child dd { color: var(--text-secondary); }
+.savings-values dd span { font-size: var(--font-metadata); font-weight: 400; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .savings-gauge[data-entered="true"] line[data-complete="true"] { animation: none; } }
+
+@media (max-width: 479px) { .analytics-panel { padding: 12px; } }
+
+.bento-footprint-caption { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 8px; }
+.bento-peak { padding: 2px 7px; color: #176771; background: #edf7f7; border-radius: var(--radius-pill); }
+.bento-footprint .bento-chart { --axis-width: 58px; position: relative; grid-template-columns: var(--axis-width) minmax(0, 1fr); }
+.bento-footprint .bento-chart svg { height: 140px; color: var(--bento-scope1); }
+.bento-footprint .bento-axis { position: relative; display: block; padding: 0; }
+.bento-footprint .bento-axis span { position: absolute; inset-inline-end: 8px; transform: translateY(-50%); }
+.bento-footprint .bento-axis span:nth-child(1) { top: 13%; }
+.bento-footprint .bento-axis span:nth-child(2) { top: 52%; }
+.bento-footprint .bento-axis span:nth-child(3) { top: 91%; }
+.bento-footprint .bento-months { margin-inline-start: 58px; }
+.bento-footprint .bento-line { stroke: #176771; stroke-width: 2.5px; stroke-linecap: round; }
+.bento-footprint-area { animation: highlight-fade var(--motion-chart) var(--ease-standard) both; }
+.bento-peak-guide { fill: none; stroke: var(--bento-scope1); stroke-dasharray: 3 4; opacity: .45; vector-effect: non-scaling-stroke; }
+.bento-peak-dot {
+  position: absolute; pointer-events: none; left: calc(var(--axis-width) + (100% - var(--axis-width)) * var(--peak-x)); width: 8px; height: 8px; transform: translate(-50%, -50%); border: 1px solid var(--surface-page); border-radius: 50%; background: #176771; }
+@media (prefers-reduced-motion: reduce) { .bento-footprint-area { animation: none; } }

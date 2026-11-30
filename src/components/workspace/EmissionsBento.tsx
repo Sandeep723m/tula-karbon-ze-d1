@@ -1,4 +1,5 @@
-import { useState, type CSSProperties } from 'react';
+import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useInView } from 'motion/react';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, SelectField } from './Controls';
 import { ReductionPortfolioCard } from './ReductionPortfolioCard';
@@ -9,14 +10,25 @@ const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
 export function EmissionsBento({ data }: { data: YearEmissionsData }) {
+  const areaGradient = useId();
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
   const scopes = scopeKeys.map(key => ({ key, amount: data.scopes[key].value }));
   const total = scopes.reduce((sum, item) => sum + item.amount, 0);
   const first = total ? scopes[0].amount / total * 100 : 0;
   const second = total ? first + scopes[1].amount / total * 100 : 0;
   const series = data.monthly.map(month => ({ month: month.month, amount: scope === 'all' ? month.total : month[scope] }));
-  const max = Math.max(1, ...series.map(item => item.amount));
-  const points = series.map(({ amount }, index) => ({ x: 3 + index * 394 / Math.max(1, series.length - 1), y: 91 - amount / max * 78 }));
+  const highest = Math.max(1, ...series.map(item => item.amount));
+  const lowest = Math.min(highest, ...series.map(item => item.amount));
+  const spread = Math.max(highest - lowest, highest * 0.12);
+  const step = 10 ** Math.floor(Math.log10(spread / 4));
+  const floor = Math.max(0, Math.floor((lowest - spread * 0.14) / step) * step);
+  const ceiling = Math.ceil((highest + spread * 0.14) / step) * step;
+  const ticks = [ceiling, (ceiling + floor) / 2, floor];
+  const points = series.map(({ amount }, index) => ({
+    x: 3 + index * 394 / Math.max(1, series.length - 1),
+    y: 91 - (amount - floor) / (ceiling - floor) * 78,
+  }));
+  const peakIndex = series.findIndex(item => item.amount === highest);
   const line = points.map((point, index) => {
     const previous = points[index - 1];
     if (!previous) return `M ${point.x} ${point.y}`;
@@ -44,11 +56,7 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
         <p className="bento-caption">Select a scope to update the footprint chart.</p>
       </article>
       <ReductionPortfolioCard />
-      <article className="bento-card bento-context">
-        <h3>Reporting basis</h3>
-        <p>Scope 2 uses the location-based method. Biogenic CO₂ is reported separately from gross emissions.</p>
-        <ActionLink href="#trends">Explore trends &amp; pathway</ActionLink>
-      </article>
+      <SavingsProgress />
       <article className="bento-card bento-sources">
         <h3>Top emission sources</h3>
         <ul>{sources.map(source => <li key={source.id}>
@@ -58,7 +66,7 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
       </article>
       <article className="bento-card bento-activity">
         <h3>Recent reporting months</h3>
-        <ul>{data.monthly.slice(-4).reverse().map(month => <li key={month.month}>
+        <ul>{data.monthly.slice(-9).reverse().map(month => <li key={month.month}>
           <span>{month.month} {data.year}</span><strong>{number(month.total)} tCO₂e</strong>
         </li>)}</ul>
         <ActionLink variant="secondary" href="#records">View activity records</ActionLink>
@@ -71,13 +79,28 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
           </SelectField>
         </header>
         <figure>
-          <figcaption className="metadata">Monthly emissions · tCO₂e</figcaption>
+          <figcaption className="bento-footprint-caption">
+            <span className="metadata">Monthly sample emissions · tCO₂e</span>
+            {peakIndex >= 0 && <span className="bento-peak metadata">Peak · {series[peakIndex].month} · {number(highest)}</span>}
+          </figcaption>
           <div className="bento-chart">
-          <div className="bento-axis" aria-hidden="true"><span>{number(max)}</span><span>{number(max / 2)}</span><span>0</span></div>
-          <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-            <path className="bento-chart-grid" d="M0 13H400 M0 52H400 M0 91H400" />
-            <path key={`${scope}-${data.year}`} className="bento-line" pathLength="1" d={line} />
-          </svg>
+            <div className="bento-axis" aria-hidden="true">{ticks.map(value => <span key={value}>{number(value)}</span>)}</div>
+            <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id={areaGradient} x2="0" y2="1">
+                  <stop offset="0" stopColor="currentColor" stopOpacity=".18" />
+                  <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
+                </linearGradient>
+              </defs>
+              <path className="bento-chart-grid" d="M0 13H400 M0 52H400 M0 91H400" />
+              <g key={`${scope}-${data.year}`}>
+                {points.length > 0 && <path className="bento-footprint-area" d={`${line} L ${points.at(-1)?.x} 91 H ${points[0].x} Z`} fill={`url(#${areaGradient})`} />}
+                <path className="bento-line" pathLength="1" d={line} />
+              </g>
+              {peakIndex >= 0 && <path className="bento-peak-guide" d={`M ${points[peakIndex].x} ${points[peakIndex].y} V 91`} />}
+            </svg>
+            {peakIndex >= 0 && <span className="bento-peak-dot" aria-hidden="true"
+              style={{ '--peak-x': points[peakIndex].x / 400, top: `${points[peakIndex].y}%` } as CSSProperties} />}
           </div>
           <div className="bento-months" aria-hidden="true">{series.map(item => <span key={item.month}>{item.month}</span>)}</div>
           <details><summary>View monthly values</summary>
@@ -87,4 +110,39 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
       </article>
     </div>
   </section>;
+}
+
+
+function SavingsProgress() {
+  const saved = 3740;
+  const goal = 4380;
+  const progress = saved / goal;
+  const tickCount = 13;
+  const gauge = useRef<HTMLButtonElement>(null);
+  const inView = useInView(gauge, { once: true, amount: 0.25 });
+  const [selected, setSelected] = useState(false);
+
+  return <article className="bento-card bento-context savings-progress" aria-labelledby="savings-progress-title">
+    <h3 id="savings-progress-title">Almost there!</h3>
+    <button ref={gauge} className="savings-gauge" type="button" aria-pressed={selected}
+      aria-label={`Savings progress: ${number(progress * 100)}% of the net zero goal`}
+      data-entered={inView} onClick={() => setSelected(!selected)}
+      onKeyDown={event => { if (event.key === 'Escape') setSelected(false); }}>
+      <svg viewBox="0 0 210 108" aria-hidden="true">
+        {Array.from({ length: tickCount }, (_, index) => {
+          const angle = Math.PI * (1 - index / (tickCount - 1));
+          const x = Math.cos(angle);
+          const y = Math.sin(angle);
+          return <line key={index} x1={105 + 63 * x} y1={103 - 63 * y}
+            x2={105 + 101 * x} y2={103 - 101 * y} data-complete={index < Math.floor(progress * tickCount)}
+            style={{ '--segment-delay': `${index * 18}ms` } as CSSProperties} />;
+        })}
+      </svg>
+      <span className="savings-gauge-badge" aria-hidden="true">{number(progress * 100)}% of goal</span>
+    </button>
+    <dl className="savings-values">
+      <div><dt>Total saved</dt><dd>{number(saved)} <span>kg CO₂</span></dd></div>
+      <div><dt>Net zero goal</dt><dd>{number(goal)} <span>kg CO₂</span></dd></div>
+    </dl>
+  </article>;
 }

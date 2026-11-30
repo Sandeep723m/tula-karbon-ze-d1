@@ -29,7 +29,7 @@ The active tokens and shared styles are in `src/workspace.css`. Earlier demo com
 
 ## Motion
 
-CSS tokens define 120ms fast feedback, 180ms standard interactions, 240ms panel motion and 350ms chart transitions. Motion for React honors the operating system preference. The secondary Overview provenance section can move four pixels into place on first view and remains readable throughout. Essential figures, navigation and validation appear immediately.
+CSS tokens define 120ms fast feedback, 180ms standard interactions, 240ms panel motion and 350ms chart transitions. Motion for React honors the operating system preference. Essential figures, navigation and validation appear immediately.
 
 ## Reference fidelity for UI testing
 

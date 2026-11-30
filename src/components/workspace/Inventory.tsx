@@ -3,7 +3,6 @@ import { EMISSIONS_DATA } from '../../data/emissionsData';
 import { ORG_HIERARCHY, projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, InputField, SelectField } from './Controls';
-import { AnalyticsSection } from './ProductMotion';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 
@@ -60,8 +59,8 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
           <ActionLink variant="primary" href="#records">View activity records</ActionLink>
         </div>
       </div>
-      <section className="annual-highlights" aria-labelledby="annual-highlights-title">
-        <div className="highlights-panel">
+      <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
+        <div className="highlights-panel analytics-panel">
           <h2 id="annual-highlights-title">Annual carbon emissions highlights <span>{data.year}</span></h2>
           <dl className="highlights-grid">
             {metrics.map(metric => <HighlightMetric key={metric.label} {...metric} yearIndex={yearIndex} />)}
@@ -70,19 +69,14 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
       </section>
     </section>
     <EmissionsBento data={data} />
-    <section className="workspace-section overview-analysis">
-      <EmissionsChart title="Scope 1 by month" periodLabel="Month" columns series={referenceMonthly}
-        referencePathway={160}
-        note="Illustrative UI test data based on the supplied reference." />
+    <section className="workspace-section overview-analysis analytics-panel-shell">
+      <div className="analytics-panel">
+        <EmissionsChart title="Scope 1 by month" periodLabel="Month" columns series={referenceMonthly}
+          referencePathway={160}
+          note="Illustrative UI test data based on the supplied reference." />
+      </div>
     </section>
     <EmissionTimeline data={data} />
-    <AnalyticsSection className="workspace-section overview-assurance">
-      <div>
-        <h2>Inventory provenance</h2>
-        <p>Bundled sample inventory. Applied factors, calorific values, carbon origin and GWP set are unavailable.</p>
-      </div>
-      <ActionLink href="#trends">View trends &amp; pathway</ActionLink>
-    </AnalyticsSection>
   </>;
 }
 
