@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, SelectField } from './Controls';
@@ -10,7 +10,6 @@ const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
 export function EmissionsBento({ data }: { data: YearEmissionsData }) {
-  const areaGradient = useId();
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
   const scopes = scopeKeys.map(key => ({ key, amount: data.scopes[key].value }));
   const total = scopes.reduce((sum, item) => sum + item.amount, 0);
@@ -86,15 +85,9 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
           <div className="bento-chart">
             <div className="bento-axis" aria-hidden="true">{ticks.map(value => <span key={value}>{number(value)}</span>)}</div>
             <svg viewBox="0 0 400 100" preserveAspectRatio="none" aria-hidden="true">
-              <defs>
-                <linearGradient id={areaGradient} x2="0" y2="1">
-                  <stop offset="0" stopColor="currentColor" stopOpacity=".18" />
-                  <stop offset="1" stopColor="currentColor" stopOpacity=".015" />
-                </linearGradient>
-              </defs>
               <path className="bento-chart-grid" d="M0 13H400 M0 52H400 M0 91H400" />
               <g key={`${scope}-${data.year}`}>
-                {points.length > 0 && <path className="bento-footprint-area" d={`${line} L ${points.at(-1)?.x} 91 H ${points[0].x} Z`} fill={`url(#${areaGradient})`} />}
+                {points.length > 0 && <path className="bento-footprint-area" d={`${line} L ${points.at(-1)?.x} 91 H ${points[0].x} Z`} />}
                 <path className="bento-line" pathLength="1" d={line} />
               </g>
               {peakIndex >= 0 && <path className="bento-peak-guide" d={`M ${points[peakIndex].x} ${points[peakIndex].y} V 91`} />}

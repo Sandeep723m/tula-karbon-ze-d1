@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { EMISSIONS_DATA } from '../../data/emissionsData';
 import { ORG_HIERARCHY, projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
@@ -69,21 +69,21 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
       </section>
     </section>
     <EmissionsBento data={data} />
-    <section className="workspace-section overview-analysis analytics-panel-shell">
-      <div className="analytics-panel">
-        <EmissionsChart title="Scope 1 by month" periodLabel="Month" columns series={referenceMonthly}
-          referencePathway={160}
-          note="Illustrative UI test data based on the supplied reference." />
-      </div>
-    </section>
-    <EmissionTimeline data={data} />
+    <div className="overview-chart-grid">
+      <section className="workspace-section overview-analysis analytics-panel-shell">
+        <div className="analytics-panel">
+          <EmissionsChart title="Scope 1 by month" periodLabel="Month" columns series={referenceMonthly}
+            referencePathway={160} />
+        </div>
+      </section>
+      <EmissionTimeline data={data} />
+    </div>
   </>;
 }
 
 function HighlightMetric({ label, values, unit, sample, yearIndex }: {
   label: string; values: number[]; unit: string; sample: boolean; yearIndex: number;
 }) {
-  const gradient = useId();
   const history = values.slice(0, yearIndex + 1);
   // Use the first two years for a visible trend when the earliest year is selected.
   const trend = history.length > 1 ? history : values.slice(0, 2);
@@ -121,8 +121,7 @@ function HighlightMetric({ label, values, unit, sample, yearIndex }: {
         }}>
         <span>{delta === null ? 'Trend' : `${tonnes(Math.abs(delta))} ${delta > 0 ? '↑' : delta < 0 ? '↓' : '—'}`}</span>
         <svg key={yearIndex} viewBox="0 0 56 38" aria-hidden="true">
-          <defs><linearGradient id={gradient} x2="0" y2="1"><stop stopColor="currentColor" stopOpacity=".22" /><stop offset="1" stopColor="currentColor" stopOpacity="0" /></linearGradient></defs>
-          <path className="highlight-area" d={`${curve} L ${last.x} 38 H ${first.x} Z`} fill={`url(#${gradient})`} />
+          <path className="highlight-area" d={`${curve} L ${last.x} 38 H ${first.x} Z`} />
           <path className="highlight-line" d={curve} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
           <circle className="highlight-point" cx={last.x} cy={last.y} r="2" fill="currentColor" />
         </svg>
@@ -197,19 +196,18 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
       </div>)}
     </div>
     {note && <p className="chart-note">{note}</p>}
-    <details>
+    {!preview && <details>
       <summary>Chart data</summary>
       <div className="table-scroll" role="region" aria-label={`${title} data`} tabIndex={0}>
-      <table>
-        <caption className="visually-hidden">{title}</caption>
-        <thead><tr><th scope="col">{periodLabel}</th><th scope="col" className="numeric">tCO₂e</th>{preview && <><th scope="col" className="numeric">Fossil</th><th scope="col" className="numeric">Biogenic</th><th scope="col" className="numeric">Pathway</th></>}</tr></thead>
-        <tbody>{series.map(({ period, value, biogenic }) => <tr key={period}>
-          <th scope="row">{period}</th><td className="numeric">{tonnes(value)}</td>
-          {biogenic !== undefined && <><td className="numeric">{tonnes(value - biogenic)}</td><td className="numeric">{tonnes(biogenic)}</td><td className="numeric">{referencePathway}</td></>}
-        </tr>)}</tbody>
-      </table>
+        <table>
+          <caption className="visually-hidden">{title}</caption>
+          <thead><tr><th scope="col">{periodLabel}</th><th scope="col" className="numeric">tCO₂e</th></tr></thead>
+          <tbody>{series.map(({ period, value }) => <tr key={period}>
+            <th scope="row">{period}</th><td className="numeric">{tonnes(value)}</td>
+          </tr>)}</tbody>
+        </table>
       </div>
-    </details>
+    </details>}
   </figure>;
 }
 
