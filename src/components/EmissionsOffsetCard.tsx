@@ -1,28 +1,12 @@
 import React, { useRef, useState } from 'react';
 import { AnimatePresence, motion, useInView, useReducedMotion } from 'framer-motion';
 import { YearEmissionsData } from '../types';
+import { projectStatusData, type ProjectStatusId, type ProjectStatusDatum } from '../data/reductionPortfolio';
 
 interface EmissionsOffsetCardProps {
   data: YearEmissionsData;
   onOpenOffsetModal?: () => void;
 }
-
-type ProjectStatusId = 'in-progress' | 'completed' | 'in-review' | 'on-hold';
-
-interface ProjectStatusDatum {
-  id: ProjectStatusId;
-  name: string;
-  count: number;
-  tonnage: number;
-  color: string;
-}
-
-const projectStatusData: ProjectStatusDatum[] = [
-  { id: 'in-progress', name: 'In Progress', count: 23, tonnage: 21400, color: '#FF7925' },
-  { id: 'completed', name: 'Completed', count: 13, tonnage: 11200, color: '#F5C728' },
-  { id: 'in-review', name: 'In Review', count: 3, tonnage: 3100, color: '#A45CE9' },
-  { id: 'on-hold', name: 'On Hold', count: 3, tonnage: 1800, color: '#A7A8B8' }
-];
 
 const MAX_SEGMENTS = 56;
 const CENTER_X = 200;

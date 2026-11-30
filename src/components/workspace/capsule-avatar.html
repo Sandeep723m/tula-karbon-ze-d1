@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="referrer" content="no-referrer">
+  <title>Capsule Pal</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: transparent !important; }
+    #capsule { position: absolute; inset: -35%; }
+    #capsule .framer-6fsz55,
+    #capsule [role="img"]:has(> canvas) { background: transparent !important; }
+  </style>
+  <!-- Bare imports in the versioned export resolve to the matching Framer preview runtime. -->
+  <script type="importmap">
+{
+  "imports": {
+    "react": "data:text/javascript,import%20%7B%20s%20as%20initialize%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B%0Ainitialize%28%29%3B%0Aexport%20%7B%20A%20as%20useContext%2C%20C%20as%20useId%2C%20P%20as%20Fragment%2C%20b%20as%20useRef%2C%20j%20as%20useMemo%2C%20_%20as%20useState%2C%20p%20as%20forwardRef%2C%20d%20as%20createElement%2C%20y%20as%20useEffect%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B",
+    "react/jsx-runtime": "data:text/javascript,import%20%7B%20s%20as%20initialize%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B%0Ainitialize%28%29%3B%0Aexport%20%7B%20o%20as%20jsx%2C%20o%20as%20jsxs%2C%20P%20as%20Fragment%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B",
+    "react-dom/client": "data:text/javascript,import%20%7B%20n%20as%20initialize%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B%0Ainitialize%28%29%3B%0Aexport%20%7B%20r%20as%20createRoot%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Freact.Dxe_2v0O.mjs%22%3B",
+    "framer": "data:text/javascript,import%20%7B%20O%20as%20initialize%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Fframer.CNA8Br3C.mjs%22%3B%0Ainitialize%28%29%3B%0Aexport%20%7B%20C%20as%20getFonts%2C%20H%20as%20useComponentViewport%2C%20J%20as%20useLocaleInfo%2C%20Q%20as%20withCSS%2C%20Z%20as%20useVariantState%2C%20f%20as%20SmartComponentScopedContainer%2C%20g%20as%20cx%2C%20it%20as%20RenderTarget%2C%20m%20as%20addPropertyControls%2C%20p%20as%20addFonts%2C%20q%20as%20useIsStaticRenderer%2C%20r%20as%20ControlType%2C%20t%20as%20ComponentViewportProvider%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Fframer.CNA8Br3C.mjs%22%3B",
+    "framer-motion": "data:text/javascript,import%20%7B%20t%20as%20initialize%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Fmotion.DYjC_Hbv.mjs%22%3B%0Ainitialize%28%29%3B%0Aexport%20%7B%20a%20as%20MotionConfigContext%2C%20r%20as%20LayoutGroup%2C%20x%20as%20motion%20%7D%20from%20%22https%3A%2F%2Fframerusercontent.com%2Fsites%2F3YMgLYuyZxNt9bnumvRSfy%2Fmotion.DYjC_Hbv.mjs%22%3B"
+  }
+}
+  </script>
+</head>
+<body>
+  <div id="capsule"></div>
+  <script type="module">
+    import { createElement } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import CapsulePal from 'https://framer.com/m/Capsule-Pal-Ppbwv4.js@qyY3kp2MiReJ1lJyp77Y';
+
+    const container = document.getElementById('capsule');
+    // Reference swatches converted to the linear color space of the Framer shader.
+    function color(hex) {
+      return 'vec3(' + hex.match(/../g).map(channel =>
+        Math.pow(parseInt(channel, 16) / 255, 2.2).toFixed(5)
+      ).join(', ') + ')';
+    }
+
+    function styleCapsuleShader(source) {
+      return source
+        .replace('vec3 albedo = uCore;', `
+          float pearl = smoothstep(0.10, 1.05, distance(N.xy, vec2(0.24, 0.44)));
+          vec3 pearlCore = mix(${color('F9F1FC')}, ${color('D9BCF3')}, pearl);
+          pearlCore = mix(pearlCore, ${color('A063DB')}, 0.40 * smoothstep(0.68, 1.15, pearl + 0.2 * (1.0 - N.z)));
+          vec3 albedo = pearlCore;
+        `)
+        .replace('albedo = mix(albedo, uEyeCol, cov);',
+          `albedo = mix(albedo, mix(${color('501A5A')}, ${color('2A0038')}, smoothstep(-0.5, 0.7, -q.y)), cov);`)
+        .replace('albedo = mix(albedo, uInk, max(pup, mouth));',
+          `albedo = mix(albedo, ${color('2A0038')}, max(pup, mouth));`)
+        .replace('c += uCore * 0.25', 'c += pearlCore * 0.20')
+        .replace('vec3 clear = uBg * 0.85', `vec3 clear = mix(${color('A063DB')}, ${color('F4E7F9')}, smoothstep(-0.8, 0.75, Pw.y)) * 0.62`)
+        .replace('vec3 frosted = vec3(0.82, 0.86, 0.95)', `vec3 frosted = ${color('D6B4FF')}`)
+        .replace('uCore * 0.7, glow', `${color('C185EF')} * 0.7, glow`)
+        .replace('vec3(0.85, 0.89, 0.97) * scatter', `${color('E1ADFB')} * scatter`)
+        .replace('inner += vec3(0.85, 0.89, 0.97) * 0.25 * b * fm;', `
+          inner += ${color('D6B4FF')} * 0.26 * b * fm;
+          float warmRim = smoothstep(0.52, 0.96, P0.x) * pow(b, 2.2) * (1.0 - 0.55 * fm);
+          inner += mix(${color('EEC4C4')}, ${color('FF5A00')}, warmRim) * warmRim * 0.36;
+        `)
+        .replace('col = mix(uBg + halo, col, cov);', `
+          float glassEdge = smoothstep(0.73, 1.0, r);
+          vec3 shellTint = mix(${color('A063DB')}, ${color('F4E7F9')}, smoothstep(-0.85, 0.65, p.y));
+          col = mix(col, shellTint, glassEdge * 0.44);
+        `)
+        .replace('col += (hash13(vec3(gp, uTime)) - 0.5) * (4.0 / 255.0) * uGrain;', '')
+        .replace('gl_FragColor = vec4(col, 1.0);', 'gl_FragColor = vec4(col, cov);');
+    }
+
+    // The versioned renderer draws an opaque background. Composite its glass
+    // silhouette onto the dashboard using the shader's own per-pixel coverage.
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    const adaptedContexts = new WeakSet();
+    let reported = false;
+    HTMLCanvasElement.prototype.getContext = function (type, options) {
+      if (type !== 'webgl' || !container.contains(this)) {
+        return getContext.apply(this, arguments);
+      }
+      const context = getContext.call(this, type, { ...options, alpha: true, premultipliedAlpha: false });
+      if (context && !adaptedContexts.has(context)) {
+        adaptedContexts.add(context);
+        const shaderSource = context.shaderSource.bind(context);
+        context.shaderSource = (shader, source) => {
+          const output = 'gl_FragColor = vec4(col, 1.0);';
+          if (source.includes('float cov =') && source.includes(output)) {
+            source = styleCapsuleShader(source);
+          }
+          shaderSource(shader, source);
+        };
+        const drawArrays = context.drawArrays.bind(context);
+        context.drawArrays = (...args) => {
+          drawArrays(...args);
+          if (reported || !context.drawingBufferWidth || !context.drawingBufferHeight) return;
+          const pixel = new Uint8Array(4);
+          context.readPixels(0, 0, 1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
+          if (pixel[3] !== 0) return;
+          context.readPixels(Math.floor(context.drawingBufferWidth / 2), Math.floor(context.drawingBufferHeight / 2),
+            1, 1, context.RGBA, context.UNSIGNED_BYTE, pixel);
+          if (pixel[3] !== 255) return;
+          reported = true;
+          parent.postMessage('tula-capsule-transparent', '*');
+        };
+      }
+      return context;
+    };
+
+    const pointerEvents = new Set(['pointermove', 'pointerleave', 'pointerdown', 'pointerup', 'pointercancel']);
+    window.addEventListener('message', ({ source, data }) => {
+      if (source !== parent || data?.type !== 'tula-capsule-pointer' || !pointerEvents.has(data.event)) return;
+      const host = container.querySelector('canvas')?.parentElement;
+      if (!host) return;
+      host.dispatchEvent(new PointerEvent(data.event, {
+        clientX: data.x,
+        clientY: data.y,
+        pointerType: data.pointerType,
+        bubbles: true,
+      }));
+    });
+
+    if (document.createElement('canvas').getContext('webgl')) {
+      createRoot(container).render(createElement(CapsulePal, { style: { width: '100%', height: '100%', '--framer-viewport-height': '170vh' } }));
+    }
+  </script>
+</body>
+</html>
