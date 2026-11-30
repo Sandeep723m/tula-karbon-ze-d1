@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { ActionLink, Button, InputField, SelectField, Status } from './Controls';
 
 const recordColumns = ['Facility', 'Emission source', 'Period', 'Quantity', 'tCO₂e', 'Carbon origin', 'Evidence tier', 'Status'];
@@ -20,37 +21,110 @@ export function ActivityRecords() {
   </section>;
 }
 
+const sampleQuantity = '1000';
+const sampleCalorificValue = '0.0280';
+const recordTonnes = new Intl.NumberFormat('en', { minimumFractionDigits: 3, maximumFractionDigits: 3 }).format;
+const sampleGas = [
+  { label: 'Fossil CO₂', amount: .207, key: 'fossil' },
+  { label: 'CH₄, as CO₂e', amount: .001, key: 'methane' },
+  { label: 'N₂O, as CO₂e', amount: .001, key: 'nitrous' },
+] as const;
+
 export function AddRecord() {
-  return <>
-    <section className="workspace-section">
-      <h2>Calculation result unavailable</h2>
-      <p id="record-service">Record entry requires a connection to the validated calculation and activity-record services.</p>
-      <div className="record-layout">
-        <fieldset disabled aria-describedby="record-service">
-          <legend>Activity details</legend>
-          <div className="record-field-group">
-            <h3>What and where</h3>
-            <SelectField label="Facility"><option>Facilities unavailable</option></SelectField>
-            <SelectField label="Emission source"><option>Sources unavailable</option></SelectField>
-            <InputField label="Activity date" type="date" />
+  const [quantity, setQuantity] = useState(sampleQuantity);
+  const [calorific, setCalorific] = useState(sampleCalorificValue);
+  const [notice, setNotice] = useState('');
+  const [draft, setDraft] = useState<{ quantity: string; calorific: string } | null>(null);
+  const quantityInput = useRef<HTMLInputElement>(null);
+  const quantityValid = Number.isFinite(Number(quantity)) && Number(quantity) > 0;
+  const effectiveCalorific = calorific === '' ? sampleCalorificValue : calorific;
+  const calorificValid = Number.isFinite(Number(effectiveCalorific)) && Number(effectiveCalorific) > 0;
+  const scale = Number(quantity) / Number(sampleQuantity) * (Number(effectiveCalorific) / Number(sampleCalorificValue));
+  const valid = quantityValid && calorificValid && Number.isFinite(scale);
+  const total = sampleGas.reduce((sum, gas) => sum + gas.amount, 0) * scale;
+  const calorificChanged = calorificValid && calorific !== '' && Number(calorific) !== Number(sampleCalorificValue);
+
+  return <section className="workspace-section record-entry" aria-label="Activity record preview">
+    <div className="record-intro">
+      <p>Tuticorin Plant 1 · September 2024</p>
+      <span className="metadata">Illustrative record preview. Changes update the sample result as you type.</span>
+    </div>
+    <div className="record-layout">
+      <form className="record-form" onSubmit={event => {
+        event.preventDefault();
+        if (!valid) return;
+        setQuantity('');
+        setCalorific('');
+        setNotice('Sample accepted. Enter the next quantity to continue.');
+        quantityInput.current?.focus();
+      }}>
+        <fieldset>
+          <legend>What and where</legend>
+          <div className="record-field-grid record-location-fields">
+            <SelectField label="Facility"><option>Tuticorin Plant 1</option></SelectField>
+            <SelectField label="Emission source"><option>Boiler 2 — coal fired</option></SelectField>
           </div>
-          <div className="record-field-group">
-            <h3>How much</h3>
-            <InputField label="Quantity" type="number" />
-            <SelectField label="Unit"><option>Units unavailable</option></SelectField>
-            <InputField label="Net calorific value" type="number" step="any" />
-          </div>
-          <InputField label="Supporting evidence" type="file" />
-          <Button variant="secondary">Save draft</Button>
         </fieldset>
-        <section className="result-panel" aria-labelledby="record-provenance">
-          <h3 id="record-provenance">Result provenance</h3>
-          <dl>{['Fossil CO₂', 'CH₄', 'N₂O', 'Biogenic CO₂ memo item', 'Applied factor and version', 'Library factor', 'Calorific value', 'Resolved carbon origin', 'GWP set'].map(label =>
-            <div key={label}><dt>{label}</dt><dd>Unavailable</dd></div>
-          )}</dl>
+        <fieldset>
+          <legend>How much</legend>
+          <div className="record-field-grid record-quantity-fields">
+            <InputField ref={quantityInput} label="Quantity" type="number" inputMode="decimal" step="any" value={quantity}
+              state={quantity !== '' && !quantityValid ? 'invalid' : undefined}
+              message={quantity !== '' && !quantityValid ? 'Enter a quantity greater than zero.' : undefined}
+              onChange={event => { setQuantity(event.target.value); setNotice(''); }} />
+            <label className="control">Unit<select aria-describedby="sample-unit"><option>kg</option></select>
+              <span className="control-message" id="sample-unit">Mass unit for this coal example.</span>
+            </label>
+            <InputField label="Net calorific value" type="number" inputMode="decimal" step="any" value={calorific}
+              state={!calorificValid ? 'invalid' : undefined}
+              message={calorificValid ? 'Leave blank to use the sample default, 0.0280.' : 'Enter a value greater than zero.'}
+              onChange={event => { setCalorific(event.target.value); setNotice(''); }} />
+          </div>
+        </fieldset>
+        <div className="record-actions">
+          <div className="record-action-buttons">
+            <Button type="submit" disabled={!valid}>Submit and add the next</Button>
+            <Button variant="secondary" onClick={() => {
+              setDraft({ quantity, calorific });
+              setNotice('Draft saved on this page.');
+            }}>Save as draft</Button>
+            {draft && <Button variant="tertiary" onClick={() => {
+              setQuantity(draft.quantity);
+              setCalorific(draft.calorific);
+              setNotice('Draft restored.');
+            }}>Restore draft</Button>}
+          </div>
+          <ActionLink href="#records">View activity records</ActionLink>
+          <span className="metadata record-action-status" role="status">{notice}</span>
+        </div>
+      </form>
+
+      <aside className="record-preview">
+        <section className="result-panel" aria-labelledby="record-result-title">
+          <h2 id="record-result-title">Sample record will produce</h2>
+          <p className="record-result-value" aria-live="polite">{valid ? recordTonnes(total) : '—'}</p>
+          <p className="metadata">tCO₂e · Scope 1</p>
+          <dl className="record-gas-list">{sampleGas.map(gas => <div key={gas.key}>
+            <dt><span className="record-gas-dot" data-gas={gas.key} aria-hidden="true" />{gas.label}</dt>
+            <dd>{valid ? recordTonnes(gas.amount * scale) : '—'}</dd>
+          </div>)}</dl>
+          <p className="metadata">Illustrative scaling from the supplied example. A verified result requires the calculation service.</p>
+          <details className="record-provenance">
+            <summary>Calculation provenance</summary>
+            <dl>{['Applied factor and version', 'Verified calorific value', 'Resolved carbon origin', 'GWP set'].map(label =>
+              <div key={label}><dt>{label}</dt><dd>Unavailable</dd></div>
+            )}</dl>
+          </details>
         </section>
-      </div>
-    </section>
-    <ActionLink href="#records">View activity records</ActionLink>
-  </>;
+        <div className="record-check" data-tone={valid ? 'success' : 'error'}>
+          <Status tone={valid ? 'success' : 'error'}>{valid ? 'Sample checks passed' : 'Check your sample inputs'}</Status>
+          <p>{valid ? 'The source uses kilograms, and quantity and calorific value are positive.' : 'Enter a positive quantity and calorific value, or leave calorific value blank for the sample default.'}</p>
+        </div>
+        {calorificChanged && <div className="record-check" data-tone="warning">
+          <Status tone="warning">Calorific value changed</Status>
+          <p>Confirm its source before submitting a real activity record.</p>
+        </div>}
+      </aside>
+    </div>
+  </section>;
 }

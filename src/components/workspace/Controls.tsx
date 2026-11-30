@@ -1,4 +1,4 @@
-import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
+import { useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type ComponentPropsWithRef, type ReactNode, type SelectHTMLAttributes } from 'react';
 
 type ActionVariant = 'primary' | 'secondary' | 'tertiary';
 
@@ -21,7 +21,7 @@ export function ActionLink({ variant = 'tertiary', className = '', ...props }: A
 }
 
 type FieldState = 'valid' | 'invalid';
-type InputFieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; state?: FieldState; message?: string };
+type InputFieldProps = ComponentPropsWithRef<'input'> & { label: string; state?: FieldState; message?: string };
 
 export function InputField({ label, state, message, ...props }: InputFieldProps) {
   const id = useId();

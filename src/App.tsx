@@ -6,6 +6,9 @@ import { Button, PageLoading } from './components/workspace/Controls';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
 import { type Page, pageFromLocation, sections } from './components/workspace/navigation';
 
+const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW === 'true' ||
+  (import.meta.env.DEV && import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false');
+
 const ActivityRecords = lazy(() => import('./components/workspace/Records').then(module => ({ default: module.ActivityRecords })));
 const AddRecord = lazy(() => import('./components/workspace/Records').then(module => ({ default: module.AddRecord })));
 
@@ -43,7 +46,8 @@ export default function App() {
   const heading = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
   const section = sections.find(group => group.pages.some(([id]) => id === page));
-  const title = section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
+  const title = page === 'add-record' ? 'Add activity record' :
+    section?.pages.find(([id]) => id === page)?.[1] ?? 'Tula Intelligence';
   const data = EMISSIONS_DATA[year];
 
   useEffect(() => {
@@ -73,7 +77,7 @@ export default function App() {
           <img src={logo} alt="" width="2167" height="726" />
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
-          <a href="#overview" aria-current={page === 'overview' ? 'page' : undefined}>Overview</a>
+          <a href="#overview" aria-current={page === 'overview' ? 'page' : undefined}>Tula Intelligence</a>
           {sections.map(group => <a key={group.label} href={`#${group.pages[0][0]}`}
             className={group.label === 'Settings' ? 'settings-link' : undefined}
             aria-current={group === section ? (group.pages.length === 1 ? 'page' : 'true') : undefined}>
@@ -86,10 +90,10 @@ export default function App() {
       </nav>}
     </header>
 
-    <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main">
+    <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main"
+      data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
       <div className="page-heading">
         <h1 tabIndex={-1} ref={heading}>{title}</h1>
-        <span className="metadata">Local sample workspace</span>
       </div>
 
       {page === 'overview' && <Overview data={data} setYear={setYear} />}
@@ -119,7 +123,6 @@ export default function App() {
         </>}
       </section>}
     </main>
-    {(import.meta.env.VITE_TULA_ASSISTANT_PREVIEW === 'true' ||
-      (import.meta.env.DEV && import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false')) && <CapsuleChat data={data} page={page} />}
+    {assistantEnabled && <CapsuleChat data={data} page={page} />}
   </>;
 }

@@ -3,6 +3,9 @@ import { projectStatusData, type ProjectStatusId } from '../../data/reductionPor
 
 const totalProjects = projectStatusData.reduce((sum, status) => sum + status.count, 0);
 const format = new Intl.NumberFormat('en').format;
+const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
+const portfolioYear = 2023;
+const completedShare = (projectStatusData.find(status => status.id === 'completed')?.count ?? 0) / totalProjects;
 
 export function ReductionPortfolioCard() {
   const [selected, setSelected] = useState<ProjectStatusId | null>(null);
@@ -10,8 +13,19 @@ export function ReductionPortfolioCard() {
   const current = projectStatusData.find(status => status.id === (preview ?? selected));
 
   return <article className="bento-card bento-share reduction-portfolio">
-    <h3>Reduction Portfolio</h3>
-    <p className="reduction-headline"><strong>{format(current?.count ?? totalProjects)}</strong> {current ? current.name : 'projects'}</p>
+    <header className="reduction-header">
+      <h3>Reduction Portfolio</h3>
+      <span className="metadata">FY {portfolioYear}</span>
+    </header>
+    <div className="reduction-summary">
+      <div>
+        <div className="reduction-total"><strong>{format(totalProjects)}</strong><span>Projects</span></div>
+        <span className="metadata">{current ? `${current.name} · ${format(current.tonnage)} tCO₂e` : 'Total reduction projects'}</span>
+      </div>
+      <div className="reduction-completion">
+        <strong>{percentage(completedShare)}</strong><span className="metadata">Completed</span>
+      </div>
+    </div>
     <div className="reduction-stack" aria-hidden="true">
       {projectStatusData.map(status => <span key={status.id} data-status={status.id}
         data-muted={Boolean(current && current.id !== status.id)}
@@ -20,16 +34,16 @@ export function ReductionPortfolioCard() {
     <div className="reduction-statuses">
       {projectStatusData.map(status => <button key={status.id} type="button" data-status={status.id}
         aria-pressed={selected === status.id}
-        aria-label={`${status.name} ${status.count} projects, ${format(status.tonnage)} tonnes CO₂ equivalent`}
+        aria-label={`${status.name} ${status.count} ${percentage(status.count / totalProjects)}, ${format(status.tonnage)} tonnes CO₂ equivalent`}
         onPointerEnter={() => setPreview(status.id)} onPointerLeave={() => setPreview(null)}
         onFocus={() => setPreview(status.id)} onBlur={() => setPreview(null)}
         onClick={() => setSelected(selected === status.id ? null : status.id)}
         onKeyDown={event => {
           if (event.key === 'Escape') { setSelected(null); setPreview(null); }
         }}>
-        <span className="reduction-dot" aria-hidden="true" />{status.name}{' '}<strong>{status.count}</strong>
+        <span className="reduction-status-name"><span className="reduction-dot" aria-hidden="true" />{status.name}</span>{' '}
+        <span className="reduction-status-values"><strong>{status.count}</strong>{' '}<span>{percentage(status.count / totalProjects)}</span></span>
       </button>)}
     </div>
-    <p className="bento-caption">{current ? `${format(current.tonnage)} tCO₂e · Sample portfolio` : 'Sample portfolio'}</p>
   </article>;
 }

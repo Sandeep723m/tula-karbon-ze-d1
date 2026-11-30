@@ -15,9 +15,9 @@ export type AssistantReply = {
 };
 
 export const articles = [
-  { title: 'Getting started', text: 'Review your organisation and the available reporting periods in Settings. Change the reporting year on Overview to inspect another sample inventory.', page: 'periods' },
+  { title: 'Getting started', text: 'Review your organisation and the available reporting periods in Settings. Change the reporting year on Tula Intelligence dashboard to inspect another sample inventory.', page: 'periods' },
   { title: 'Activity records', text: 'Open Measure → Add a record to review the entry fields and the calculation provenance panel. Saving and live validation require connected activity and calculation services.', page: 'add-record' },
-  { title: 'Emissions analytics', text: 'Overview combines Scope 1 and location-based Scope 2. Trends & pathway shows the full inventory with separate scope filters, historical trends and an illustrative scenario.', page: 'trends' },
+  { title: 'Emissions analytics', text: 'Tula Intelligence dashboard combines Scope 1 and location-based Scope 2. Trends & pathway shows the full inventory with separate scope filters, historical trends and an illustrative scenario.', page: 'trends' },
   { title: 'Evidence and verification', text: 'Use Evidence pack to locate linked records and review history when the evidence service is connected.', page: 'evidence' },
   { title: 'Regulatory filings', text: 'Open Filings to access reporting. The sample workspace provides a sample inventory CSV.', page: 'filings' },
 ] as const;
@@ -50,7 +50,7 @@ export function assistantReply(question: string, data: YearEmissionsData, priorQ
   const analytics = { label: 'Open Trends & pathway', href: '#trends' };
   const reportedYears = [...question.matchAll(/\b20\d{2}\b/g)].map(match => Number(match[0]));
 
-  if (/market.based|biogenic/i.test(question)) return { text: 'The annual inventory fixture does not provide validated market-based Scope 2 or biogenic CO₂ values. The Overview includes separate illustrative UI examples for those measures.', source: inventorySource };
+  if (/market.based|biogenic/i.test(question)) return { text: 'The annual inventory fixture does not provide validated market-based Scope 2 or biogenic CO₂ values. The Tula Intelligence dashboard includes separate illustrative UI examples for those measures.', source: inventorySource };
   if (/compar|last year|previous year|increas|decreas|why|variance/i.test(question)) {
     const current = reportedYears.length > 1 ? EMISSIONS_DATA[reportedYears[1]] : reportedYears.length ? EMISSIONS_DATA[reportedYears[0]] : data;
     const previous = EMISSIONS_DATA[reportedYears.length > 1 ? reportedYears[0] : (current?.year ?? year) - 1];
@@ -88,10 +88,10 @@ export function assistantReply(question: string, data: YearEmissionsData, priorQ
   for (const [pattern, text, page] of unavailable) {
     if (pattern.test(question)) return { text, link: { label: 'Open workspace page', href: `#${page}` } };
   }
-  if (/filter|timeline/i.test(question)) return { text: 'Use the Scope dropdown on the Emission Timeline. Select a bar to see its monthly breakdown.', link: { label: 'Open Overview', href: '#overview' } };
+  if (/filter|timeline/i.test(question)) return { text: 'Use the Scope dropdown on the Emission Timeline. Select a bar to see its monthly breakdown.', link: { label: 'Open Tula Intelligence dashboard', href: '#overview' } };
   if (/reporting period|configure/i.test(question)) return { text: articles[0].text, link: { label: 'Open Reporting periods', href: '#periods' } };
   if (/emission|inventory|summari[sz]e|scope|gross/i.test(question)) return {
-    metric: `${format(amount(data))} tCO₂e`, text: `${year} sample · ${scopeLabel}. The Overview headline uses Scope 1 plus location-based Scope 2. Biogenic CO₂ sits outside scope totals.`,
+    metric: `${format(amount(data))} tCO₂e`, text: `${year} sample · ${scopeLabel}. The Tula Intelligence dashboard headline uses Scope 1 plus location-based Scope 2. Biogenic CO₂ sits outside scope totals.`,
     source: inventorySource, link: analytics,
     series: scope ? undefined : (['scope1', 'scope2', 'scope3'] as const).map((key, index) => ({ label: index === 1 ? 'Scope 2 location-based' : `Scope ${index + 1}`, value: data.scopes[key].value })),
     seriesLabel: 'Annual scope breakdown · tCO₂e',
@@ -104,5 +104,5 @@ export function assistantPageLabel(page: Page) {
     const match = section.pages.find(([id]) => id === page);
     if (match) return match[1];
   }
-  return 'Overview';
+  return 'Tula Intelligence';
 }
