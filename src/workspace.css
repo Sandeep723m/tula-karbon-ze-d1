@@ -90,10 +90,10 @@
   --chart-ranked-leading: var(--chart-neutral);
   --chart-ranked-supporting: var(--chart-neutral);
   --chart-track: var(--surface-subtle);
-  --savings-orange: #ff651b;
-  --savings-amber: #ffc400;
-  --savings-violet: #a221df;
-  --savings-remaining: #aaa7bd;
+  --savings-early: var(--scope-1);
+  --savings-middle: var(--scope-2);
+  --savings-late: var(--scope-3);
+  --savings-remaining: var(--border-control);
   --savings-border: #ddd2e8;
   --project-in-progress: var(--status-info);
   --project-completed: var(--status-success);
@@ -908,9 +908,9 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   stroke-width: 7.5px; stroke-linecap: round; transform-box: fill-box; transform-origin: center;
   transition: stroke-width var(--motion-standard), opacity var(--motion-standard);
 }
-.savings-gauge [data-band="orange"] { stroke: var(--savings-orange); }
-.savings-gauge [data-band="amber"] { stroke: var(--savings-amber); }
-.savings-gauge [data-band="violet"] { stroke: var(--savings-violet); }
+.savings-gauge [data-band="early"] { stroke: var(--savings-early); }
+.savings-gauge [data-band="middle"] { stroke: var(--savings-middle); }
+.savings-gauge [data-band="late"] { stroke: var(--savings-late); }
 .savings-gauge [data-band="remaining"] { stroke: var(--savings-remaining); }
 .savings-gauge[data-entered="true"] line {
   animation: savings-segment-in var(--motion-chart) var(--ease-standard) var(--segment-delay) backwards;

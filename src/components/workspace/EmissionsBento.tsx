@@ -213,7 +213,7 @@ function SavingsProgress() {
           const x = Math.cos(angle);
           const y = Math.sin(angle);
           const band = index >= filledTicks ? 'remaining'
-            : index < tickCount * .54 ? 'orange' : index < tickCount * .75 ? 'amber' : 'violet';
+            : index < tickCount * .54 ? 'early' : index < tickCount * .75 ? 'middle' : 'late';
           return <line key={index} x1={136 + 102 * x} y1={135 - 102 * y}
             x2={136 + 127 * x} y2={135 - 127 * y} data-band={band}
             style={{ '--segment-delay': `${index * 12}ms` } as CSSProperties} />;
