@@ -16,10 +16,18 @@ export const sections = [
   ] },
 ] as const;
 
-export type Page = 'overview' | typeof sections[number]['pages'][number][0];
+export const dashboardPages = [
+  ['overview', 'Tula Intelligence'],
+  ['home-2', 'Home-2'],
+] as const;
+
+export type DashboardPage = typeof dashboardPages[number][0];
+export type Page = DashboardPage | typeof sections[number]['pages'][number][0];
 
 export function pageFromLocation(): Page {
   const id = window.location.hash.slice(1).split('?')[0];
+  const dashboard = dashboardPages.find(([page]) => page === id);
+  if (dashboard) return dashboard[0];
   for (const section of sections) {
     for (const [page] of section.pages) {
       if (page === id) return page;

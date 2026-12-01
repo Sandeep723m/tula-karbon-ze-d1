@@ -20,7 +20,7 @@ const shareLabelWithDecimal = new Intl.NumberFormat('en', { style: 'percent', ma
 const shareLabel = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
-export function EmissionsBento({ data, filters }: { data: YearEmissionsData; filters: LedgerFilters }) {
+export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmissionsData; filters: LedgerFilters; brightCharts: boolean }) {
   const footprintFill = useId();
   const scopeCard = useRef<HTMLElement>(null);
   const footprintCard = useRef<HTMLElement>(null);
@@ -191,6 +191,7 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
                 <path className="bento-chart-grid" d="M0 13H400 M0 52H400 M0 91H400" />
                 <g key={`${scope}-${data.year}`}>
                   {points.length > 0 && <path className="bento-footprint-area" style={{ fill: `url(#${footprintFill})` }} d={`${line} L ${points.at(-1)?.x} 91 H ${points[0].x} Z`} />}
+                  {brightCharts && <path className="bento-line-edge" d={line} />}
                   <path className="bento-line" d={line} />
                 </g>
                 {activePoint && <path className="bento-peak-guide" d={`M ${activePoint.x} ${activePoint.y} V 91`} />}

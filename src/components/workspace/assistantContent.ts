@@ -1,6 +1,6 @@
 import { aggregateLedger, comparisonFilters, filterLedger, ledgerLink, ledgerNumber, sourceFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
 import type { YearEmissionsData } from '../../types';
-import { sections, type Page } from './navigation';
+import { dashboardPages, sections, type Page } from './navigation';
 
 export const formatAssistantNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 
@@ -99,5 +99,5 @@ export function assistantPageLabel(page: Page) {
     const match = section.pages.find(([id]) => id === page);
     if (match) return match[1];
   }
-  return 'Tula Intelligence';
+  return dashboardPages.find(([id]) => id === page)?.[1] ?? 'Tula Intelligence';
 }

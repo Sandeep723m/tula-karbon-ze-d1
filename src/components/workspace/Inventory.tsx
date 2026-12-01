@@ -7,6 +7,7 @@ import { ActionLink, Button, InputField, SelectField } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 import { ReportingFilterDialog } from './ReportingFilters';
+import type { DashboardPage } from './navigation';
 
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 
@@ -14,8 +15,9 @@ const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
 
-export function Overview({ data, rows, allRows, filters, onFilterChange }: {
-  data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters; onFilterChange: (filters: LedgerFilters) => void;
+export function Overview({ page, data, rows, allRows, filters, onFilterChange }: {
+  page: DashboardPage; data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[];
+  filters: LedgerFilters; onFilterChange: (filters: LedgerFilters) => void;
 }) {
   const charts = useRef<HTMLDivElement>(null);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
@@ -64,7 +66,7 @@ export function Overview({ data, rows, allRows, filters, onFilterChange }: {
         <div className="overview-controls">
           <div className="overview-record-actions">
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
-            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page="overview" />
+            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} />
           </div>
           <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
         </div>
@@ -81,7 +83,7 @@ export function Overview({ data, rows, allRows, filters, onFilterChange }: {
           </dl>
         </div>
       </section>
-      <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)} />
+      <EmissionsBento data={data} filters={filters} brightCharts={page === 'overview'} key={JSON.stringify(filters)} />
       <div ref={charts} className="overview-chart-grid" data-in-view={chartsInView}>
         <section className="workspace-section overview-analysis analytics-panel-shell">
           <div className="analytics-panel">
