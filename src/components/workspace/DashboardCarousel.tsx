@@ -1,15 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
-import firstDashboard from '../../assets/52ff6f2a-bc66-496d-8dd3-8f09b0ba01b1.png';
-import emissionsDashboard from '../../assets/Tula Carbon Emissions Dashboard.png';
-import emissionsOverview from '../../assets/Tula Carbon Emissions Overview.png';
-import sustainabilityDashboard from '../../assets/Tula Carbon Sustainability Dashboard.png';
+import versionOne from '../../assets/Pasted 2026-12-01 at 5.18.03 PM.png';
+import versionTwo from '../../assets/Pasted 2026-12-01 at 5.17.58 PM.png';
+import versionThree from '../../assets/Pasted 2026-12-01 at 5.17.54 PM.png';
 
 const slides = [
-  { image: firstDashboard, label: 'Tula Carbon dashboard concept' },
-  { image: emissionsDashboard, label: 'Tula Carbon emissions dashboard' },
-  { image: emissionsOverview, label: 'Tula Carbon emissions overview' },
-  { image: sustainabilityDashboard, label: 'Tula Carbon sustainability dashboard' },
+  { image: versionOne, label: 'Tula Carbon dashboard version 1' },
+  { image: versionTwo, label: 'Tula Carbon dashboard version 2' },
+  { image: versionThree, label: 'Tula Carbon dashboard version 3' },
 ] as const;
 
 export function DashboardGallery() {
