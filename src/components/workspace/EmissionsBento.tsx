@@ -70,7 +70,7 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
   const recentMonths = data.monthly.slice(-9);
   if (monthSort === 'newest') recentMonths.reverse();
   if (monthSort === 'highest') recentMonths.sort((a, b) => b.total - a.total);
-  const sources = [...data.topSources].sort((a, b) => b.emissions - a.emissions).slice(0, 3);
+  const sources = [...data.topSources].sort((a, b) => b.emissions - a.emissions).slice(0, 5);
 
   return <section className="workspace-section workspace-bento" aria-labelledby="bento-title">
     <div className="bento-heading"><h2 id="bento-title">Emissions at a glance</h2></div>
@@ -137,12 +137,25 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
       </article>
       <ReductionPortfolioCard year={data.year} />
       <SavingsProgress year={data.year} />
-      <article className="bento-card bento-sources">
-        <h3>Top emission sources</h3>
-        <ul>{sources.map((source, index) => <li key={source.id} data-leading={index === 0}>
-          <div><a href={ledgerLink('records', { ...filters, source: source.id })}>{source.name}</a><strong>{number(source.emissions)} tCO₂e</strong></div>
-          <span className="bento-source-track" aria-hidden="true"><span key={data.year} style={{ width: `${source.emissions / Math.max(1, sources[0].emissions) * 100}%` }} /></span>
-        </li>)}</ul>
+      <article className="bento-card bento-sources" aria-labelledby="top-emission-sources-title">
+        <header className="bento-sources-header">
+          <h3 id="top-emission-sources-title">Top emission sources</h3>
+          <a className="bento-sources-view-all" href={ledgerLink('sources', filters)}>View all<span className="visually-hidden"> emission sources</span></a>
+        </header>
+        <ul className="bento-source-list">{sources.map((source, index) => {
+          const direction = source.trend > 0 ? 'Increasing' : source.trend < 0 ? 'Reducing' : 'Stable';
+          const scope = source.primaryScope.replace('Scope ', 'S');
+          return <li key={source.id} data-leading={index === 0} data-trend={source.trend > 0 ? 'up' : source.trend < 0 ? 'down' : 'stable'}>
+            <span className="bento-source-icon" aria-hidden="true">{scope}</span>
+            <span className="bento-source-details">
+              <a href={ledgerLink('records', { ...filters, source: source.id })}>{source.name}</a>
+            </span>
+            <span className="bento-source-reading">
+              <strong>{number(source.emissions)} tCO₂e</strong>
+              <small>{direction} · {Math.abs(source.trend).toFixed(1)}%</small>
+            </span>
+          </li>;
+        })}</ul>
       </article>
       <article className="bento-card bento-activity">
         <header className="bento-activity-header">

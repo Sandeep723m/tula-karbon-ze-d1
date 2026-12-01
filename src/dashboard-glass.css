@@ -191,7 +191,7 @@
   --scope-2: var(--chart-shape-cyan);
   --scope-3: var(--chart-shape-lime);
 }
-[data-page="overview"] :is(.reduction-stack, .reduction-statuses) {
+[data-page="overview"] .reduction-portfolio {
   --project-in-progress: var(--chart-shape-cyan);
   --project-completed: var(--chart-shape-lime);
   --project-in-review: var(--chart-shape-orange);
