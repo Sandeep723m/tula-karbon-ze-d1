@@ -29,14 +29,20 @@ export function DashboardGallery() {
           <img src={slide.image} alt={slide.label} />
           <span className="dashboard-gallery-expand" aria-hidden="true"><Maximize2 size={18} /></span>
         </button>
-        <figcaption>{slide.label}</figcaption>
+        <figcaption><strong>Version {index + 1}</strong></figcaption>
       </figure>)}
     </div>
+    <nav className="dashboard-gallery-sticky-footer" aria-label="Dashboard versions">
+      {slides.map((slide, index) => <button key={slide.label} type="button" onClick={() => setExpanded(index)}>Version {index + 1}</button>)}
+    </nav>
     {expanded !== null && <div className="dashboard-image-lightbox" role="dialog" aria-modal="true" aria-label={slides[expanded].label} onMouseDown={() => setExpanded(null)}>
       <div className="dashboard-image-lightbox-content" onMouseDown={event => event.stopPropagation()}>
         <button type="button" className="dashboard-image-lightbox-close" onClick={() => setExpanded(null)} aria-label="Close expanded image"><X aria-hidden="true" /></button>
         <img src={slides[expanded].image} alt={slides[expanded].label} />
       </div>
+      <nav className="dashboard-image-lightbox-footer" aria-label="Dashboard versions" onMouseDown={event => event.stopPropagation()}>
+        {slides.map((slide, index) => <button key={slide.label} type="button" aria-current={index === expanded ? 'true' : undefined} onClick={() => setExpanded(index)}>Version {index + 1}</button>)}
+      </nav>
     </div>}
   </section>;
 }
