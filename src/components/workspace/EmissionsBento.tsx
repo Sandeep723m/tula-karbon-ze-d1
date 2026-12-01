@@ -124,6 +124,12 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
             </div>
           </dl>
         </section>
+        <details className="bento-scope-drill">
+          <summary>Explore emissions by scope</summary>
+          <ul>{scopeKeys.map(key => <li key={key}>
+            <a href={ledgerLink('sources', { ...filters, scope: key })}>Explore {scopeLabel(key)}</a>
+          </li>)}</ul>
+        </details>
       </article>
       <ReductionPortfolioCard year={data.year} />
       <SavingsProgress year={data.year} />
@@ -226,7 +232,7 @@ function SavingsProgress({ year }: { year: number }) {
   const progressLabel = selected ? `${number(goal - saved)} kg CO₂ to go` : 'of net zero goal';
 
   return <article className="bento-card bento-context savings-progress" aria-labelledby="savings-progress-title">
-    <div className="reporting-action-row"><h3 id="savings-progress-title">Almost there!</h3><span className="metadata">FY {year} demo goal</span></div>
+    <header className="savings-header"><h3 id="savings-progress-title">Almost there!</h3><span className="metadata">FY {year} demo goal</span></header>
     <button ref={gauge} className="savings-gauge" type="button" aria-pressed={selected}
       aria-label={`${progressValue} ${progressLabel}. Toggle remaining savings`}
       data-entered={inView} onClick={() => setSelected(!selected)}

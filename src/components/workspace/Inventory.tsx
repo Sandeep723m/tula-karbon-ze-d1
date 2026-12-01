@@ -55,12 +55,6 @@ export function Overview({ data, rows, allRows, filters }: { data: YearEmissions
           <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
         </div>
       </div>
-      {!!rows.length && <dl className="reporting-kpis">
-        {ledgerScopes.map(scope => <div key={scope}>
-          <dt>{scopeName(scope)}</dt><dd>{ledgerNumber(data.scopes[scope].value)}</dd>
-          <a href={ledgerLink('sources', { ...filters, scope })}>Explore {scopeName(scope)}</a>
-        </div>)}
-      </dl>}
     </section>
     {rows.length ? <>
       <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
@@ -106,12 +100,14 @@ function HighlightMetric({ label, unit, current, previous, monthly }: { label: s
   return <div className="highlight-metric">
     <dt>{label}</dt>
     <dd>
-      <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
-      <span className="highlight-unit">{unit}{unit === 'tCO₂' && ' · Outside gross emissions'}</span>
-      <div className="reporting-highlight-comparison" data-tone={delta === undefined || delta === 0 ? 'neutral' : delta > 0 ? 'up' : 'down'}>
-        {valid && points.length > 1 && <svg viewBox="0 0 56 36" width="56" height="36" aria-hidden="true"><path className="highlight-line" pathLength="1" d={curve} /></svg>}
-        {delta !== undefined && <span className="metadata">{delta > 0 ? '+' : ''}{ledgerNumber(delta)} vs comparison</span>}
+      <div className="highlight-reading">
+        <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
+        <span className="highlight-unit">{unit}{unit === 'tCO₂' && ' · Outside gross emissions'}</span>
       </div>
+      {((valid && points.length > 1) || delta !== undefined) && <div className="reporting-highlight-comparison">
+        {valid && points.length > 1 && <svg viewBox="0 0 56 36" width="56" height="36" aria-hidden="true"><path className="highlight-line" pathLength="1" d={curve} /></svg>}
+        {delta !== undefined && <span className="metadata"><span className="highlight-delta">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</span> vs comparison</span>}
+      </div>}
     </dd>
   </div>;
 }

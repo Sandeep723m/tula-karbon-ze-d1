@@ -8,8 +8,7 @@ import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './
 import { CapsuleChat } from './components/workspace/CapsuleChat';
 import { type Page, pageFromLocation, sections } from './components/workspace/navigation';
 
-const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW === 'true' ||
-  (import.meta.env.DEV && import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false');
+const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false';
 
 export default function App() {
   const [page, setPage] = useState<Page>(pageFromLocation);

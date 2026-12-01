@@ -555,6 +555,9 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .highlight-metric { position: relative; min-width: 0; padding-inline: clamp(10px, 2vw, 26px); }
 .highlight-metric + .highlight-metric { border-inline-start: 1px solid var(--border-subtle); }
 .highlight-metric dt { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
+.highlight-metric dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
+.highlight-reading { min-width: 0; }
+.highlight-value, .highlight-unit { display: block; overflow-wrap: anywhere; }
 .highlight-value { margin-top: 3px; font-size: clamp(17px, 2vw, 22px); font-weight: 600; }
 .highlight-unit { margin-top: 3px; font-size: 12px; color: var(--text-secondary); }
 @media (max-width: 900px) {
@@ -667,6 +670,14 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .bento-source-track > span { display: block; height: 100%; border-radius: inherit; background: var(--chart-ranked-supporting); transform-origin: left; animation: bento-grow var(--motion-chart) var(--ease-standard) both; }
 .bento-sources [data-leading="true"] .bento-source-track > span { background: var(--chart-ranked-leading); }
 .bento-activity li { padding: 10px 0; border-bottom: 1px solid var(--border-subtle); }
+.bento-activity-header, .savings-header { display: flex; justify-content: space-between; gap: 8px 16px; }
+.bento-activity-header { align-items: center; margin-bottom: 8px; }
+.bento-activity-header h3, .savings-header h3 { margin: 0; }
+.bento-activity-header .control { flex: 0 1 48%; min-width: min(45%, 116px); max-width: 180px; }
+.bento-activity-header select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.savings-header { align-items: baseline; }
+.savings-header .metadata { text-align: end; }
+.bento-scope-drill ul { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: var(--font-metadata); }
 .bento-activity .action { margin-top: 14px; }
 .bento-footprint header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
 .bento-footprint header .control { flex-direction: row; align-items: center; gap: 8px; }
@@ -1105,14 +1116,12 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .footprint-data { margin-top: 12px; }
 .footprint-data summary { cursor: pointer; }
 .reporting-drill-links { margin: 0; padding-inline-start: 20px; }
-.inventory-hero .reporting-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.reporting-highlight-comparison { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-.highlight-value, .highlight-unit { display: block; }
+.reporting-highlight-comparison {
+  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
+  flex: 0 0 auto; max-width: 52%; margin-inline-start: auto; text-align: end;
+}
+.highlight-delta { white-space: nowrap; }
 .reporting-highlight-comparison .highlight-line { fill: none; stroke: var(--chart-footprint-line); stroke-width: 1.5; }
 .reporting-highlight-comparison .highlight-line { stroke-dasharray: 1; animation: highlight-draw var(--motion-chart) var(--ease-standard) both; }
 @keyframes highlight-draw { from { stroke-dashoffset: 1; } }
 .record-history { padding-inline-start: 16px; }
-@media (max-width: 479px) {
-  .inventory-hero .reporting-kpis { grid-template-columns: 1fr; }
-  .inventory-hero .reporting-kpis > div + div { border-inline-start: 0; border-block-start: 1px solid var(--border-subtle); }
-}
