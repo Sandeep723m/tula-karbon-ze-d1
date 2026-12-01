@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from '
 import { Maximize2, MessageCircle, Minimize2, Plus, X } from 'lucide-react';
 import type { YearEmissionsData } from '../../types';
 import { Button } from './Controls';
+import { ledgerLink, ledgerSites, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
 import { articles, assistantPageLabel, assistantPrompts, assistantReply, formatAssistantNumber, type AssistantReply } from './assistantContent';
 import type { Page } from './navigation';
 import avatarDocument from './capsule-avatar.html?raw';
@@ -12,7 +13,7 @@ type Turn = { question: string; reply?: AssistantReply; stopped?: boolean; faile
 type Conversation = { id: number; turns: Turn[]; draft: string };
 const newConversation = (id: number): Conversation => ({ id, turns: [], draft: '' });
 
-export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Page }) {
+export function CapsuleChat({ data, page, filters, rows, allRows }: { data: YearEmissionsData; page: Page; filters: LedgerFilters; rows: DemoRecord[]; allRows: DemoRecord[] }) {
   const [open, setOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [ready, setReady] = useState(false);
@@ -112,7 +113,6 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
     setTab('Ask');
     setWaiting(true);
     setNotice('');
-    const priorQuestion = retry ? conversation.turns.at(-2)?.question : conversation.turns.at(-1)?.question;
     updateConversation(active, item => ({
       ...item, draft: retry ? item.draft : '',
       turns: [...(retry ? item.turns.slice(0, -1) : item.turns), { question: text }],
@@ -120,7 +120,7 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
     // Brief cancellable latency for the local UI preview.
     timer.current = setTimeout(() => {
       let result: Turn;
-      try { result = { question: text, reply: assistantReply(text, data, priorQuestion) }; }
+      try { result = { question: text, reply: assistantReply(text, data, filters, rows, allRows) }; }
       catch { result = { question: text, failed: true }; }
       updateConversation(active, item => ({ ...item, turns: [...item.turns.slice(0, -1), result] }));
       timer.current = null;
@@ -143,6 +143,13 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
   }
 
   const pageLabel = assistantPageLabel(page);
+  const reportContext = [
+    filters.from ? `${filters.from} to ${filters.to}` : `FY ${data.year}`,
+    filters.organisation,
+    ledgerSites.find(site => site.id === filters.site)?.name,
+    filters.scope ? `Scope ${filters.scope.at(-1)}` : '',
+    filters.basis === 'market' ? 'Market-based Scope 2' : 'Location-based Scope 2',
+  ].filter(Boolean).join(' · ');
   return <div className="capsule-chat">
     {open && <dialog ref={panel} className="capsule-panel" data-expanded={expanded} id="capsule-chat-panel"
       aria-labelledby="capsule-chat-title" onCancel={event => { event.preventDefault(); close(); }}
@@ -171,7 +178,7 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
             document.getElementById(`capsule-tab-${next}`)?.focus();
           }}>{name}</button>)}
       </div>
-      <div className="capsule-context metadata">Entire organisation · {data.year} · {pageLabel}</div>
+      <div className="capsule-context metadata">Demo data · {reportContext} · {pageLabel}</div>
       <div className="capsule-content" id="capsule-content" role="tabpanel" aria-labelledby={`capsule-tab-${tab}`}>
         {tab === 'Ask' && <>
           <div className="capsule-log" role="log" aria-label="Chat messages" ref={log}
@@ -225,7 +232,7 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
           <h3>How can we help?</h3>
           <label className="control">Search help articles<input data-initial-focus type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label>
           {articles.filter(article => `${article.title} ${article.text}`.toLowerCase().includes(filter.trim().toLowerCase())).map(article => <details key={article.title}>
-            <summary>{article.title}</summary><p>{article.text}</p><a href={`#${article.page}`} onClick={close}>Open workspace page</a>
+            <summary>{article.title}</summary><p>{article.text}</p><a href={ledgerLink(article.page, filters)} onClick={close}>Open workspace page</a>
           </details>)}
           {!articles.some(article => `${article.title} ${article.text}`.toLowerCase().includes(filter.trim().toLowerCase())) && <p>No matching help articles.</p>}
           <h3>Still need assistance?</h3>
@@ -233,12 +240,12 @@ export function CapsuleChat({ data, page }: { data: YearEmissionsData; page: Pag
           {support && <form className="capsule-support-form" onSubmit={event => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
-            setSupportDraft(`Category: ${fields.get('category')}\nSubject: ${fields.get('subject')}\n\n${fields.get('description')}${fields.get('context') ? `\n\nWorkspace context: ${pageLabel}, reporting year ${data.year}` : ''}`);
+            setSupportDraft(`Category: ${fields.get('category')}\nSubject: ${fields.get('subject')}\n\n${fields.get('description')}${fields.get('context') ? `\n\nWorkspace context: ${pageLabel} · ${reportContext}` : ''}`);
           }}>
             <label className="control">Issue category<select name="category"><option>Calculation or emission factor</option><option>Access or navigation</option><option>Reporting or evidence</option><option>Other</option></select></label>
             <label className="control">Subject<input name="subject" required maxLength={120} /></label>
             <label className="control">Description<textarea name="description" required maxLength={1500} rows={3} /></label>
-            <label><input type="checkbox" name="context" /> Include current page and reporting year</label>
+            <label><input type="checkbox" name="context" /> Include current reporting context</label>
             <Button type="submit" variant="secondary">Preview request</Button>
           </form>}
           {supportDraft && <div className="capsule-support-preview"><p className="metadata">Draft preview · No support service connected</p><pre>{supportDraft}</pre><Button variant="secondary" onClick={() => copy(supportDraft)}>Copy draft</Button></div>}

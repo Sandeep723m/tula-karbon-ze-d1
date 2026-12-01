@@ -19,7 +19,7 @@ export const sections = [
 export type Page = 'overview' | typeof sections[number]['pages'][number][0];
 
 export function pageFromLocation(): Page {
-  const id = window.location.hash.slice(1);
+  const id = window.location.hash.slice(1).split('?')[0];
   for (const section of sections) {
     for (const [page] of section.pages) {
       if (page === id) return page;

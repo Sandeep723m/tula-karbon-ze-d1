@@ -1,140 +1,117 @@
 import { useState, type CSSProperties } from 'react';
-import { DEMO_DASHBOARD_METRICS, EMISSIONS_DATA, REPORTING_YEARS } from '../../data/emissionsData';
-import { ORG_HIERARCHY, projectEmissions } from '../../data/intelligenceData';
+import { comparisonFilters, downloadLedger, filterLedger, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, ledgerSources, scopeName, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
+import { projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
-import { ActionLink, InputField, SelectField } from './Controls';
+import { ActionLink, Button, InputField, SelectField } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 
-export const years = REPORTING_YEARS;
-export const tonnes = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 
 const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
 
-function YearComparison({ current, previous, year }: { current: number; previous?: number; year: number }) {
-  if (previous === undefined || previous === 0) return null;
-  return <p className="year-comparison">
-    <strong>{signedPercent((current - previous) / previous)}</strong> vs {year - 1}
-  </p>;
-}
-
-export function YearPicker({ year, onChange }: { year: number; onChange: (year: number) => void }) {
-  return <SelectField label="Reporting year" aria-label="Reporting year" value={year} onChange={event => onChange(Number(event.target.value))}>
-      {[...years].reverse().map(option => <option key={option}>{option}</option>)}
-  </SelectField>;
-}
-
-export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: (year: number) => void }) {
-  const gross = data.scopes.scope1.value + data.scopes.scope2.value;
-  const previous = EMISSIONS_DATA[data.year - 1];
-  const scope1 = years.map(year => EMISSIONS_DATA[year].scopes.scope1.value);
-  const location = years.map(year => EMISSIONS_DATA[year].scopes.scope2.value);
-  const metrics = [
-    { label: 'Scope 1 · Direct', values: scope1, unit: 'tCO₂e', sample: false },
-    { label: 'Scope 2 · Location', values: location, unit: 'tCO₂e', sample: false },
-    { label: 'Scope 2 · Market', values: years.map(year => DEMO_DASHBOARD_METRICS[year].market), unit: 'tCO₂e', sample: true },
-    { label: 'Biogenic CO₂ · Memo', values: years.map(year => DEMO_DASHBOARD_METRICS[year].biogenic), unit: 'tCO₂', sample: true },
+export function Overview({ data, rows, allRows, filters }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters }) {
+  const comparison = comparisonFilters(filters);
+  const previousRows = comparison ? filterLedger(allRows, comparison) : [];
+  const previousTotal = previousRows.length ? sumTonnes(previousRows, filters.basis) : undefined;
+  const memoTotal = (records: DemoRecord[]) =>
+    records.reduce((sum, row) => sum + Math.round((row.biogenicMemo ?? 0) * 1000), 0) / 1000;
+  const scope2 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope2');
+  const scope1 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope1');
+  const highlightMetrics = [
+    { label: 'Scope 1 · Direct', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope1(records), 'location') },
+    { label: 'Scope 2 · Location', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope2(records), 'location') },
+    { label: 'Scope 2 · Market', unit: 'tCO₂e', value: (records: DemoRecord[]) => scope2(records).some(row => row.market === undefined) ? undefined : sumTonnes(scope2(records), 'market') },
+    { label: 'Biogenic CO₂ memo', unit: 'tCO₂', value: memoTotal },
   ];
-  const yearIndex = years.indexOf(data.year);
+  const highlightMonths = [...new Set(rows.map(row => row.date.slice(0, 7)))].sort().map(month => rows.filter(row => row.date.startsWith(month)));
   const monthlyScope1 = data.monthly.map((month, index) => ({
-    period: month.month,
-    value: month.scope1,
-    biogenic: Math.round(month.scope1 * (demoBiogenicShares[index] ?? 10) / 100),
+    period: month.month, value: month.scope1,
+    biogenic: Math.round(month.scope1 * (demoBiogenicShares[index % demoBiogenicShares.length] ?? 10) / 100),
   }));
   const samplePathway = Math.round(monthlyScope1.reduce((sum, row) => sum + row.value, 0) * .94 / Math.max(1, monthlyScope1.length));
+  const missingMarket = filters.basis === 'market' && rows.some(row => sourceFor(row).scope === 'scope2' && tonnesFor(row, 'market') === undefined);
 
   return <>
     <section className="inventory-hero" aria-labelledby="gross-label">
       <div className="hero-layout">
         <div>
           <h2 id="gross-label" className="hero-label">Gross emissions</h2>
-          <div className="hero-reading">
-            <p className="hero-value">{tonnes(gross)}</p>
-            <div className="hero-context">
-              <span className="hero-unit">tCO₂e</span>
-              <YearComparison current={gross} previous={previous && previous.scopes.scope1.value + previous.scopes.scope2.value} year={data.year} />
+          <div className="hero-reading"><p className="hero-value">{rows.length ? ledgerNumber(data.totalEmissions) : '—'}</p>
+            <div className="hero-context"><span className="hero-unit">tCO₂e</span>
+              {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
+                <p className="year-comparison"><strong>{signedPercent((data.totalEmissions - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
             </div>
           </div>
-          <p className="metadata">Entire organisation · {data.year} · Scope 1 + Scope 2 location-based · Demo inventory</p>
+          <p className="metadata">{filters.scope ? scopeName(filters.scope as typeof ledgerScopes[number]) : 'Scope 1–3'} · {filters.basis === 'market' ? 'Market-based' : 'Location-based'} Scope 2</p>
+          {filters.comparison === 'target' ? <p className="metadata">No configured target in the demo workspace.</p> :
+            !!rows.length && previousTotal === undefined && <p className="metadata">Comparison period unavailable for these filters.</p>}
+          {missingMarket && <p className="metadata">Partial data · Some electricity records have no market-based result.</p>}
         </div>
         <div className="overview-controls">
-          <YearPicker year={data.year} onChange={setYear} />
-          <ActionLink variant="primary" href="#records">View activity records</ActionLink>
+          <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
+          <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
         </div>
       </div>
+      {!!rows.length && <dl className="reporting-kpis">
+        {ledgerScopes.map(scope => <div key={scope}>
+          <dt>{scopeName(scope)}</dt><dd>{ledgerNumber(data.scopes[scope].value)}</dd>
+          <a href={ledgerLink('sources', { ...filters, scope })}>Explore {scopeName(scope)}</a>
+        </div>)}
+      </dl>}
+    </section>
+    {rows.length ? <>
       <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
         <div className="highlights-panel analytics-panel">
-          <h2 id="annual-highlights-title">Annual carbon emissions highlights <span>{data.year}</span></h2>
+          <h2 id="annual-highlights-title">Carbon emissions highlights</h2>
           <dl className="highlights-grid">
-            {metrics.map(metric => <HighlightMetric key={metric.label} {...metric} yearIndex={yearIndex} />)}
+            {highlightMetrics.map(({ label, unit, value }) => <HighlightMetric key={label} label={label} unit={unit}
+              current={value(rows)} previous={previousRows.length ? value(previousRows) : undefined}
+              monthly={highlightMonths.map(value)} />)}
           </dl>
         </div>
       </section>
-    </section>
-    <EmissionsBento data={data} onYearChange={setYear} />
-    <div className="overview-chart-grid">
-      <section className="workspace-section overview-analysis analytics-panel-shell">
-        <div className="analytics-panel">
-          <EmissionsChart key={data.year} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1}
-            referencePathway={samplePathway} />
-        </div>
-      </section>
-      <EmissionTimeline data={data} />
-    </div>
+      <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)} />
+      <div className="overview-chart-grid">
+        <section className="workspace-section overview-analysis analytics-panel-shell">
+          <div className="analytics-panel">
+            <EmissionsChart key={JSON.stringify(filters)} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1}
+              referencePathway={samplePathway} />
+          </div>
+        </section>
+        <EmissionTimeline data={data} key={JSON.stringify(filters)} />
+      </div>
+    </> : <section className="reporting-empty"><h2>No matching records</h2><p>Change or clear the filters to view demo emissions.</p></section>}
   </>;
 }
 
-function HighlightMetric({ label, values, unit, sample, yearIndex }: {
-  label: string; values: number[]; unit: string; sample: boolean; yearIndex: number;
-}) {
-  const history = values.slice(0, yearIndex + 1);
-  // Use the first two years for a visible trend when the earliest year is selected.
-  const trend = history.length > 1 ? history : values.slice(0, 2);
-  const min = Math.min(...trend);
-  const range = Math.max(...trend) - min || 1;
-  const points = trend.map((value, index) => ({
-    x: 2 + index * 52 / (trend.length - 1),
-    y: 31 - (value - min) / range * 24,
+function HighlightMetric({ label, unit, current, previous, monthly }: { label: string; unit: string; current?: number; previous?: number; monthly: (number | undefined)[] }) {
+  const valid = monthly.every(value => value !== undefined);
+  const values = monthly.map(value => value ?? 0);
+  const min = Math.min(...values);
+  const range = Math.max(...values) - min;
+  const points = values.map((value, index) => ({
+    x: 2 + index * 52 / Math.max(1, values.length - 1),
+    y: range ? 31 - (value - min) / range * 24 : 20,
   }));
-  const first = points[0];
-  const last = points[points.length - 1];
-  const curve = points.slice(1).reduce((path, point, index) => {
-    const previous = points[index];
-    const mid = (previous.x + point.x) / 2;
-    return `${path} C ${mid} ${previous.y}, ${mid} ${point.y}, ${point.x} ${point.y}`;
-  }, `M ${first.x} ${first.y}`);
-  const [pinned, setPinned] = useState(false);
-  const [dismissed, setDismissed] = useState(false);
-  const delta = yearIndex > 0 ? values[yearIndex] - values[yearIndex - 1] : null;
-  const tone = delta === null || delta === 0 ? 'neutral' : delta > 0 ? 'up' : 'down';
+  const curve = points.map((point, index) => {
+    const previous = points[index - 1];
+    if (!previous) return `M ${point.x} ${point.y}`;
+    const middle = (previous.x + point.x) / 2;
+    return `C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
+  }).join(' ');
+  const delta = current !== undefined && previous !== undefined ? Math.round((current - previous) * 1000) / 1000 : undefined;
   return <div className="highlight-metric">
     <dt>{label}</dt>
     <dd>
-      <div className="highlight-value">{tonnes(values[yearIndex])}</div>
-      <div className="highlight-unit">{unit}{sample && ' · UI sample'}</div>
-      <button type="button" className="highlight-trend" data-tone={tone}
-        aria-label={`${label}, ${years[yearIndex]}: ${tonnes(values[yearIndex])} ${unit}${sample ? ', UI sample' : ''}${delta === null ? '' : `, change ${delta > 0 ? '+' : ''}${tonnes(delta)} from prior year`}`}
-        aria-pressed={pinned}
-        data-dismissed={dismissed}
-        onPointerEnter={() => setDismissed(false)}
-        onFocus={() => setDismissed(false)}
-        onClick={() => { setDismissed(pinned); setPinned(!pinned); }}
-        onKeyDown={event => {
-          if (event.key === 'Escape') { setPinned(false); setDismissed(true); }
-        }}>
-        <span>{delta === null ? 'Trend' : `${tonnes(Math.abs(delta))} ${delta > 0 ? '↑' : delta < 0 ? '↓' : '—'}`}</span>
-        <svg key={yearIndex} viewBox="0 0 56 38" aria-hidden="true">
-          <path className="highlight-area" d={`${curve} L ${last.x} 38 H ${first.x} Z`} />
-          <path className="highlight-line" d={curve} pathLength="1" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-          <circle className="highlight-point" cx={last.x} cy={last.y} r="2" fill="currentColor" />
-        </svg>
-        <span className="highlight-badge" aria-hidden="true">
-          {years[yearIndex]} <strong>{tonnes(values[yearIndex])} {unit}</strong>{sample && ' · UI sample'}
-        </span>
-      </button>
+      <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
+      <span className="highlight-unit">{unit}{unit === 'tCO₂' && ' · Outside gross emissions'}</span>
+      <div className="reporting-highlight-comparison" data-tone={delta === undefined || delta === 0 ? 'neutral' : delta > 0 ? 'up' : 'down'}>
+        {valid && points.length > 1 && <svg viewBox="0 0 56 36" width="56" height="36" aria-hidden="true"><path className="highlight-line" pathLength="1" d={curve} /></svg>}
+        {delta !== undefined && <span className="metadata">{delta > 0 ? '+' : ''}{ledgerNumber(delta)} vs comparison</span>}
+      </div>
     </dd>
   </div>;
 }
@@ -147,7 +124,8 @@ const demoBiogenicShares = [10, 11, 9, 11, 12, 10, 13, 11, 9, 10, 11, 12];
 
 function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, note, referencePathway }: { title: string; series: SeriesRow[]; periodLabel?: string; columns?: boolean; note?: string; referencePathway?: number }) {
   const [pinned, setPinned] = useState<Period | null>(null);
-  const [dismissed, setDismissed] = useState<Period | null>(null);
+  const [hovered, setHovered] = useState<Period | null>(null);
+  const active = series.find(row => row.period === (hovered ?? pinned));
   const preview = referencePathway !== undefined;
   const intervals = preview ? 5 : 4;
   const peak = Math.max(1, referencePathway ?? 0, ...series.map(row => row.value));
@@ -160,11 +138,12 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
       <span>{title} <span className="chart-unit">tCO₂e</span></span>
       {preview && <span className="reference-legend">
         <span className="chart-key"><i className="key-fossil" aria-hidden="true" />Fossil</span>
-        <span className="chart-key"><i className="key-biogenic" aria-hidden="true" />Biogenic CH₄ / N₂O</span>
+        <span className="chart-key"><i className="key-biogenic" aria-hidden="true" />Biogenic CH₄ / N₂O (demo split)</span>
         <span className="chart-key"><i className="key-pathway" aria-hidden="true" />Sample pathway</span>
       </span>}
     </figcaption>
-    <div className={preview ? "plot reference-plot" : "plot"}>
+    <div className="chart-plot-scroll">
+    <div className={preview ? "plot reference-plot" : "plot"} style={{ '--period-count': Math.max(1, series.length), '--period-width': series.length > 12 ? '48px' : '26px' } as CSSProperties}>
       {preview && <span className="reference-pathway" aria-hidden="true" style={{ "--pathway-ratio": 1 - referencePathway / max } as CSSProperties} />}
       <div className="axis" aria-hidden="true">{ticks.map(tick =>
         <span key={tick} style={{ "--tick-position": `${tick / intervals * 100}%` } as CSSProperties}>{axisNumber(max * tick / intervals)}</span>
@@ -172,148 +151,106 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
       {series.map(({ period, value, biogenic }) => <div className="plot-row" key={period}>
         <span aria-hidden="true">{period}</span>
         <div className="plot-track">
-          <button type="button" className="plot-mark" aria-label={`${period}: ${tonnes(value)} tonnes CO₂ equivalent`}
+          <button type="button" className="plot-mark" aria-label={`${period}: ${ledgerNumber(value)} tonnes CO₂ equivalent`}
             aria-pressed={pinned === period}
-            data-dismissed={dismissed === period}
-            onFocus={() => setDismissed(null)}
-            onPointerEnter={() => setDismissed(null)}
-            onClick={() => {
-              setDismissed(null);
-              setPinned(pinned === period ? null : period);
-            }}
+            onFocus={() => setHovered(period)} onBlur={() => setHovered(null)}
+            onPointerEnter={() => setHovered(period)} onPointerLeave={() => setHovered(null)}
+            onClick={() => setPinned(pinned === period ? null : period)}
             onKeyDown={event => {
-              if (event.key === 'Escape') {
-                setPinned(null);
-                setDismissed(period);
-              }
+              if (event.key === 'Escape') { setPinned(null); setHovered(null); }
             }}>
             <span className="plot-bar" style={{ "--bar-size": `${value / max * 100}%` } as CSSProperties}>
-              {biogenic !== undefined && <span className="reference-biogenic" style={{ "--biogenic-share": `${biogenic / value * 100}%` } as CSSProperties} />}
+              {biogenic !== undefined && <span className="reference-biogenic" style={{ "--biogenic-share": `${value ? biogenic / value * 100 : 0}%` } as CSSProperties} />}
             </span>
-            <span className="plot-tooltip" aria-hidden="true">{period} · {tonnes(value)} tCO₂e</span>
           </button>
         </div>
       </div>)}
     </div>
+    </div>
+    <p className="chart-value-readout metadata">{active ? `${active.period} · ${ledgerNumber(active.value)} tCO₂e${active.biogenic === undefined ? '' : ` · Fossil ${ledgerNumber(active.value - active.biogenic)} · Biogenic ${ledgerNumber(active.biogenic)}`}` : ''}</p>
     {note && <p className="chart-note">{note}</p>}
-    {!preview && <details>
+    <details>
       <summary>Chart data</summary>
       <div className="table-scroll" role="region" aria-label={`${title} data`} tabIndex={0}>
         <table>
           <caption className="visually-hidden">{title}</caption>
           <thead><tr><th scope="col">{periodLabel}</th><th scope="col" className="numeric">tCO₂e</th></tr></thead>
           <tbody>{series.map(({ period, value }) => <tr key={period}>
-            <th scope="row">{period}</th><td className="numeric">{tonnes(value)}</td>
+            <th scope="row">{period}</th><td className="numeric">{ledgerNumber(value)}</td>
           </tr>)}</tbody>
         </table>
       </div>
-    </details>}
+    </details>
   </figure>;
 }
 
-export function Trends({ data, setYear }: { data: YearEmissionsData; setYear: (year: number) => void }) {
+export function Trends({ data, rows, allRows, filters }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters }) {
   const [rate, setRate] = useState('');
-  const [resolution, setResolution] = useState<'annual' | 'monthly' | 'quarterly'>('annual');
-  const [scope, setScope] = useState<'all' | 'scope1' | 'scope2' | 'scope3'>('all');
-  const annual = years.map(period => {
-    const inventory = EMISSIONS_DATA[period];
-    return { period, value: scope === 'all' ? inventory.totalEmissions : inventory.scopes[scope].value };
-  });
-  const monthly = data.monthly.map(month => ({ period: month.month, value: scope === 'all' ? month.total : month[scope] }));
-  const quarterly = Array.from({ length: Math.ceil(monthly.length / 3) }, (_, index) => ({
-    period: `Q${index + 1}`,
-    value: monthly.slice(index * 3, index * 3 + 3).reduce((sum, month) => sum + month.value, 0),
-  }));
-  const series = { annual, monthly, quarterly }[resolution];
-  const scopeLabel = { all: 'Gross emissions', scope1: 'Scope 1', scope2: 'Scope 2 location-based', scope3: 'Scope 3' }[scope];
-  const periodLabel = { annual: 'Year', monthly: 'Month', quarterly: 'Quarter' }[resolution];
+  const [grouping, setGrouping] = useState<'scope' | 'site' | 'source'>('scope');
+  const [resolution, setResolution] = useState<'annual' | 'monthly' | 'quarterly'>('monthly');
+  const periodGroups = new Map<string, DemoRecord[]>();
+  for (const row of rows) {
+    const year = row.date.slice(0, 4);
+    const month = row.date.slice(5, 7);
+    const period = resolution === 'annual' ? year : resolution === 'quarterly' ? `${year} Q${Math.ceil(Number(month) / 3)}` : `${year}-${month}`;
+    const group = periodGroups.get(period);
+    if (group) group.push(row); else periodGroups.set(period, [row]);
+  }
+  const series = [...periodGroups].sort(([a], [b]) => a.localeCompare(b)).map(([period, group]) => ({ period, value: sumTonnes(group, filters.basis) }));
+  const comparison = comparisonFilters(filters);
+  const previous = comparison ? filterLedger(allRows, comparison) : [];
+  const contributionGroups = grouping === 'site' ? ledgerSites : grouping === 'source' ? ledgerSources :
+    ledgerScopes.map(id => ({ id, name: scopeName(id) }));
+  const contributions = contributionGroups.map(({ id, name }) => {
+    const matches = (row: DemoRecord) => grouping === 'scope' ? sourceFor(row).scope === id : row[grouping] === id;
+    const prior = sumTonnes(previous.filter(matches), filters.basis);
+    const current = sumTonnes(rows.filter(matches), filters.basis);
+    return { id, name, prior, current, delta: Math.round((current - prior) * 1000) / 1000 };
+  }).filter(item => item.prior || item.current).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
+  const annualContext = !filters.from || filters.from === `${filters.year}-01-01` && filters.to === `${filters.year}-12-31`;
   const numericRate = Number(rate);
   const validRate = rate !== '' && Number.isFinite(numericRate) && numericRate >= 0 && numericRate <= 100;
   const pathway = Array.from({ length: 6 }, (_, i) => ({
-    period: data.year + i,
-    value: projectEmissions(data.totalEmissions, numericRate, data.year, data.year + i),
+    period: data.year + i, value: projectEmissions(data.totalEmissions, numericRate, data.year, data.year + i),
   }));
 
   return <>
     <section className="workspace-section">
-      <h2>Annual gross emissions</h2>
-      <p className="headline-value">{tonnes(data.totalEmissions)} <span>tCO₂e</span></p>
-      <YearComparison current={data.totalEmissions} previous={EMISSIONS_DATA[data.year - 1]?.totalEmissions} year={data.year} />
-      <p className="metadata">{data.year} · Entire organisation · Scope 2 location-based · Annual sample inventory</p>
-      <div className="analytics-controls">
-        <YearPicker year={data.year} onChange={setYear} />
-        <SelectField label="Chart scope" value={scope} onChange={event => setScope(event.target.value as typeof scope)}>
-            <option value="all">All scopes</option>
-            <option value="scope1">Scope 1</option>
-            <option value="scope2">Scope 2 location-based</option>
-            <option value="scope3">Scope 3</option>
+      <h2>Inventory trend</h2>
+      <p className="headline-value">{rows.length ? ledgerNumber(data.totalEmissions) : '—'} <span>tCO₂e</span></p>
+      {!rows.length ? <p>No records match the reporting filters.</p> : <>
+        <SelectField label="Chart grain" aria-label="Chart grain" value={resolution}
+          onChange={event => setResolution(event.target.value as typeof resolution)}>
+          <option value="annual">Annual</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
         </SelectField>
-        <SelectField label="Chart period" value={resolution} onChange={event => setResolution(event.target.value as typeof resolution)}>
-            <option value="annual">Annual</option>
-            <option value="monthly">Monthly</option>
-            <option value="quarterly">Quarterly</option>
-        </SelectField>
-      </div>
-      <EmissionsChart key={`${scope}-${resolution}`} title={`${scopeLabel} by ${periodLabel.toLowerCase()}`}
-        periodLabel={periodLabel} series={series} columns={resolution === 'monthly'}
-        note={resolution === 'annual' ? undefined : `${data.year} sample. Period values come from monthly fixtures and may differ from the annual inventory.`} />
+        <EmissionsChart key={`${resolution}-${JSON.stringify(filters)}`} title="Filtered inventory" periodLabel="Period" series={series} />
+        <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered records</Button>
+      </>}
     </section>
+    {previous.length > 0 && rows.length > 0 && <section className="workspace-section">
+      <h2>Contributors to change</h2>
+      <p>Compared with {comparison?.from ? `${comparison.from} to ${comparison.to}` : `FY ${comparison?.year}`}. Causes require record-level evidence.</p>
+      <SelectField label="Group change by" value={grouping} onChange={event => setGrouping(event.target.value as typeof grouping)}>
+        <option value="scope">Scope</option><option value="site">Facility</option><option value="source">Emission source</option>
+      </SelectField>
+      <div className="table-scroll"><table>
+        <thead><tr><th scope="col">Contributor</th><th scope="col" className="numeric">Comparison tCO₂e</th><th scope="col" className="numeric">Current tCO₂e</th><th scope="col" className="numeric">Change tCO₂e</th></tr></thead>
+        <tbody>{contributions.map(({ id, name, prior, current, delta }) => <tr key={id}>
+            <th scope="row"><a href={ledgerLink('records', { ...filters, [grouping]: id })}>{name}</a></th>
+            <td className="numeric">{ledgerNumber(prior)}</td><td className="numeric">{ledgerNumber(current)}</td>
+            <td className="numeric">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</td></tr>)}
+        </tbody>
+      </table></div>
+    </section>}
     <section className="workspace-section">
       <h2>Reduction pathway</h2>
-      <p>Illustrative five-year scenario using the selected annual sample total and a constant reduction rate.</p>
-      <InputField label="Annual reduction (%)" type="number" min="0" max="100" step="any"
+      <p>The inventory above is demo data. An approved target is unavailable. The chart below is an illustrative scenario based on the selected inventory total.</p>
+      {!annualContext && <p className="metadata">Select a full reporting year to run an annual scenario.</p>}
+      <InputField label="Annual reduction (%)" disabled={!annualContext} type="number" min="0" max="100" step="any"
         value={rate} onChange={event => setRate(event.target.value)}
         state={rate === '' ? undefined : validRate ? 'valid' : 'invalid'}
-        message={rate !== '' && !validRate ? 'Enter a number between 0 and 100.' : 'Enter a rate from 0% to 100% to show a scenario.'} />
-      {validRate && <EmissionsChart key={data.year} title="Illustrative pathway by year" series={pathway} />}
-    </section>
-    <section className="workspace-section">
-      <h2>Scope 2 and renewable energy</h2>
-      <dl className="scope-breakdown scope-detail">
-        <div><dt>Location-based</dt><dd>{tonnes(data.scopes.scope2.value)} <span>tCO₂e</span></dd></div>
-        <div><dt>Market-based</dt><dd><span className="missing">Unavailable</span></dd></div>
-        <div><dt>Renewable energy evidence</dt><dd><span className="missing">Unavailable</span></dd></div>
-      </dl>
-    </section>
-    <section className="workspace-section">
-      <h2>Organisation detail</h2>
-      <p>Facility figures are available for the listed sample sites. Organisation rollups require an inventory connection.</p>
-      <EmitterTable data={data} kind="sites" />
-    </section>
-    <section className="workspace-section">
-      <h2>Emission sources</h2>
-      <EmitterTable data={data} kind="sources" />
+        message={rate !== '' && !validRate ? 'Enter a number between 0 and 100.' : undefined} />
+      {annualContext && validRate && !!rows.length && <EmissionsChart key={data.year} title="Illustrative pathway by year" series={pathway} />}
     </section>
   </>;
-}
-
-export function EmitterTable({ data, kind }: { data: YearEmissionsData; kind: 'sites' | 'sources' }) {
-  const rows = kind === 'sites' ? data.topFacilities : data.topSources;
-
-  return <div className="table-scroll" role="region" aria-label="Sample emissions figures" tabIndex={0}>
-    <table>
-      <caption>Ranked sample {kind === 'sites' ? 'sites' : 'sources'} · {data.year}</caption>
-      <thead><tr><th scope="col">Name</th><th scope="col">Primary scope</th><th scope="col" className="numeric">tCO₂e</th></tr></thead>
-      <tbody>{[...rows].sort((a, b) => b.emissions - a.emissions).map(row => <tr key={row.id}>
-        <th scope="row">{row.name}{row.location && <span className="metadata table-note">{row.location}</span>}</th>
-        <td>{row.primaryScope}</td><td className="numeric">{tonnes(row.emissions)}</td>
-      </tr>)}</tbody>
-    </table>
-  </div>;
-}
-
-export function Organisation() {
-  return <section className="workspace-section">
-    <h2>Sample organisation structure</h2>
-    <p className="headline-value">{ORG_HIERARCHY.length} <span>listed units</span></p>
-    <div className="table-scroll" role="region" aria-label="Sample organisation structure" tabIndex={0}>
-      <table>
-        <thead><tr><th scope="col">Organisation unit</th><th scope="col">Parent unit</th></tr></thead>
-        <tbody>{ORG_HIERARCHY.map(node => <tr key={node.id}>
-          <th scope="row">{node.name}</th>
-          <td>{ORG_HIERARCHY.find(parent => parent.id === node.parentId)?.name ?? '—'}</td>
-        </tr>)}</tbody>
-      </table>
-    </div>
-  </section>;
 }

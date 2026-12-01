@@ -1,0 +1,292 @@
+import { useState, type ChangeEvent } from 'react';
+import {
+  downloadLedger, isDemoDate, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, ledgerSources, scopeName,
+  siteFor, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters, type LedgerStatus,
+} from '../../data/demoLedger';
+import { REPORTING_YEARS } from '../../data/emissionsData';
+import { ActionLink, Button, SelectField, Status } from './Controls';
+import { AddRecord } from './Records';
+import type { Page } from './navigation';
+
+export type DemoRole = 'Reviewer' | 'Verifier';
+export type DemoAudit = { record: string; action: string; year: number };
+export type DemoQuery = { id: number; record: string; question: string; response?: string };
+type Props = {
+  page: Page; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters;
+  role: DemoRole; setRole: (role: DemoRole) => void;
+  append: (rows: Omit<DemoRecord, 'id' | 'run'>[]) => boolean;
+  changeStatus: (id: string, status: LedgerStatus) => void;
+  evidence: (id: string) => void;
+  closed: number[]; closePeriod: (year: number) => void; audit: DemoAudit[];
+  queries: DemoQuery[]; addQuery: (record: string, question: string) => void; answerQuery: (id: number, response: string) => void;
+};
+
+function groupedRows(rows: DemoRecord[], filters: LedgerFilters, kind: 'scope' | 'category' | 'site' | 'source') {
+  const ids = kind === 'scope' ? ledgerScopes : kind === 'category' ? ['Category 1', 'Category 4'] :
+    kind === 'site' ? ledgerSites.map(site => site.id) : ledgerSources.map(source => source.id);
+  return ids.map(id => {
+    const group = rows.filter(row => kind === 'site' ? row.site === id : kind === 'source' ? row.source === id : sourceFor(row)[kind] === id);
+    const label = kind === 'scope' ? scopeName(id as typeof ledgerScopes[number]) : kind === 'site' ? ledgerSites.find(site => site.id === id)?.name :
+      kind === 'source' ? ledgerSources.find(source => source.id === id)?.name : id;
+    return { id, label, count: group.length, total: sumTonnes(group, filters.basis) };
+  }).filter(group => group.count);
+}
+
+function InventoryBreakdown({ rows, filters, mode }: { rows: DemoRecord[]; filters: LedgerFilters; mode: 'site' | 'source' }) {
+  const groups = groupedRows(rows, filters, mode);
+  const categoryRows = groupedRows(rows, filters, 'category');
+  return <section className="reporting-card">
+    <h2>{mode === 'site' ? 'Facility emissions' : 'Emissions by source'}</h2>
+    <p className="metadata">Filtered inventory · tCO₂e</p>
+    {mode === 'source' && !!categoryRows.length && <ul className="reporting-drill-links">{categoryRows.map(group => <li key={group.id}>
+      <a href={ledgerLink('sites', { ...filters, scope: 'scope3', category: group.id })}>{group.label}</a> · {ledgerNumber(group.total)} tCO₂e
+    </li>)}</ul>}
+    {!!groups.length ? <div className="table-scroll" role="region" aria-label="Emissions by group" tabIndex={0}><table>
+      <thead><tr><th scope="col">{mode === 'site' ? 'Facility' : 'Source'}</th><th scope="col" className="numeric">Records</th><th scope="col" className="numeric">tCO₂e</th></tr></thead>
+      <tbody>{groups.map(group => <tr key={group.id}><th scope="row"><a href={ledgerLink('records', { ...filters, [mode]: group.id })}>{group.label}</a></th>
+        <td className="numeric">{group.count}</td><td className="numeric">{ledgerNumber(group.total)}</td></tr>)}</tbody>
+    </table></div> : <p>No groups match these filters.</p>}
+  </section>;
+}
+
+function recordTone(status: LedgerStatus) {
+  return status === 'Approved' ? 'success' : status === 'Returned' ? 'error' : status === 'Draft' ? 'info' : 'warning';
+}
+
+function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audit, queries }: Pick<Props, 'rows' | 'filters' | 'role' | 'closed' | 'changeStatus' | 'evidence' | 'audit' | 'queries'>) {
+  const [shown, setShown] = useState(25);
+  const ordered = [...rows].sort((a, b) => b.date.localeCompare(a.date));
+  return !ordered.length ? <p>No matching records.</p> : <>
+    <div className="table-scroll" role="region" aria-label="Filtered activity records" tabIndex={0}>
+      <table className="reporting-ledger"><thead><tr>
+        <th scope="col">Record</th><th scope="col">Date</th><th scope="col">Facility · Source</th>
+        <th scope="col">Scope</th><th scope="col" className="numeric">tCO₂e</th><th scope="col">Evidence</th><th scope="col">Status</th>
+      </tr></thead>
+      <tbody>{ordered.slice(0, shown).map(row => {
+        const source = sourceFor(row);
+        const tonnes = tonnesFor(row, filters.basis);
+        const readOnly = role === 'Verifier' || closed.includes(Number(row.date.slice(0, 4)));
+        return <tr key={row.id}>
+          <th scope="row"><details>
+            <summary>{row.id}</summary>
+            <dl className="reporting-record-detail">
+              <div><dt>Calculation run</dt><dd>{row.run}</dd></div>
+              <div><dt>Demo factor</dt><dd>{source.factor} · v1</dd></div>
+              <div><dt>Calculation method</dt><dd>{row.method}</dd></div>
+              <div><dt>Carbon origin</dt><dd>{source.origin}</dd></div>
+              <div><dt>Calorific value</dt><dd>Unavailable</dd></div>
+              <div><dt>GWP set</dt><dd>Unavailable</dd></div>
+              {row.biogenicMemo !== undefined && <div><dt>Biogenic memo · tCO₂</dt><dd>{ledgerNumber(row.biogenicMemo)}</dd></div>}
+            </dl>
+            {audit.some(event => event.record === row.id) && <ul className="record-history" aria-label="Session approval history">
+              {audit.filter(event => event.record === row.id).map((event, index) => <li key={index}>{event.action}</li>)}
+            </ul>}
+            {queries.some(query => query.record === row.id && !query.response) && <p className="metadata">Open verifier query</p>}
+            {!readOnly && <div className="reporting-action-row">
+              {!row.evidence && <Button variant="secondary" onClick={() => evidence(row.id)}>Mark demo evidence available</Button>}
+              {row.evidence && row.status !== 'Approved' && row.status !== 'Awaiting review' &&
+                <Button variant="secondary" onClick={() => changeStatus(row.id, 'Awaiting review')}>Submit for review</Button>}
+              {row.status === 'Awaiting review' && row.evidence &&
+                <Button variant="secondary" onClick={() => changeStatus(row.id, 'Approved')}>Approve demo record</Button>}
+              {row.status === 'Awaiting review' && <Button variant="tertiary" onClick={() => changeStatus(row.id, 'Returned')}>Return for correction</Button>}
+            </div>}
+          </details></th>
+          <td>{row.date}</td><td>{siteFor(row).name}<span className="metadata table-note">{source.name}</span></td>
+          <td>{scopeName(source.scope)}{source.category && <span className="metadata table-note">{source.category}</span>}</td>
+          <td className="numeric">{tonnes === undefined ? 'Unavailable' : ledgerNumber(tonnes)}</td>
+          <td>{row.evidence ? 'Demo linked' : 'Missing'}</td><td><Status tone={recordTone(row.status)}>{row.status}</Status></td>
+        </tr>;
+      })}</tbody>
+      <tfoot><tr><th scope="row" colSpan={4}>Filtered total</th><td className="numeric">{ledgerNumber(sumTonnes(rows, filters.basis))}</td><td colSpan={2} /></tr></tfoot>
+      </table>
+    </div>
+    <div className="reporting-action-row"><p className="metadata">Showing {Math.min(shown, ordered.length)} of {ordered.length} records</p>
+      {shown < ordered.length && <Button variant="secondary" onClick={() => setShown(shown + 25)}>Show more records</Button>}
+    </div>
+  </>;
+}
+
+const fuelFactor = .000209;
+type DraftRecord = Omit<DemoRecord, 'id' | 'run'>;
+function ImportRecords({ append, role, closed }: Pick<Props, 'append' | 'role' | 'closed'>) {
+  const [text, setText] = useState('');
+  const [notice, setNotice] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [preview, setPreview] = useState<DraftRecord[]>([]);
+  const [errors, setErrors] = useState<string[]>([]);
+  async function readFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    event.target.value = '';
+    setLoading(true); setPreview([]); setErrors([]); setNotice('');
+    try {
+      if (file.size > 250000) throw new Error('File exceeds 250 KB.');
+      setText(await file.text());
+    } catch (error) { setErrors([error instanceof Error ? error.message : 'File could not be read.']); }
+    finally { setLoading(false); }
+  }
+
+  function validate() {
+    const lines = text.trim().split(/\r?\n/);
+    if (lines.shift()?.trim() !== 'date,facility,quantity_kg') {
+      setErrors(['Use the header date,facility,quantity_kg.']); setPreview([]); return;
+    }
+    if (lines.length === 0 || lines.length > 500) {
+      setErrors(['Preview supports 1 to 500 rows.']); setPreview([]); return;
+    }
+    const valid: DraftRecord[] = [];
+    const issues: string[] = [];
+    lines.forEach((line, index) => {
+      const [date, site, quantity, ...extra] = line.split(',').map(value => value.trim());
+      const tonnes = Math.round(Number(quantity) * fuelFactor * 1000) / 1000;
+      if (extra.length || !isDemoDate(date) || !ledgerSites.some(facility => facility.id === site) ||
+        !Number.isFinite(tonnes) || tonnes <= 0 || !Number.isSafeInteger(Math.round(tonnes * 1000)) || Number(quantity) > 1e9 ||
+        closed.includes(Number(date.slice(0, 4)))) {
+        issues.push(`Row ${index + 2} has an invalid date, facility, quantity, or closed period.`);
+        return;
+      }
+      valid.push({ date, site: site as DemoRecord['site'], source: 'fuel', location: tonnes,
+        status: 'Draft', evidence: false, method: 'Activity-based' });
+    });
+    setPreview(valid); setErrors(issues); setNotice('');
+  }
+
+  return <details className="reporting-import"><summary>Import activity data</summary>
+    {role === 'Verifier' ? <p><Status tone="info">Permission denied in the verifier demo role</Status></p> :
+      <div className="reporting-import-content">
+        <p>Import demo fuel activity. Use <code>date,facility,quantity_kg</code> with facility codes <code>south</code> or <code>west</code>. Calculated values use the illustrative fuel factor.</p>
+        <label className="control">Choose CSV<input type="file" accept=".csv,text/csv" onChange={readFile} /></label>
+        {loading && <p role="status">Reading file…</p>}
+        <label className="control">CSV content<textarea rows={5} value={text} onChange={event => { setText(event.target.value); setPreview([]); setErrors([]); setNotice(''); }} placeholder={'date,facility,quantity_kg\n2026-01-08,south,1000'} /></label>
+        <Button variant="secondary" onClick={validate} disabled={!text.trim() || loading}>Validate and preview</Button>
+        {!!errors.length && <ul role="alert">{errors.slice(0, 15).map(error => <li key={error}>{error}</li>)}</ul>}
+        {!!preview.length && <div className="table-scroll" role="region" aria-label="Preview results" tabIndex={0}><table>
+          <thead><tr><th scope="col">Date</th><th scope="col">Facility</th><th scope="col" className="numeric">Draft tCO₂e</th></tr></thead>
+          <tbody>{preview.map((row, index) => <tr key={index}><th scope="row">{row.date}</th><td>{siteFor({ ...row, id: '', run: '' }).name}</td><td className="numeric">{ledgerNumber(row.location)}</td></tr>)}</tbody>
+        </table></div>}
+        {!!preview.length && <Button disabled={!!errors.length} onClick={() => {
+          if (append(preview)) { setNotice(`${preview.length} drafts added to the local ledger.`); setPreview([]); setText(''); }
+          else setNotice('Drafts could not be added in this role or period.');
+        }}>Add drafts to ledger</Button>}
+        <p role="status">{notice}</p>
+      </div>}
+  </details>;
+}
+
+function VerifierQueries({ rows, role, queries, addQuery, answerQuery }: Pick<Props, 'rows' | 'role' | 'queries' | 'addQuery' | 'answerQuery'>) {
+  const [record, setRecord] = useState('');
+  const [question, setQuestion] = useState('');
+  const visible = queries.filter(query => rows.some(row => row.id === query.record));
+
+  return <section className="reporting-card">
+    <h2>Record queries</h2>
+    <p>Verifiers can raise questions about filtered demo records. Reviewers own the response.</p>
+    {role === 'Verifier' && rows.length > 0 && <form className="reporting-import-content" onSubmit={event => {
+      event.preventDefault();
+      if (!rows.some(row => row.id === record) || !question.trim()) return;
+      addQuery(record, question.trim());
+      setQuestion('');
+    }}>
+      <SelectField label="Record for query" value={record} required onChange={event => setRecord(event.target.value)}>
+        <option value="">Select a record</option>
+        {rows.map(row => <option key={row.id} value={row.id}>{row.id} · {sourceFor(row).name}</option>)}
+      </SelectField>
+      <label className="control">Question<textarea value={question} rows={3} maxLength={600} required onChange={event => setQuestion(event.target.value)} /></label>
+      <Button type="submit">Add demo query</Button>
+    </form>}
+    {visible.length ? visible.map(query => <details key={query.id}>
+      <summary>{query.record} · {query.response ? 'Answered' : 'Open'}</summary>
+      <p>{query.question}</p>
+      {query.response && <p>Reviewer response · {query.response}</p>}
+      {!query.response && role === 'Reviewer' && <form className="reporting-import-content" onSubmit={event => {
+        event.preventDefault();
+        const response = String(new FormData(event.currentTarget).get('response') ?? '').trim();
+        if (response) answerQuery(query.id, response);
+      }}>
+        <label className="control">Reviewer response<textarea name="response" rows={3} maxLength={600} required /></label>
+        <Button type="submit" variant="secondary">Answer query</Button>
+      </form>}
+    </details>) : <p>No verifier queries match these filters.</p>}
+  </section>;
+}
+
+export function WorkflowPages(props: Props) {
+  const { page, rows, allRows, filters, role, setRole, closed, closePeriod, audit, append } = props;
+  const approved = rows.filter(row => row.status === 'Approved');
+  const pending = rows.filter(row => row.status === 'Awaiting review');
+  const missing = rows.filter(row => !row.evidence);
+  const estimated = rows.filter(row => row.status === 'Estimated');
+  const yearRows = allRows.filter(row => row.date.startsWith(String(filters.year)));
+  const openQueryRecords = new Set(props.queries.filter(query => !query.response).map(query => query.record));
+  const blockers = yearRows.filter(row => row.status !== 'Approved' || !row.evidence || openQueryRecords.has(row.id));
+  const readonly = role === 'Verifier' || closed.includes(filters.year);
+  const ledger = (subset: DemoRecord[]) => <LedgerTable {...props} rows={subset} key={JSON.stringify(filters)} />;
+
+  switch (page) {
+    case 'sites': case 'sources': return <InventoryBreakdown rows={rows} filters={filters} mode={page === 'sites' ? 'site' : 'source'} />;
+    case 'add-record': return readonly ? <section className="reporting-card"><Status tone="info">Record entry is read-only for this role or closed period</Status></section> :
+      <AddRecord year={filters.year} onSubmit={tonnes => append([{ date: `${filters.year}-01-08`, site: 'south', source: 'fuel',
+        location: Math.round(tonnes * 1000) / 1000, status: 'Awaiting review', evidence: false, method: 'Activity-based' }])} />;
+    case 'records': return <section className="reporting-card">
+      <div className="reporting-action-row"><h2>{rows.length} activity records</h2>
+        <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export filtered CSV</Button>
+        {!readonly && <ActionLink variant="primary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink>}
+      </div>
+      <ImportRecords {...props} /><div className="reporting-kpis compact">
+        <div><span>Filtered inventory · tCO₂e</span><strong>{ledgerNumber(sumTonnes(rows, filters.basis))}</strong></div>
+        <div><span>Approved · tCO₂e</span><strong>{ledgerNumber(sumTonnes(approved, filters.basis))}</strong></div>
+      </div>{ledger(rows)}
+    </section>;
+    case 'quality': return <section className="reporting-card">
+      <h2>Inventory checks</h2><div className="reporting-kpis compact">
+        <div><span>Missing evidence</span><strong>{missing.length}</strong><a href={ledgerLink('records', { ...filters, evidence: 'missing' })}>View records</a></div>
+        <div><span>Estimated</span><strong>{estimated.length}</strong><a href={ledgerLink('records', { ...filters, status: 'Estimated' })}>View records</a></div>
+        <div><span>Period blockers · FY {filters.year}</span><strong>{blockers.length}</strong><a href={ledgerLink('close', filters)}>Review period close</a></div>
+      </div>
+      <p className="metadata">An expected activity register is unavailable in the demo, so missing activities cannot be measured.</p>
+    </section>;
+    case 'review': return <section className="reporting-card"><h2>{pending.length} awaiting review</h2>
+      <p>Approval requires evidence. Expand a record to review its details.</p>{ledger(pending)}</section>;
+    case 'documents': case 'evidence': return <section className="reporting-card"><h2>{rows.length - missing.length} records with linked demo evidence</h2>
+      <p>Evidence availability is tracked on the record. Original bills and attachments require a connected document service.</p>{ledger(rows.filter(row => row.evidence))}</section>;
+    case 'reconciliation': return <section className="reporting-card"><h2>Scope reconciliation</h2>
+      <div className="table-scroll" role="region" aria-label="Scope reconciliation" tabIndex={0}><table>
+        <thead><tr><th scope="col">Scope</th><th scope="col" className="numeric">Records</th><th scope="col" className="numeric">tCO₂e</th></tr></thead>
+        <tbody>{groupedRows(rows, filters, 'scope').map(group => <tr key={group.id}>
+          <th scope="row"><a href={ledgerLink('records', { ...filters, scope: group.id })}>{group.label}</a></th><td className="numeric">{group.count}</td><td className="numeric">{ledgerNumber(group.total)}</td>
+        </tr>)}</tbody><tfoot><tr><th scope="row">Ledger total</th><td className="numeric">{rows.length}</td><td className="numeric">{ledgerNumber(sumTonnes(rows, filters.basis))}</td></tr></tfoot>
+      </table></div>
+    </section>;
+    case 'calculations': return <section className="reporting-card"><h2>{new Set(rows.map(row => row.run)).size} sample calculation runs</h2>
+      <p>Open a record for its demo factor and run reference. Verified calculations and provenance require the connected calculation service.</p>{ledger(rows)}</section>;
+    case 'factors': return <section className="reporting-card"><h2>Demo factor references</h2>
+      <div className="table-scroll" role="region" aria-label="Demo factors" tabIndex={0}><table><thead><tr><th scope="col">Factor</th><th scope="col">Source</th><th scope="col">Version</th><th scope="col">Origin</th></tr></thead>
+        <tbody>{ledgerSources.map(source => <tr key={source.id}><th scope="row"><code>{source.factor}</code></th><td>{source.name}</td><td>v1</td><td>{source.origin}</td></tr>)}</tbody></table></div>
+      <p className="metadata">Demo references for UI testing. Approved factor records, GWP sets, and fuel data require the factor library.</p>
+    </section>;
+    case 'queries': return <VerifierQueries {...props} key={JSON.stringify(filters)} />;
+    case 'close': return <section className="reporting-card"><h2>FY {filters.year} period close</h2>
+      <p>{closed.includes(filters.year) ? 'Period closed in this session.' : `${blockers.length} records have open approvals, evidence gaps, or verifier queries.`}</p>
+      <p className="metadata">Closure checks the full demo reporting year, including records outside the current filters.</p>
+      <Button disabled={role === 'Verifier' || blockers.length > 0 || !yearRows.length || closed.includes(filters.year)}
+        onClick={() => closePeriod(filters.year)}>Close demo period</Button>
+      <ActionLink href={ledgerLink('records', { ...filters, from: '', to: '', organisation: '', site: '', source: '', scope: '', category: '', status: '', evidence: '', method: '' })}>View full year ledger</ActionLink>
+      <h3>Session audit history</h3>
+      {audit.filter(event => event.year === filters.year).length ? <ul>{audit.filter(event => event.year === filters.year).map((event, index) => <li key={index}>{event.record} · {event.action}</li>)}</ul> : <p>No changes in this session.</p>}
+    </section>;
+    case 'filings': return <section className="reporting-card"><h2>Approved inventory export</h2>
+      <p>{approved.length} approved records · {ledgerNumber(sumTonnes(approved, filters.basis))} tCO₂e under the current filters.</p>
+      <Button disabled={!approved.length} onClick={() => downloadLedger(approved, filters, true)}>Export approved demo CSV</Button>
+      <p className="metadata">The CSV includes reporting dates, scope, methodology and approval status. Regulatory filing submission requires a connected service.</p>
+    </section>;
+    case 'organisation': return <section className="reporting-card"><h2>Demo organisation boundary</h2>
+      <ul>{ledgerSites.map(site => <li key={site.id}>{site.organisation} · <a href={ledgerLink('sites', { ...filters, site: site.id })}>{site.name}</a></li>)}</ul></section>;
+    case 'periods': return <section className="reporting-card"><h2>Reporting periods</h2><ul>{REPORTING_YEARS.map(year => <li key={year}>
+      <a href={ledgerLink('overview', { ...filters, year, from: '', to: '' })}>FY {year}</a> · {closed.includes(year) ? 'Closed in this session' : 'Open'}</li>)}</ul></section>;
+    case 'people': return <section className="reporting-card"><h2>Demo roles</h2><p>Switch the local role to test read-only and review states. Client identity and permissions require the authenticated service.</p>
+      <SelectField label="Demo role" aria-label="Demo role" value={role} onChange={event => setRole(event.target.value as DemoRole)}>
+        <option>Reviewer</option><option>Verifier</option>
+      </SelectField></section>;
+    default: return null;
+  }
+}

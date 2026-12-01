@@ -30,7 +30,7 @@ const sampleGas = [
   { label: 'N₂O, as CO₂e', amount: .001, key: 'nitrous' },
 ] as const;
 
-export function AddRecord() {
+export function AddRecord({ year, onSubmit }: { year: number; onSubmit: (tonnes: number) => boolean }) {
   const [quantity, setQuantity] = useState(sampleQuantity);
   const [calorific, setCalorific] = useState(sampleCalorificValue);
   const [notice, setNotice] = useState('');
@@ -46,16 +46,17 @@ export function AddRecord() {
 
   return <section className="workspace-section record-entry" aria-label="Activity record preview">
     <div className="record-intro">
-      <p>Tuticorin Plant 1 · September 2024</p>
-      <span className="metadata">Illustrative record preview. Changes update the sample result as you type.</span>
+      <p>Tuticorin Plant 1 · January {year}</p>
+      <span className="metadata">Demo record preview. Changes update the result as you type.</span>
     </div>
     <div className="record-layout">
       <form className="record-form" onSubmit={event => {
         event.preventDefault();
         if (!valid) return;
+        if (!onSubmit(total)) { setNotice('This quantity could not be added to the demo ledger.'); return; }
         setQuantity('');
         setCalorific('');
-        setNotice('Sample accepted. Enter the next quantity to continue.');
+        setNotice('Demo record submitted for review.');
         quantityInput.current?.focus();
       }}>
         <fieldset>

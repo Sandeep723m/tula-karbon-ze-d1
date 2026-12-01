@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Settings } from 'lucide-react';
 import logo from './assets/Tula Carbon Dot Grid Logo-Wl8QBOyo.png';
-import { DEFAULT_REPORTING_YEAR, EMISSIONS_DATA } from './data/emissionsData';
-import { Overview } from './components/workspace/Inventory';
+import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { Overview, Trends } from './components/workspace/Inventory';
+import { ReportingFilters } from './components/workspace/ReportingFilters';
+import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './components/workspace/WorkflowPages';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
 import { type Page, pageFromLocation, sections } from './components/workspace/navigation';
 
@@ -11,16 +13,79 @@ const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW === 'true' 
 
 export default function App() {
   const [page, setPage] = useState<Page>(pageFromLocation);
-  const [year, setYear] = useState(DEFAULT_REPORTING_YEAR);
+  const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
+  const [ledger, setLedger] = useState(seedDemoLedger);
+  const [role, setRole] = useState<DemoRole>('Reviewer');
+  const [closed, setClosed] = useState<number[]>([]);
+  const [audit, setAudit] = useState<DemoAudit[]>([]);
+  const [queries, setQueries] = useState<DemoQuery[]>([]);
+  const sequence = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
   const section = sections.find(group => group.pages.some(([id]) => id === page));
   const title = section?.pages.find(([id]) => id === page)?.[1] ?? 'Tula Intelligence';
-  const data = EMISSIONS_DATA[year];
+  const rows = useMemo(() => filterLedger(ledger, filters), [ledger, filters]);
+  const data = useMemo(() => aggregateLedger(rows, filters), [rows, filters]);
+
+  function append(batch: Omit<DemoRecord, 'id' | 'run'>[]) {
+    if (role !== 'Reviewer' || !batch.length || batch.some(row =>
+      closed.includes(Number(row.date.slice(0, 4))) || !Number.isSafeInteger(Math.round(row.location * 1000)) || row.location <= 0)) return false;
+    const added = batch.map(row => {
+      const number = ++sequence.current;
+      return { ...row, id: `DEMO-NEW-${number}`, run: `DEMO-RUN-NEW-${number}` };
+    });
+    setLedger(current => [...current, ...added]);
+    setAudit(current => [...current, ...added.map(row => ({ record: row.id, action: row.status, year: Number(row.date.slice(0, 4)) }))]);
+    return true;
+  }
+
+  function updateRecord(id: string, update: (row: DemoRecord) => DemoRecord, action: string) {
+    const row = ledger.find(item => item.id === id);
+    const year = Number(row?.date.slice(0, 4));
+    if (role !== 'Reviewer' || !row || closed.includes(year)) return;
+    const updated = update(row);
+    if (updated === row) return;
+    setLedger(current => current.map(item => item.id === id ? updated : item));
+    setAudit(current => [...current, { record: id, year, action }]);
+  }
+
+  function changeStatus(id: string, status: LedgerStatus) {
+    updateRecord(id, row => {
+      const canSubmit = ['Draft', 'Estimated', 'Returned'].includes(row.status) && status === 'Awaiting review' && row.evidence;
+      const canReview = row.status === 'Awaiting review' && (status === 'Returned' || status === 'Approved' && row.evidence);
+      return canSubmit || canReview ? { ...row, status } : row;
+    }, status);
+  }
+
+  function closePeriod(year: number) {
+    const periodRows = ledger.filter(row => row.date.startsWith(String(year)));
+    const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
+    if (role !== 'Reviewer' || closed.includes(year) || !periodRows.length ||
+      periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
+    setClosed(current => [...current, year]);
+    setAudit(current => [...current, { record: `FY ${year}`, action: 'Closed', year }]);
+  }
+
+  function addQuery(id: string, question: string) {
+    const row = rows.find(record => record.id === id);
+    if (role !== 'Verifier' || !row || closed.includes(Number(row.date.slice(0, 4)))) return;
+    setQueries(current => [...current, { id: (current.at(-1)?.id ?? 0) + 1, record: id, question }]);
+  }
+
+  function answerQuery(id: number, response: string) {
+    if (role !== 'Reviewer') return;
+    setQueries(current => current.map(query => {
+      const row = rows.find(record => record.id === query.record);
+      return query.id === id && row && !closed.includes(Number(row.date.slice(0, 4))) && !query.response ?
+        { ...query, response } : query;
+    }));
+  }
 
   useEffect(() => {
     function navigate() {
       setPage(pageFromLocation());
+      const query = window.location.hash.split('?')[1];
+      if (query !== undefined) setFilters(filtersFromParams(new URLSearchParams(query)));
       window.requestAnimationFrame(() => {
         heading.current?.focus({ preventScroll: true });
         window.scrollTo(0, 0);
@@ -65,11 +130,14 @@ export default function App() {
 
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main"
       data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
-      {page === 'overview' ? <>
-        <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{title}</h1></div>
-        <Overview data={data} setYear={setYear} />
-      </> : <h1 className="visually-hidden" tabIndex={-1} ref={heading}>{title}</h1>}
+      <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{title}</h1><p className="metadata">Demo data · Record changes last for this session</p></div>
+      <ReportingFilters filters={filters} onChange={setFilters} page={page} />
+      {page === 'overview' ? <Overview data={data} rows={rows} allRows={ledger} filters={filters} /> :
+        page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :
+        <WorkflowPages page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
+          changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}
+          closed={closed} closePeriod={closePeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery} />}
     </main>
-    {assistantEnabled && <CapsuleChat data={data} page={page} />}
+    {assistantEnabled && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={ledger} />}
   </>;
 }
