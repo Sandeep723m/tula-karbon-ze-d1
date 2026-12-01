@@ -1,21 +1,32 @@
 .workspace-main[data-page="overview"] {
-  --glass-violet: color-mix(in srgb, var(--brand-purple) 18%, var(--surface-page));
-  --glass-peach: color-mix(in srgb, var(--brand-orange) 14%, var(--surface-page));
-  --glass-base: color-mix(in srgb, var(--brand-purple) 4%, var(--surface-subtle));
+  --glass-lavender: #f6edff;
+  --glass-ultra: #faf7ff;
+  --glass-violet: #f0e6ff;
+  --glass-peach: #fff0e5;
+  --glass-orange: #ffe7cc;
   --glass-face: color-mix(in srgb, var(--surface-page) 78%, transparent);
-  --glass-edge: color-mix(in srgb, var(--brand-ink) 11%, var(--surface-page));
-  --glass-rim: inset 0 1px 0 var(--surface-page), inset 0 0 0 1px var(--glass-face);
-  --glass-shadow: 0 9px 28px color-mix(in srgb, var(--brand-ink) 7%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface-page) 52%, transparent);
+  --glass-dense: color-mix(in srgb, var(--surface-page) 90%, transparent);
+  --glass-edge: color-mix(in srgb, var(--surface-page) 76%, transparent);
+  --glass-rim: inset 0 1px 0 color-mix(in srgb, var(--surface-page) 52%, transparent);
+  --glass-shadow: 0 5px 20px color-mix(in srgb, var(--brand-ink) 4%, transparent);
   --glass-radius: 26px;
   --glass-gap: clamp(12px, 1.5vw, 22px);
-  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 38%, transparent);
-  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-purple) 13%, transparent);
-  --liquid-glass-wash: transparent;
   padding-block-start: clamp(24px, 3vw, 44px);
   background:
-    radial-gradient(ellipse at 6% 4%, var(--glass-violet), transparent 44%) 0 0 / 100% 900px no-repeat,
-    radial-gradient(ellipse at 94% 33%, var(--glass-peach), transparent 44%) 0 0 / 100% 1050px no-repeat,
-    linear-gradient(160deg, var(--glass-base), var(--surface-subtle) 54%, var(--glass-base));
+    radial-gradient(ellipse 45% 54% at 51% 43%,
+      color-mix(in srgb, var(--surface-page) 48%, transparent), transparent 92%),
+    radial-gradient(ellipse 82% 67% at 0% 15%,
+      color-mix(in srgb, var(--brand-purple) 15%, var(--glass-lavender)), transparent 82%),
+    radial-gradient(ellipse 76% 68% at 100% 10%,
+      color-mix(in srgb, var(--brand-orange) 8%, var(--glass-peach)), transparent 82%),
+    radial-gradient(ellipse 70% 63% at 1% 75%,
+      color-mix(in srgb, var(--brand-purple) 13%, var(--glass-violet)), transparent 90%),
+    radial-gradient(ellipse 68% 40% at 96% 66%,
+      color-mix(in srgb, var(--glass-peach) 42%, var(--glass-violet)), transparent 90%),
+    radial-gradient(ellipse 80% 54% at 96% 98%, var(--glass-orange), transparent 90%),
+    radial-gradient(ellipse 68% 47% at 63% 60%, var(--glass-peach), transparent 92%),
+    var(--glass-ultra);
 }
 
 #root:has(.workspace-main[data-page="overview"]) .workspace-header {
@@ -28,6 +39,26 @@
   letter-spacing: -.025em;
 }
 
+.dashboard-greeting { display: inline-grid; }
+.dashboard-greeting::before {
+  content: attr(data-greeting);
+  visibility: hidden;
+  grid-area: 1 / 1;
+}
+.dashboard-greeting > span { grid-area: 1 / 1; }
+.dashboard-greeting[data-typing="true"] > span::after {
+  content: "";
+  display: inline-block;
+  width: 1px;
+  height: .78em;
+  margin-inline-start: 2px;
+  background: currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-greeting::before { visibility: visible; }
+  .dashboard-greeting > span { visibility: hidden; }
+}
+
 [data-page="overview"] .inventory-hero {
   position: relative;
   isolation: isolate;
@@ -37,9 +68,10 @@
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-rim), var(--glass-shadow);
   background:
-    radial-gradient(ellipse at 93% 6%, var(--glass-peach), transparent 47%),
-    radial-gradient(ellipse at 75% 93%, var(--glass-violet), transparent 56%),
-    linear-gradient(115deg, var(--surface-page), var(--glass-face));
+    radial-gradient(ellipse at 96% 8%, color-mix(in srgb, var(--glass-peach) 38%, transparent), transparent 52%),
+    var(--glass-fill);
+  -webkit-backdrop-filter: blur(24px) saturate(122%);
+  backdrop-filter: blur(24px) saturate(122%);
 }
 
 /* The fluted highlight is isolated from the reading and controls. */
@@ -51,9 +83,10 @@
   border-radius: inherit;
   pointer-events: none;
   background:
-    repeating-linear-gradient(93deg, transparent 0 9px, color-mix(in srgb, var(--surface-page) 75%, transparent) 11px,
-      color-mix(in srgb, var(--brand-purple) 11%, transparent) 14px, transparent 17px 21px),
-    radial-gradient(ellipse at 81% 83%, var(--glass-violet), transparent 56%);
+    repeating-linear-gradient(93deg, transparent 0 9px, color-mix(in srgb, var(--surface-page) 49%, transparent) 11px,
+      color-mix(in srgb, var(--brand-purple) 6%, transparent) 14px, transparent 17px 21px),
+    radial-gradient(ellipse at 81% 100%,
+      color-mix(in srgb, var(--brand-purple) 15%, transparent), transparent 58%);
   mask-image: linear-gradient(106deg, transparent 38%, #000 92%);
 }
 
@@ -102,70 +135,40 @@
   padding: clamp(14px, 1.65vw, 24px);
   border: 1px solid var(--glass-edge);
   border-radius: var(--glass-radius);
-  background: linear-gradient(140deg, var(--glass-face), color-mix(in srgb, var(--surface-page) 90%, transparent));
-  backdrop-filter: blur(12px);
+  background: var(--glass-fill);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturation, 125%));
+  backdrop-filter: blur(var(--glass-blur, 20px)) saturate(var(--glass-saturation, 125%));
   box-shadow: var(--glass-rim), var(--glass-shadow);
 }
 [data-page="overview"] .highlight-metric dt { font-size: var(--font-label); }
 [data-page="overview"] .highlight-value { font-size: clamp(20px, 2.15vw, 32px); line-height: 1.22; letter-spacing: -.03em; }
-[data-page="overview"] .highlight-metric:nth-child(1) {
-  background: linear-gradient(145deg, var(--glass-face), color-mix(in srgb, var(--glass-violet) 63%, var(--surface-page)));
+[data-page="overview"] .highlight-metric {
+  --glass-fill: color-mix(in srgb, var(--surface-page) 66%, transparent);
+  --glass-blur: 14px;
+  --glass-saturation: 118%;
 }
-[data-page="overview"] .highlight-metric:nth-child(4) {
-  background: linear-gradient(145deg, var(--glass-face), color-mix(in srgb, var(--glass-peach) 65%, var(--surface-page)));
-}
-[data-page="overview"] .bento-card { transition: border-color var(--motion-standard), box-shadow var(--motion-panel); }
+[data-page="overview"] .bento-card { transition: border-color var(--motion-standard), box-shadow var(--motion-standard); }
 [data-page="overview"] .bento-card:is(:hover, :focus-within) {
-  border-color: var(--border-control);
-  box-shadow: var(--glass-rim), 0 12px 34px color-mix(in srgb, var(--brand-ink) 11%, transparent);
+  border-color: var(--surface-page);
+  box-shadow: var(--glass-rim), 0 6px 22px color-mix(in srgb, var(--brand-ink) 7%, transparent);
 }
 [data-page="overview"] .bento-card h3 {
   font-size: clamp(17px, 1.48vw, 22px);
   line-height: 1.2;
   letter-spacing: -.018em;
 }
-.workspace-main[data-page="overview"] :is(.bento-card, .overview-chart-grid .analytics-panel) {
-  --glass-edge: color-mix(in srgb, var(--surface-page) 85%, transparent);
-  --glass-rim:
-    inset 0 1px 1px var(--surface-page),
-    inset 1px 0 2px color-mix(in srgb, var(--surface-page) 62%, transparent),
-    inset -1px -1px 2px var(--liquid-glass-rim-tint);
-  background:
-    radial-gradient(ellipse at 6% 0%, color-mix(in srgb, var(--surface-page) 66%, transparent), transparent 48%),
-    radial-gradient(ellipse at 104% 104%, var(--liquid-glass-tint), transparent 63%),
-    linear-gradient(140deg, color-mix(in srgb, var(--surface-page) 16%, transparent), transparent 72%),
-    var(--liquid-glass-wash);
-  backdrop-filter: blur(16px) saturate(135%);
-}
-.workspace-main[data-page="overview"] .reduction-portfolio {
-  --liquid-glass-tint: color-mix(in srgb, var(--brand-orange) 8%, transparent);
-  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-orange) 11%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--glass-peach) 34%, transparent);
-}
-.workspace-main[data-page="overview"] .savings-progress {
-  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 68%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 48%, transparent);
-}
-[data-page="overview"] .bento-sources {
-  --liquid-glass-tint: color-mix(in srgb, var(--chart-ranked-supporting) 18%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 56%, transparent);
+[data-page="overview"] .bento-breakdown,
+[data-page="overview"] .bento-footprint {
+  --glass-fill: color-mix(in srgb, var(--surface-page) 50%, transparent);
 }
 [data-page="overview"] .bento-activity {
-  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 42%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 66%, transparent);
+  --glass-fill: color-mix(in srgb, var(--surface-page) 59%, transparent);
 }
-[data-page="overview"] .bento-footprint {
-  --liquid-glass-tint: color-mix(in srgb, var(--chart-footprint-line) 13%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 60%, transparent);
+[data-page="overview"] :where(.reporting-empty, .bento-peak, .footprint-data .table-scroll, .overview-chart-grid .table-scroll) {
+  background: var(--glass-dense);
 }
-[data-page="overview"] .emission-timeline {
-  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 64%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 56%, transparent);
-}
-[data-page="overview"] .overview-analysis {
-  --liquid-glass-tint: color-mix(in srgb, var(--glass-peach) 69%, transparent);
-  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-orange) 10%, transparent);
-  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 57%, transparent);
+[data-page="overview"] :is(.footprint-data .table-scroll, .overview-chart-grid .table-scroll) {
+  border-radius: var(--radius-control);
 }
 
 @media (min-width: 480px) {
@@ -229,6 +232,7 @@
   [data-page="overview"] .inventory-hero::before { display: none; }
   .workspace-main[data-page="overview"] :is(.inventory-hero, .highlight-metric, .bento-card, .overview-chart-grid .analytics-panel, .dashboard-period) {
     border-color: CanvasText;
+    -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
 }

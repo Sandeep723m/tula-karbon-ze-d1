@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 import { Settings } from 'lucide-react';
 import logo from './assets/Tula Carbon Dot Grid Logo-Wl8QBOyo.png';
 import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, type DemoRecord, type LedgerStatus } from './data/demoLedger';
@@ -14,6 +15,36 @@ function dashboardGreeting() {
   const hour = new Date().getHours();
   const timeOfDay = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
   return `Good ${timeOfDay}, Sandeep`;
+}
+
+function TypingGreeting({ greeting }: { greeting: string }) {
+  const reduceMotion = useReducedMotion();
+  const initialLength = useRef(greeting.length);
+  const [visibleCharacters, setVisibleCharacters] = useState<number | null>(0);
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setVisibleCharacters(null);
+      return;
+    }
+
+    let count = 0;
+    const timer = window.setInterval(() => {
+      count += 1;
+      if (count >= initialLength.current) {
+        setVisibleCharacters(null);
+        window.clearInterval(timer);
+        return;
+      }
+      setVisibleCharacters(count);
+    }, 45);
+    return () => window.clearInterval(timer);
+  }, [reduceMotion]);
+
+  const typing = !reduceMotion && visibleCharacters !== null;
+  return <span className="dashboard-greeting" data-greeting={greeting} data-typing={typing} aria-hidden="true">
+    <span>{typing ? greeting.slice(0, visibleCharacters) : greeting}</span>
+  </span>;
 }
 
 export default function App() {
@@ -143,7 +174,12 @@ export default function App() {
 
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
-      <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{page === 'overview' ? greeting : title}</h1><p className="metadata">Demo data · Record changes last for this session</p></div>
+      <div className="page-heading">
+        <h1 tabIndex={-1} ref={heading} aria-label={page === 'overview' ? greeting : undefined}>
+          {page === 'overview' ? <TypingGreeting greeting={greeting} /> : title}
+        </h1>
+        <p className="metadata">Demo data · Record changes last for this session</p>
+      </div>
       {page !== 'overview' && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
       {page === 'overview' ? <Overview data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
         page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :
