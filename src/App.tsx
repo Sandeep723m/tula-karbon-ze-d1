@@ -7,6 +7,7 @@ import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './components/workspace/WorkflowPages';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
+import { DashboardGallery } from './components/workspace/DashboardCarousel';
 import { dashboardPages, type Page, pageFromLocation, sections } from './components/workspace/navigation';
 
 const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false';
@@ -61,6 +62,7 @@ export default function App() {
   const main = useRef<HTMLElement>(null);
   const section = sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview' || page === 'home-2';
+  const isCarousel = page === 'home-3';
   const title = dashboardPages.find(([id]) => id === page)?.[1] ??
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Tula Intelligence';
   const rows = useMemo(() => filterLedger(ledger, filters), [ledger, filters]);
@@ -177,14 +179,14 @@ export default function App() {
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}
       data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
-      <div className="page-heading">
+      {!isCarousel && <div className="page-heading">
         <h1 tabIndex={-1} ref={heading} aria-label={isDashboard ? greeting : undefined}>
           {isDashboard ? <TypingGreeting greeting={greeting} /> : title}
         </h1>
         <p className="metadata">Demo data · Record changes last for this session</p>
-      </div>
-      {!isDashboard && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
-      {isDashboard ? <Overview page={page} data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
+      </div>}
+      {!isDashboard && !isCarousel && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
+      {isCarousel ? <DashboardGallery /> : isDashboard ? <Overview page={page} data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
         page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :
         <WorkflowPages page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
           changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}

@@ -19,6 +19,7 @@ export const sections = [
 export const dashboardPages = [
   ['overview', 'Tula Intelligence'],
   ['home-2', 'Home-2'],
+  ['home-3', 'Home-3'],
 ] as const;
 
 export type DashboardPage = typeof dashboardPages[number][0];
