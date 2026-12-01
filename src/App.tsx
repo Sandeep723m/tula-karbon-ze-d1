@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Settings } from 'lucide-react';
-import logo from './assets/Tula Carbon Dot Grid Logo-Wl8QBOyo.png';
+import logo from './assets/Untitled Design (2).png';
 import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
@@ -155,7 +155,7 @@ export default function App() {
     <header className="workspace-header">
       <div className="workspace-width header-inner">
         <a className="brand" href="#overview" aria-label="Tula Carbon home">
-          <img src={logo} alt="" width="2167" height="726" />
+          <img src={logo} alt="" />
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           {dashboardPages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{label}</a>)}
