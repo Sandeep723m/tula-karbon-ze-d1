@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent } from 'react';
-import { Maximize2, MessageCircle, Minimize2, Plus, X } from 'lucide-react';
+import { ArrowUp, Maximize2, MessageCircle, Minimize2, Plus, X } from 'lucide-react';
 import type { YearEmissionsData } from '../../types';
 import { Button } from './Controls';
 import { ledgerLink, ledgerSites, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
@@ -155,7 +155,7 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
       aria-labelledby="capsule-chat-title" onCancel={event => { event.preventDefault(); close(); }}
       onKeyDown={event => { if (event.key === 'Escape') { event.preventDefault(); close(); } }}>
       <header>
-        <div><h2 id="capsule-chat-title">Tula Intelligence</h2><p className="metadata">Capsule Pal · Local assistant preview</p></div>
+        <div className="capsule-title"><span className="capsule-title-mark" aria-hidden="true">✦</span><div><h2 id="capsule-chat-title">Capsule Pal</h2><p className="metadata">AI reporting assistant</p></div></div>
         <div className="capsule-header-actions">
           <button type="button" className="capsule-close" aria-label="New conversation" onClick={startChat}><Plus size={18} aria-hidden="true" /></button>
           <button type="button" className="capsule-close capsule-expand" aria-label={expanded ? 'Collapse chat' : 'Expand chat'} aria-pressed={expanded} onClick={() => setExpanded(!expanded)}>
@@ -218,14 +218,15 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
           </div>
           {!atLatest && <Button className="capsule-jump" variant="secondary" onClick={() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; setAtLatest(true); }}>Jump to latest</Button>}
           <form className="capsule-composer" onSubmit={submit}>
+            <button type="button" className="capsule-attach" aria-label="Attachments are unavailable in this preview" onClick={() => setNotice('Attachments are unavailable in this preview.')}><Plus size={16} aria-hidden="true" /></button>
             <label className="visually-hidden" htmlFor="capsule-question">Ask Tula Intelligence</label>
-            <textarea ref={input} data-initial-focus id="capsule-question" rows={2} value={conversation.draft}
+            <textarea ref={input} data-initial-focus id="capsule-question" rows={1} value={conversation.draft}
               maxLength={1200} placeholder="Ask about your workspace…"
               onChange={event => { const draft = event.target.value; updateConversation(active, item => ({ ...item, draft })); }}
               onKeyDown={event => {
                 if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); send(conversation.draft); }
               }} />
-            {waiting ? <Button variant="secondary" onClick={stop}>Stop</Button> : <Button type="submit" disabled={!conversation.draft.trim()}>Send</Button>}
+            {waiting ? <Button variant="secondary" onClick={stop}>Stop</Button> : <Button className="capsule-send" type="submit" disabled={!conversation.draft.trim()} aria-label="Send message"><ArrowUp size={16} aria-hidden="true" /></Button>}
           </form>
         </>}
         {tab === 'Help' && <div className="capsule-content-scroll">

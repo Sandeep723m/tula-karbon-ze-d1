@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { demoPortfolioForYear, type ProjectStatusId } from '../../data/reductionPortfolio';
 
 const format = new Intl.NumberFormat('en').format;
@@ -11,30 +11,25 @@ export function ReductionPortfolioCard({ year }: { year: number }) {
   const totalProjects = statuses.reduce((sum, status) => sum + status.count, 0);
   const completedShare = (statuses.find(status => status.id === 'completed')?.count ?? 0) / totalProjects;
   const current = statuses.find(status => status.id === (preview ?? selected));
-  const tickCount = 26;
-  const statusTicks = statuses.flatMap(status =>
-    Array.from({ length: Math.max(1, Math.round(status.count / totalProjects * tickCount)) }, () => status.id),
-  ).slice(0, tickCount);
 
   return <article className="bento-card bento-share reduction-portfolio" aria-labelledby="reduction-portfolio-title">
     <header className="reduction-header">
       <h3 id="reduction-portfolio-title">Reduction Portfolio</h3>
       <span className="metadata">FY {year} demo projects</span>
     </header>
-    <div className="reduction-forecast">
-      <div className="reduction-total"><strong>{format(totalProjects)}</strong><span>Projects</span></div>
-      <span className="reduction-forecast-caption">
-        <span aria-hidden="true">●</span>{current
-          ? `${current.name} · ${format(current.tonnage)} tCO₂e`
-          : `${percentage(completedShare)} completed in this portfolio`}
-      </span>
+    <div className="reduction-summary">
+      <div>
+        <div className="reduction-total"><strong>{format(totalProjects)}</strong><span>Projects</span></div>
+        <span className="metadata">{current ? `${current.name} · ${format(current.tonnage)} tCO₂e` : 'Across the demo portfolio'}</span>
+      </div>
+      <div className="reduction-completion">
+        <strong>{percentage(completedShare)}</strong><span className="metadata">Completed</span>
+      </div>
     </div>
-    <div className="reduction-band-labels" aria-hidden="true">
-      {statuses.map(status => <span key={status.id} data-status={status.id}>{percentage(status.count / totalProjects)}</span>)}
-    </div>
-    <div className="reduction-tickband" aria-hidden="true">
-      {statusTicks.map((status, index) => <span key={`${status}-${index}`} data-status={status}
-        data-muted={Boolean(current && current.id !== status)} />)}
+    <div className="reduction-stack" aria-hidden="true">
+      {statuses.map(status => <span key={status.id} data-status={status.id}
+        data-muted={Boolean(current && current.id !== status.id)}
+        style={{ '--project-share': status.count } as CSSProperties} />)}
     </div>
     <div className="reduction-statuses" aria-label="Project status breakdown">
       {statuses.map(status => <button key={status.id} type="button" data-status={status.id}
@@ -46,13 +41,9 @@ export function ReductionPortfolioCard({ year }: { year: number }) {
         onKeyDown={event => {
           if (event.key === 'Escape') { setSelected(null); setPreview(null); }
         }}>
-        <span className="reduction-status-name"><span className="reduction-dot" aria-hidden="true" />{status.name}</span>
-        <span className="reduction-status-values"><strong>{status.count}</strong><span>{percentage(status.count / totalProjects)}</span></span>
+        <span className="reduction-status-name"><span className="reduction-dot" aria-hidden="true" />{status.name}</span>{' '}
+        <span className="reduction-status-values"><strong>{status.count}</strong>{' '}<span>{percentage(status.count / totalProjects)}</span></span>
       </button>)}
-    </div>
-    <div className="reduction-progress" aria-live="polite">
-      <span><span className="reduction-progress-icon" aria-hidden="true">✓</span> Portfolio progress</span>
-      <strong>{percentage(completedShare)} <small>completed</small></strong>
     </div>
   </article>;
 }

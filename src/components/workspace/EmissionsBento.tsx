@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
+import { SlidersHorizontal } from 'lucide-react';
 import { DEMO_DASHBOARD_METRICS } from '../../data/emissionsData';
 import { ledgerLink, ledgerNumber, type LedgerFilters } from '../../data/demoLedger';
 import type { YearEmissionsData } from '../../types';
@@ -8,6 +9,7 @@ import { ReductionPortfolioCard } from './ReductionPortfolioCard';
 
 const scopeKeys = ['scope1', 'scope2', 'scope3'] as const;
 type ScopeKey = typeof scopeKeys[number];
+type ScopeRange = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 type MonthSort = 'newest' | 'oldest' | 'highest';
 const sortOptions = [
   { value: 'newest', label: 'Newest first' },
@@ -15,7 +17,6 @@ const sortOptions = [
   { value: 'highest', label: 'Highest emissions first' },
 ] as const;
 const number = ledgerNumber;
-const scopeDescriptions = { scope1: 'Direct emissions', scope2: 'Purchased energy', scope3: 'Value chain' };
 const shareLabelWithDecimal = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format;
 const shareLabel = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
@@ -27,6 +28,7 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
   const scopeInView = useInView(scopeCard, { once: true, amount: 0.25 });
   const footprintInView = useInView(footprintCard, { once: true, amount: 0.25 });
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
+  const [scopeRange, setScopeRange] = useState<ScopeRange>('yearly');
   const [monthSort, setMonthSort] = useState<MonthSort>('newest');
   const [hoveredScope, setHoveredScope] = useState<ScopeKey | null>(null);
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
@@ -36,9 +38,12 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
   const first = total ? scopes[0].amount / total * 100 : 0;
   const second = total ? first + scopes[1].amount / total * 100 : 0;
   const scopeOffsets = [0, first, second];
-  const largestScope = scopes.reduce((largest, item) => item.amount > largest.amount ? item : largest);
-  const operatingShare = total ? (scopes[0].amount + scopes[1].amount) / total : 0;
   const scopePreview = scopes.find(item => item.key === (hoveredScope ?? scope));
+  const scopeCallouts = scopes.map(({ key, amount }, index) => ({
+    key,
+    value: total ? shareLabelWithDecimal(amount / total) : '—',
+    position: index === 0 ? 'top-right' : index === 1 ? 'bottom-right' : 'left',
+  }));
 
   function toggleScope(key: ScopeKey) {
     setScope(current => current === key ? 'all' : key);
@@ -77,10 +82,15 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
     <div className="bento-grid">
       <article ref={scopeCard} className="bento-card bento-breakdown" data-in-view={scopeInView}>
         <header className="bento-scope-header">
-          <h3>Emissions by scope</h3>
+          <h3>Emissions by Scope</h3>
+          <div className="bento-scope-controls" aria-label="Scope chart time range">
+            {(['daily', 'weekly', 'monthly', 'yearly'] as const).map(range => <button key={range} type="button"
+              aria-pressed={scopeRange === range} onClick={() => setScopeRange(range)}>{range}</button>)}
+            <button type="button" className="bento-scope-custom" aria-label="Select a custom range" aria-pressed={scopeRange === 'custom'} onClick={() => setScopeRange('custom')}><SlidersHorizontal size={14} aria-hidden="true" /></button>
+          </div>
         </header>
         <div className="bento-scope-composition">
-          <div className="bento-donut">
+          <div className="bento-donut bento-donut-annotated">
             <svg viewBox="0 0 160 160" aria-hidden="true">
               <circle className="bento-donut-track" cx="80" cy="80" r="65" />
               {scopes.map(({ key, amount }, index) => {
@@ -100,40 +110,21 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
               <strong>{number(scopePreview?.amount ?? total)}</strong>
               <small>{scopePreview ? `${scopeLabel(scopePreview.key)} · ` : ''}tCO₂e</small>
             </span>
+            {scopeCallouts.map(callout => <span key={callout.key} className="bento-scope-callout" data-scope={callout.key} data-position={callout.position}>{callout.value}</span>)}
           </div>
-          <ul className="bento-scope-list">
+          <ul className="bento-scope-list bento-scope-summary-list" aria-label="Emissions scope summary">
             {scopes.map(({ key, amount }) => <li key={key}>
               <button type="button" aria-pressed={scope === key} data-scope={key}
                 onClick={() => toggleScope(key)}
                 onPointerEnter={() => setHoveredScope(key)} onPointerLeave={() => setHoveredScope(null)}
                 onFocus={() => setHoveredScope(key)} onBlur={() => setHoveredScope(null)}>
                 <span className="bento-swatch" aria-hidden="true" />
-                <span className="bento-scope-name">{scopeLabel(key)}<small>{scopeDescriptions[key]}</small></span>
-                <span className="bento-scope-value"><strong>{number(amount)}</strong><span>{shareLabel(total ? amount / total : 0)}</span></span>
+                <span className="bento-scope-name">{scopeLabel(key)}</span>
+                <span className="bento-scope-value"><strong>{number(amount)}</strong><span>({shareLabel(total ? amount / total : 0)})</span></span>
               </button>
             </li>)}
           </ul>
         </div>
-        <section className="bento-scope-summary" aria-labelledby="bento-scope-summary-title">
-          <h4 id="bento-scope-summary-title">Scope composition</h4>
-          <dl>
-            <div>
-              <dt>Largest contributor</dt>
-              <dd><strong>{total ? shareLabel(largestScope.amount / total) : '—'}</strong>
-                {total > 0 && <span>{scopeLabel(largestScope.key)} · {scopeDescriptions[largestScope.key]}</span>}</dd>
-            </div>
-            <div>
-              <dt>Scope 1 + 2 share</dt>
-              <dd><strong>{total ? shareLabel(operatingShare) : '—'}</strong><span>{filters.basis === 'market' ? 'Market-based' : 'Location-based'} Scope 2</span></dd>
-            </div>
-          </dl>
-        </section>
-        <details className="bento-scope-drill">
-          <summary>Explore emissions by scope</summary>
-          <ul>{scopeKeys.map(key => <li key={key}>
-            <a href={ledgerLink('sources', { ...filters, scope: key })}>Explore {scopeLabel(key)}</a>
-          </li>)}</ul>
-        </details>
       </article>
       <ReductionPortfolioCard year={data.year} />
       <SavingsProgress year={data.year} />
