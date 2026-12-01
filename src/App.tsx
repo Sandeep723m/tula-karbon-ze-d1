@@ -10,8 +10,15 @@ import { type Page, pageFromLocation, sections } from './components/workspace/na
 
 const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false';
 
+function dashboardGreeting() {
+  const hour = new Date().getHours();
+  const timeOfDay = hour < 12 ? 'Morning' : hour < 17 ? 'Afternoon' : 'Evening';
+  return `Good ${timeOfDay}, Sandeep`;
+}
+
 export default function App() {
   const [page, setPage] = useState<Page>(pageFromLocation);
+  const [greeting, setGreeting] = useState(dashboardGreeting);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [ledger, setLedger] = useState(seedDemoLedger);
   const [role, setRole] = useState<DemoRole>('Reviewer');
@@ -98,6 +105,13 @@ export default function App() {
     document.title = `${title} · Tula Carbon`;
   }, [title]);
 
+  useEffect(() => {
+    if (page !== 'overview') return;
+    setGreeting(dashboardGreeting());
+    const timer = window.setInterval(() => setGreeting(dashboardGreeting()), 60_000);
+    return () => window.clearInterval(timer);
+  }, [page]);
+
   return <>
     <a className="skip-link" href="#main" onClick={event => {
       event.preventDefault();
@@ -129,7 +143,7 @@ export default function App() {
 
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
-      <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{title}</h1><p className="metadata">Demo data · Record changes last for this session</p></div>
+      <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{page === 'overview' ? greeting : title}</h1><p className="metadata">Demo data · Record changes last for this session</p></div>
       {page !== 'overview' && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
       {page === 'overview' ? <Overview data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
         page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :

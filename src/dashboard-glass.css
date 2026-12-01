@@ -8,6 +8,9 @@
   --glass-shadow: 0 9px 28px color-mix(in srgb, var(--brand-ink) 7%, transparent);
   --glass-radius: 26px;
   --glass-gap: clamp(12px, 1.5vw, 22px);
+  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 38%, transparent);
+  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-purple) 13%, transparent);
+  --liquid-glass-wash: transparent;
   padding-block-start: clamp(24px, 3vw, 44px);
   background:
     radial-gradient(ellipse at 6% 4%, var(--glass-violet), transparent 44%) 0 0 / 100% 900px no-repeat,
@@ -20,9 +23,9 @@
 }
 
 [data-page="overview"] .page-heading h1 {
-  font-size: clamp(27px, 3.1vw, 44px);
-  line-height: 1.08;
-  letter-spacing: -.042em;
+  font-size: clamp(21px, 2.2vw, 30px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
 }
 
 [data-page="overview"] .inventory-hero {
@@ -121,11 +124,56 @@
   line-height: 1.2;
   letter-spacing: -.018em;
 }
-[data-page="overview"] .bento-breakdown {
-  background: radial-gradient(ellipse at 12% 38%, var(--glass-violet), transparent 68%), var(--glass-face);
+.workspace-main[data-page="overview"] :is(.bento-card, .overview-chart-grid .analytics-panel) {
+  --glass-edge: color-mix(in srgb, var(--surface-page) 85%, transparent);
+  --glass-rim:
+    inset 0 1px 1px var(--surface-page),
+    inset 1px 0 2px color-mix(in srgb, var(--surface-page) 62%, transparent),
+    inset -1px -1px 2px var(--liquid-glass-rim-tint);
+  background:
+    radial-gradient(ellipse at 6% 0%, color-mix(in srgb, var(--surface-page) 66%, transparent), transparent 48%),
+    radial-gradient(ellipse at 104% 104%, var(--liquid-glass-tint), transparent 63%),
+    linear-gradient(140deg, color-mix(in srgb, var(--surface-page) 16%, transparent), transparent 72%),
+    var(--liquid-glass-wash);
+  backdrop-filter: blur(16px) saturate(135%);
 }
-[data-page="overview"] .savings-progress {
-  background: radial-gradient(ellipse at 100% 0%, var(--glass-peach), transparent 70%), var(--glass-face);
+.workspace-main[data-page="overview"] .reduction-portfolio {
+  --liquid-glass-tint: color-mix(in srgb, var(--brand-orange) 8%, transparent);
+  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-orange) 11%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--glass-peach) 34%, transparent);
+}
+.workspace-main[data-page="overview"] .savings-progress {
+  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 68%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 48%, transparent);
+}
+[data-page="overview"] .bento-sources {
+  --liquid-glass-tint: color-mix(in srgb, var(--chart-ranked-supporting) 18%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 56%, transparent);
+}
+[data-page="overview"] .bento-activity {
+  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 42%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 66%, transparent);
+}
+[data-page="overview"] .bento-footprint {
+  --liquid-glass-tint: color-mix(in srgb, var(--chart-footprint-line) 13%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 60%, transparent);
+}
+[data-page="overview"] .emission-timeline {
+  --liquid-glass-tint: color-mix(in srgb, var(--glass-violet) 64%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 56%, transparent);
+}
+[data-page="overview"] .overview-analysis {
+  --liquid-glass-tint: color-mix(in srgb, var(--glass-peach) 69%, transparent);
+  --liquid-glass-rim-tint: color-mix(in srgb, var(--brand-orange) 10%, transparent);
+  --liquid-glass-wash: color-mix(in srgb, var(--surface-page) 57%, transparent);
+}
+
+@media (min-width: 480px) {
+  [data-page="overview"] .overview-analysis .reference-plot {
+    background-position: left var(--label-width) top;
+    background-size: calc(100% - var(--label-width)) var(--plot-height);
+  }
+  [data-page="overview"] .overview-analysis .axis { background: transparent; }
 }
 [data-page="overview"] .bento-footprint .bento-chart svg { height: clamp(140px, 14vw, 205px); }
 [data-page="overview"] .bento-source-track { height: 9px; }
@@ -179,7 +227,7 @@
 
 @media (forced-colors: active) {
   [data-page="overview"] .inventory-hero::before { display: none; }
-  [data-page="overview"] :is(.inventory-hero, .highlight-metric, .bento-card, .analytics-panel, .dashboard-period) {
+  .workspace-main[data-page="overview"] :is(.inventory-hero, .highlight-metric, .bento-card, .overview-chart-grid .analytics-panel, .dashboard-period) {
     border-color: CanvasText;
     backdrop-filter: none;
   }
