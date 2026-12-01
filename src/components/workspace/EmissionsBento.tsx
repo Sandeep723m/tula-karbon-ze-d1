@@ -67,7 +67,7 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
     const mid = (previous.x + point.x) / 2;
     return `C ${mid} ${previous.y}, ${mid} ${point.y}, ${point.x} ${point.y}`;
   }).join(' ');
-  const recentMonths = data.monthly.slice(-9);
+  const recentMonths = data.monthly.slice(-12);
   if (monthSort === 'newest') recentMonths.reverse();
   if (monthSort === 'highest') recentMonths.sort((a, b) => b.total - a.total);
   const sources = [...data.topSources].sort((a, b) => b.emissions - a.emissions).slice(0, 5);
@@ -152,7 +152,7 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
             </span>
             <span className="bento-source-reading">
               <strong>{number(source.emissions)} tCO₂e</strong>
-              <small>{direction} · {Math.abs(source.trend).toFixed(1)}%</small>
+              {source.trend !== 0 && <small>{direction} · {Math.abs(source.trend).toFixed(1)}%</small>}
             </span>
           </li>;
         })}</ul>
