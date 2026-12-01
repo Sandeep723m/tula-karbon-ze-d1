@@ -651,6 +651,59 @@ export const EMISSIONS_DATA: Record<number, YearEmissionsData> = {
   }
 };
 
+// Demo reporting years. The 2022 fixture remains available for prior-year comparisons.
+export const REPORTING_YEARS = [2023, 2024, 2025, 2026];
+export const DEFAULT_REPORTING_YEAR = 2026;
+
+const priorDemoYear = EMISSIONS_DATA[2025];
+const demoScopeKeys = ['scope1', 'scope2', 'scope3'] as const;
+const demoMonthly = [
+  [1360, 430, 6120], [1385, 445, 6380], [1430, 480, 6830],
+  [1405, 460, 7050], [1370, 440, 6950], [1475, 475, 7320],
+  [1510, 490, 7580], [1450, 465, 7410], [1420, 455, 7040],
+  [1470, 470, 7250], [1390, 425, 6980], [1350, 410, 6620],
+].map(([scope1, scope2, scope3], index) => ({
+  month: priorDemoYear.monthly[index].month,
+  scope1, scope2, scope3, total: scope1 + scope2 + scope3,
+}));
+const demoGross = demoMonthly.reduce((sum, month) => sum + month.total, 0);
+const demoTarget = 106000;
+const demoCredits = 56000;
+const percentChange = (current: number, previous: number) => (current - previous) / previous * 100;
+
+EMISSIONS_DATA[DEFAULT_REPORTING_YEAR] = {
+  ...priorDemoYear,
+  year: DEFAULT_REPORTING_YEAR,
+  totalEmissions: demoGross,
+  previousYear: priorDemoYear.totalEmissions,
+  previousYearPct: percentChange(demoGross, priorDemoYear.totalEmissions),
+  baselineYearPct: percentChange(demoGross, priorDemoYear.baselineYear),
+  deviationFromTarget: demoGross - demoTarget,
+  deviationPct: percentChange(demoGross, demoTarget),
+  totalOffset: demoCredits,
+  netEmissions: demoGross - demoCredits,
+  scopes: Object.fromEntries(demoScopeKeys.map(key => {
+    const value = demoMonthly.reduce((sum, month) => sum + month[key], 0);
+    return [key, { ...priorDemoYear.scopes[key], value, percentage: value / demoGross * 100 }];
+  })) as YearEmissionsData['scopes'],
+  monthly: demoMonthly,
+  topFacilities: priorDemoYear.topFacilities.map((facility, index) => {
+    const emissions = Math.round(facility.emissions * (.88 + index * .018));
+    return { ...facility, emissions, percentage: emissions / demoGross * 100, trend: percentChange(emissions, facility.emissions) };
+  }),
+  topSources: priorDemoYear.topSources.map((source, index) => {
+    const emissions = Math.round(source.emissions * (.9 + index * .016));
+    return { ...source, emissions, percentage: emissions / demoGross * 100, trend: percentChange(emissions, source.emissions) };
+  }),
+};
+
+export const DEMO_DASHBOARD_METRICS: Record<number, { market: number; biogenic: number; saved: number; goal: number }> = {
+  2023: { market: 920.7, biogenic: 398.2, saved: 3740, goal: 4380 },
+  2024: { market: 731.9, biogenic: 411.9, saved: 4020, goal: 4850 },
+  2025: { market: 640.2, biogenic: 421.6, saved: 4860, goal: 5700 },
+  2026: { market: 588.4, biogenic: 437.8, saved: 5680, goal: 6400 },
+};
+
 export const CARBON_CREDIT_PROJECTS: CarbonCreditProject[] = [
   {
     id: 'proj-1',

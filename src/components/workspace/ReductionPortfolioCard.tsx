@@ -1,21 +1,21 @@
 import { useState, type CSSProperties } from 'react';
-import { projectStatusData, type ProjectStatusId } from '../../data/reductionPortfolio';
+import { demoPortfolioForYear, type ProjectStatusId } from '../../data/reductionPortfolio';
 
-const totalProjects = projectStatusData.reduce((sum, status) => sum + status.count, 0);
 const format = new Intl.NumberFormat('en').format;
 const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
-const portfolioYear = 2023;
-const completedShare = (projectStatusData.find(status => status.id === 'completed')?.count ?? 0) / totalProjects;
 
-export function ReductionPortfolioCard() {
+export function ReductionPortfolioCard({ year }: { year: number }) {
   const [selected, setSelected] = useState<ProjectStatusId | null>(null);
   const [preview, setPreview] = useState<ProjectStatusId | null>(null);
-  const current = projectStatusData.find(status => status.id === (preview ?? selected));
+  const statuses = demoPortfolioForYear(year);
+  const totalProjects = statuses.reduce((sum, status) => sum + status.count, 0);
+  const completedShare = (statuses.find(status => status.id === 'completed')?.count ?? 0) / totalProjects;
+  const current = statuses.find(status => status.id === (preview ?? selected));
 
   return <article className="bento-card bento-share reduction-portfolio">
     <header className="reduction-header">
       <h3>Reduction Portfolio</h3>
-      <span className="metadata">FY {portfolioYear}</span>
+      <span className="metadata">FY {year}</span>
     </header>
     <div className="reduction-summary">
       <div>
@@ -27,12 +27,12 @@ export function ReductionPortfolioCard() {
       </div>
     </div>
     <div className="reduction-stack" aria-hidden="true">
-      {projectStatusData.map(status => <span key={status.id} data-status={status.id}
+      {statuses.map(status => <span key={status.id} data-status={status.id}
         data-muted={Boolean(current && current.id !== status.id)}
         style={{ '--project-share': status.count } as CSSProperties} />)}
     </div>
     <div className="reduction-statuses">
-      {projectStatusData.map(status => <button key={status.id} type="button" data-status={status.id}
+      {statuses.map(status => <button key={status.id} type="button" data-status={status.id}
         aria-pressed={selected === status.id}
         aria-label={`${status.name} ${status.count} ${percentage(status.count / totalProjects)}, ${format(status.tonnage)} tonnes CO₂ equivalent`}
         onPointerEnter={() => setPreview(status.id)} onPointerLeave={() => setPreview(null)}

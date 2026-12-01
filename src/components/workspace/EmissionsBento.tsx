@@ -1,19 +1,28 @@
-import { useId, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useId, useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
+import { ArrowDownUp, EllipsisVertical, ListFilter } from 'lucide-react';
+import { DEFAULT_REPORTING_YEAR, DEMO_DASHBOARD_METRICS, REPORTING_YEARS } from '../../data/emissionsData';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, SelectField } from './Controls';
 import { ReductionPortfolioCard } from './ReductionPortfolioCard';
 
 const scopeKeys = ['scope1', 'scope2', 'scope3'] as const;
 type ScopeKey = typeof scopeKeys[number];
+type MonthSort = 'newest' | 'oldest' | 'highest';
+const sortOptions = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'oldest', label: 'Oldest first' },
+  { value: 'highest', label: 'Highest emissions first' },
+] as const;
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 const scopeDescriptions = { scope1: 'Direct emissions', scope2: 'Purchased energy', scope3: 'Value chain' };
 const shareLabel = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
-export function EmissionsBento({ data }: { data: YearEmissionsData }) {
+export function EmissionsBento({ data, onYearChange }: { data: YearEmissionsData; onYearChange: (year: number) => void }) {
   const footprintFill = useId();
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
+  const [monthSort, setMonthSort] = useState<MonthSort>('newest');
   const [hoveredScope, setHoveredScope] = useState<ScopeKey | null>(null);
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
@@ -53,10 +62,24 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
     const mid = (previous.x + point.x) / 2;
     return `C ${mid} ${previous.y}, ${mid} ${point.y}, ${point.x} ${point.y}`;
   }).join(' ');
+  const recentMonths = data.monthly.slice(-9);
+  if (monthSort === 'newest') recentMonths.reverse();
+  if (monthSort === 'highest') recentMonths.sort((a, b) => b.total - a.total);
   const sources = [...data.topSources].sort((a, b) => b.emissions - a.emissions).slice(0, 3);
 
   return <section className="workspace-section workspace-bento" aria-labelledby="bento-title">
-    <div className="bento-heading"><h2 id="bento-title">Emissions at a glance</h2><span className="metadata">{data.year} · Sample inventory</span></div>
+    <div className="bento-heading">
+      <h2 id="bento-title">Emissions at a glance</h2>
+      <EmissionsToolbar year={data.year} scope={scope} monthSort={monthSort}
+        onYearChange={onYearChange} onScopeChange={setScope} onSortChange={setMonthSort}
+        onReset={() => {
+          onYearChange(DEFAULT_REPORTING_YEAR);
+          setScope('all');
+          setMonthSort('newest');
+          setHoveredMonth(null);
+          setSelectedMonth(null);
+        }} />
+    </div>
     <div className="bento-grid">
       <article className="bento-card bento-breakdown">
         <header className="bento-scope-header">
@@ -113,8 +136,8 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
           </dl>
         </section>
       </article>
-      <ReductionPortfolioCard />
-      <SavingsProgress />
+      <ReductionPortfolioCard year={data.year} />
+      <SavingsProgress year={data.year} />
       <article className="bento-card bento-sources">
         <h3>Top emission sources</h3>
         <ul>{sources.map((source, index) => <li key={source.id} data-leading={index === 0}>
@@ -124,7 +147,7 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
       </article>
       <article className="bento-card bento-activity">
         <h3>Recent reporting months</h3>
-        <ul>{data.monthly.slice(-9).reverse().map(month => <li key={month.month}>
+        <ul>{recentMonths.map(month => <li key={month.month}>
           <span>{month.month} {data.year}</span><strong>{number(month.total)} tCO₂e</strong>
         </li>)}</ul>
         <ActionLink variant="secondary" href="#records">View activity records</ActionLink>
@@ -188,9 +211,89 @@ export function EmissionsBento({ data }: { data: YearEmissionsData }) {
 }
 
 
-function SavingsProgress() {
-  const saved = 3740;
-  const goal = 4380;
+type ToolbarPanel = 'sort' | 'filter' | 'more';
+
+function EmissionsToolbar({ year, scope, monthSort, onYearChange, onScopeChange, onSortChange, onReset }: {
+  year: number;
+  scope: 'all' | ScopeKey;
+  monthSort: MonthSort;
+  onYearChange: (year: number) => void;
+  onScopeChange: (scope: 'all' | ScopeKey) => void;
+  onSortChange: (sort: MonthSort) => void;
+  onReset: () => void;
+}) {
+  const popupId = useId();
+  const toolbar = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const popup = useRef<HTMLDivElement>(null);
+  const [panel, setPanel] = useState<ToolbarPanel | null>(null);
+
+  useEffect(() => {
+    if (!panel) return;
+    const initialOption = popup.current?.querySelector<HTMLElement>('[aria-pressed="true"]') ??
+      popup.current?.querySelector<HTMLElement>('button, a');
+    initialOption?.focus();
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !toolbar.current?.contains(event.target)) setPanel(null);
+    }
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [panel]);
+
+  function close() {
+    setPanel(null);
+    trigger.current?.focus();
+  }
+
+  return <div className="bento-toolbar" ref={toolbar} role="group" aria-label="Emissions at a glance controls"
+    onKeyDown={event => {
+      if (panel && event.key === 'Escape') {
+        event.preventDefault();
+        close();
+      }
+    }}>
+    {([
+      { key: 'sort', label: 'Sort', icon: ArrowDownUp, applied: monthSort !== 'newest' },
+      { key: 'filter', label: 'Filter', icon: ListFilter, applied: scope !== 'all' || year !== DEFAULT_REPORTING_YEAR },
+      { key: 'more', label: 'More options', icon: EllipsisVertical, applied: false },
+    ] as const).map(({ key, label, icon: Icon, applied }) => <button type="button" key={key}
+      className="bento-toolbar-button" aria-expanded={panel === key} aria-controls={panel === key ? popupId : undefined}
+      aria-label={key === 'more' ? label : undefined} data-applied={applied}
+      onClick={event => {
+        trigger.current = event.currentTarget;
+        setPanel(panel === key ? null : key);
+      }}>
+      <Icon size={15} aria-hidden="true" />
+      {key !== 'more' && label}
+    </button>)}
+    {panel && <div className="bento-toolbar-panel" ref={popup} id={popupId}>
+      {panel === 'sort' && <>
+        <p>Sort recent reporting months</p>
+        {sortOptions.map(({ value, label }) => <button type="button" key={value}
+          aria-pressed={monthSort === value} onClick={() => { onSortChange(value); close(); }}>{label}</button>)}
+      </>}
+      {panel === 'filter' && <>
+        <SelectField label="Dashboard reporting year" aria-label="Dashboard reporting year" value={year} onChange={event => {
+          onYearChange(Number(event.target.value));
+        }}>
+          {[...REPORTING_YEARS].reverse().map(option => <option key={option}>{option}</option>)}
+        </SelectField>
+        <p>Filter carbon footprint</p>
+        {(['all', ...scopeKeys] as const).map(value => <button type="button" key={value}
+          aria-pressed={scope === value} onClick={() => { onScopeChange(value); close(); }}>
+          {value === 'all' ? 'All scopes' : scopeLabel(value)}
+        </button>)}
+      </>}
+      {panel === 'more' && <>
+        <button type="button" onClick={() => { onReset(); close(); }}>Reset sort and filter</button>
+        <a href="#trends" onClick={() => setPanel(null)}>View trends &amp; pathway</a>
+      </>}
+    </div>}
+  </div>;
+}
+
+function SavingsProgress({ year }: { year: number }) {
+  const { saved, goal } = DEMO_DASHBOARD_METRICS[year];
   const progress = saved / goal;
   const tickCount = 33;
   const filledTicks = Math.round(progress * tickCount);

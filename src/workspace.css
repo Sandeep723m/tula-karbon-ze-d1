@@ -296,7 +296,7 @@ code, .record-reference { font-family: var(--font-mono); }
 }
 .primary-nav a:hover, .secondary-nav a:hover, nav a[aria-current] { color: var(--action-primary); border-bottom-color: currentColor; }
 nav a:active { color: var(--action-pressed); background: var(--surface-subtle); }
-.primary-nav .settings-link { margin-inline-start: auto; }
+.primary-nav .settings-link { margin-inline-start: auto; min-width: 44px; justify-content: center; }
 .secondary-nav { border-top: 1px solid var(--border-subtle); }
 
 .workspace-main { padding-top: var(--vertical-rhythm); padding-bottom: 72px; }
@@ -642,8 +642,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 }
 .timeline-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-bottom: 12px; }
 .timeline-heading h2 { font-size: var(--font-heading-4); font-weight: var(--font-semibold); }
-.timeline-heading .control > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.timeline-heading select { background: var(--surface-subtle); }
 .timeline-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0 0 10px; padding: 0; list-style: none; font-size: var(--font-label); }
 .timeline-legend li { display: flex; align-items: center; gap: 8px; }
 .timeline-legend li > span { width: 10px; height: 10px; border-radius: 50%; }
@@ -964,26 +962,21 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .overview-chart-grid .timeline-plot { --timeline-height: var(--overview-plot-height); }
 .overview-chart-grid .timeline-heading,
 .overview-chart-grid .overview-analysis figcaption {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  align-content: center;
+  justify-content: space-between;
   gap: 8px 12px;
-  min-height: 92px;
+  min-height: 56px;
   margin: 0 0 10px;
   padding: 0 0 8px;
 }
-.overview-chart-grid .overview-analysis figcaption {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-content: center;
-}
 .overview-chart-grid :is(.reference-legend, .timeline-legend) {
-  grid-column: 1 / -1;
-  justify-self: end;
   justify-content: flex-end;
   gap: 4px 14px;
   margin: 0;
+  margin-inline-start: auto;
 }
 .overview-chart-grid .timeline-scroll { padding-top: 4px; }
 @media (min-width: 480px) {
@@ -991,10 +984,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 }
 @media (min-width: 1160px) {
   .overview-chart-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.overview-chart-grid .overview-analysis .reference-legend {
-  margin-inline-start: auto;
 }
 
 
@@ -1103,3 +1092,32 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .record-entry .record-check p { margin: 4px 0 0; color: var(--text-secondary); font-size: var(--font-metadata); }
 @media (max-width: 820px) { .record-layout { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 460px) { .record-field-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.bento-heading { align-items: center; }
+.bento-toolbar { position: relative; display: flex; flex-wrap: wrap; gap: 6px; margin-inline-start: auto; }
+.bento-toolbar-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; min-width: 36px;
+  padding: 5px 9px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control);
+  background: var(--surface-subtle); color: var(--text-primary); font: inherit; font-weight: var(--font-medium);
+  cursor: pointer; transition: background-color var(--motion-standard), border-color var(--motion-standard);
+}
+.bento-toolbar-button:hover { background: var(--surface-hover); border-color: var(--border-control); }
+.bento-toolbar-button:is([aria-expanded="true"], [data-applied="true"]) {
+  background: var(--surface-selected); border-color: var(--border-control);
+}
+.bento-toolbar-panel {
+  position: absolute; z-index: 4; inset: calc(100% + 6px) 0 auto auto;
+  width: min(220px, calc(100vw - 32px)); display: grid; gap: 3px; padding: 6px;
+  border: 1px solid var(--border-subtle); border-radius: var(--radius-control);
+  background: var(--surface-page); box-shadow: var(--shadow-floating);
+}
+.bento-toolbar-panel p { padding: 5px 8px 2px; color: var(--text-secondary); font-size: var(--font-metadata); }
+.bento-toolbar-panel :is(button, a) {
+  display: flex; align-items: center; min-height: 36px; padding: 6px 8px;
+  border: 0; border-radius: 6px; background: transparent; text-align: start;
+  font: inherit; color: var(--text-primary); text-decoration: none; cursor: pointer;
+}
+.bento-toolbar-panel :is(button, a):hover { background: var(--surface-hover); }
+.bento-toolbar-panel button[aria-pressed="true"] { background: var(--surface-selected); font-weight: var(--font-semibold); }
+.bento-toolbar-panel > .control { padding: 5px 8px 7px; align-items: stretch; border-bottom: 1px solid var(--border-subtle); }
+.bento-toolbar-panel > .control select { width: 100%; }

@@ -1,12 +1,12 @@
 import { useState, type CSSProperties } from 'react';
-import { EMISSIONS_DATA } from '../../data/emissionsData';
+import { DEMO_DASHBOARD_METRICS, EMISSIONS_DATA, REPORTING_YEARS } from '../../data/emissionsData';
 import { ORG_HIERARCHY, projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, InputField, SelectField } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 
-export const years = Object.keys(EMISSIONS_DATA).map(Number).sort((a, b) => a - b);
+export const years = REPORTING_YEARS;
 export const tonnes = new Intl.NumberFormat('en', { maximumFractionDigits: 1 }).format;
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 
@@ -22,8 +22,8 @@ function YearComparison({ current, previous, year }: { current: number; previous
 }
 
 export function YearPicker({ year, onChange }: { year: number; onChange: (year: number) => void }) {
-  return <SelectField label="Reporting year" value={year} onChange={event => onChange(Number(event.target.value))}>
-      {years.map(option => <option key={option}>{option}</option>)}
+  return <SelectField label="Reporting year" aria-label="Reporting year" value={year} onChange={event => onChange(Number(event.target.value))}>
+      {[...years].reverse().map(option => <option key={option}>{option}</option>)}
   </SelectField>;
 }
 
@@ -35,10 +35,16 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
   const metrics = [
     { label: 'Scope 1 · Direct', values: scope1, unit: 'tCO₂e', sample: false },
     { label: 'Scope 2 · Location', values: location, unit: 'tCO₂e', sample: false },
-    { label: 'Scope 2 · Market', values: [1094.6, 920.7, 731.9, 640.2], unit: 'tCO₂e', sample: true },
-    { label: 'Biogenic CO₂ · Memo', values: [365.8, 398.2, 411.9, 421.6], unit: 'tCO₂', sample: true },
+    { label: 'Scope 2 · Market', values: years.map(year => DEMO_DASHBOARD_METRICS[year].market), unit: 'tCO₂e', sample: true },
+    { label: 'Biogenic CO₂ · Memo', values: years.map(year => DEMO_DASHBOARD_METRICS[year].biogenic), unit: 'tCO₂', sample: true },
   ];
   const yearIndex = years.indexOf(data.year);
+  const monthlyScope1 = data.monthly.map((month, index) => ({
+    period: month.month,
+    value: month.scope1,
+    biogenic: Math.round(month.scope1 * (demoBiogenicShares[index] ?? 10) / 100),
+  }));
+  const samplePathway = Math.round(monthlyScope1.reduce((sum, row) => sum + row.value, 0) * .94 / Math.max(1, monthlyScope1.length));
 
   return <>
     <section className="inventory-hero" aria-labelledby="gross-label">
@@ -52,7 +58,7 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
               <YearComparison current={gross} previous={previous && previous.scopes.scope1.value + previous.scopes.scope2.value} year={data.year} />
             </div>
           </div>
-          <p className="metadata">Entire organisation · {data.year} · Scope 1 + Scope 2 location-based</p>
+          <p className="metadata">Entire organisation · {data.year} · Scope 1 + Scope 2 location-based · Demo inventory</p>
         </div>
         <div className="overview-controls">
           <YearPicker year={data.year} onChange={setYear} />
@@ -68,12 +74,12 @@ export function Overview({ data, setYear }: { data: YearEmissionsData; setYear: 
         </div>
       </section>
     </section>
-    <EmissionsBento data={data} />
+    <EmissionsBento data={data} onYearChange={setYear} />
     <div className="overview-chart-grid">
       <section className="workspace-section overview-analysis analytics-panel-shell">
         <div className="analytics-panel">
-          <EmissionsChart title="Scope 1 by month" periodLabel="Month" columns series={referenceMonthly}
-            referencePathway={160} />
+          <EmissionsChart key={data.year} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1}
+            referencePathway={samplePathway} />
         </div>
       </section>
       <EmissionTimeline data={data} />
@@ -136,24 +142,18 @@ function HighlightMetric({ label, values, unit, sample, yearIndex }: {
 type Period = string | number;
 type SeriesRow = { period: Period; value: number; biogenic?: number };
 
-// Approximate the supplied visual heights for the UI preview.
-const referenceMonthly: SeriesRow[] = [
-  ['Apr', 142, 18], ['May', 152, 20], ['Jun', 149, 18], ['Jul', 129, 16],
-  ['Aug', 125, 15], ['Sep', 137, 17], ['Oct', 148, 18], ['Nov', 142, 18],
-  ['Dec', 133, 17], ['Jan', 145, 18], ['Feb', 140, 17], ['Mar', 24, 4],
-].map(([period, fossil, biogenic]) => ({
-  period: String(period), value: Number(fossil) + Number(biogenic), biogenic: Number(biogenic),
-}));
+// Illustrative gas shares. Each stack totals the selected month's Scope 1 figure.
+const demoBiogenicShares = [10, 11, 9, 11, 12, 10, 13, 11, 9, 10, 11, 12];
 
 function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, note, referencePathway }: { title: string; series: SeriesRow[]; periodLabel?: string; columns?: boolean; note?: string; referencePathway?: number }) {
   const [pinned, setPinned] = useState<Period | null>(null);
   const [dismissed, setDismissed] = useState<Period | null>(null);
-  const peak = Math.max(1, ...series.map(row => row.value));
-  const step = 10 ** Math.floor(Math.log10(peak / 4));
-  const max = referencePathway === undefined ? Math.ceil(peak / (step * 4)) * step * 4 : 200;
-  const ticks = referencePathway === undefined ? [0, 1, 2, 3, 4] : [0, 1, 2, 3, 4, 5];
-  const intervals = ticks.length - 1;
   const preview = referencePathway !== undefined;
+  const intervals = preview ? 5 : 4;
+  const peak = Math.max(1, referencePathway ?? 0, ...series.map(row => row.value));
+  const step = 10 ** Math.floor(Math.log10(peak / intervals));
+  const max = Math.ceil(peak / (step * intervals)) * step * intervals;
+  const ticks = Array.from({ length: intervals + 1 }, (_, tick) => tick);
 
   return <figure className={columns ? "emissions-chart monthly-columns" : "emissions-chart"}>
     <figcaption>
@@ -161,7 +161,7 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
       {preview && <span className="reference-legend">
         <span className="chart-key"><i className="key-fossil" aria-hidden="true" />Fossil</span>
         <span className="chart-key"><i className="key-biogenic" aria-hidden="true" />Biogenic CH₄ / N₂O</span>
-        <span className="chart-key"><i className="key-pathway" aria-hidden="true" />Reduction pathway</span>
+        <span className="chart-key"><i className="key-pathway" aria-hidden="true" />Sample pathway</span>
       </span>}
     </figcaption>
     <div className={preview ? "plot reference-plot" : "plot"}>
