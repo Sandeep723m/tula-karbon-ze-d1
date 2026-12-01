@@ -314,11 +314,11 @@ nav a:active { color: var(--action-pressed); background: var(--surface-subtle); 
 .dashboard-gallery-sticky-footer button { min-height: 30px; padding: 5px 10px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text-secondary); font-size: 12px; font-weight: 600; cursor: pointer; }
 .dashboard-gallery-sticky-footer button:hover { background: var(--surface-subtle); color: var(--text-primary); }
 .dashboard-gallery-sticky-footer button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.dashboard-image-lightbox { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: clamp(20px, 4vw, 56px); background: color-mix(in srgb, var(--brand-ink) 78%, transparent); }
-.dashboard-image-lightbox-content { position: relative; display: grid; width: min(100%, 1448px); height: min(calc(100dvh - 112px), 1086px); min-height: 0; place-items: center; background: var(--surface-page); box-shadow: 0 18px 64px color-mix(in srgb, #000 38%, transparent); }
+.dashboard-image-lightbox { position: fixed; z-index: 30; inset: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; place-items: center; gap: 12px; padding: clamp(20px, 4vw, 56px); background: color-mix(in srgb, var(--brand-ink) 78%, transparent); }
+.dashboard-image-lightbox-content { position: relative; display: grid; grid-row: 1; width: min(100%, 1448px); height: 100%; min-height: 0; place-items: center; background: var(--surface-page); box-shadow: 0 18px 64px color-mix(in srgb, #000 38%, transparent); }
 .dashboard-image-lightbox img { display: block; width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; object-position: center; }
 .dashboard-image-lightbox-close { position: fixed; z-index: 1; inset: clamp(18px, 3vw, 36px) clamp(18px, 3vw, 36px) auto auto; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid color-mix(in srgb, var(--surface-page) 44%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--brand-ink) 72%, transparent); color: var(--surface-page); cursor: pointer; }
-.dashboard-image-lightbox-footer { position: fixed; z-index: 1; inset: auto 50% clamp(18px, 3vw, 36px) auto; display: flex; gap: 6px; width: max-content; max-width: calc(100vw - 32px); padding: 7px; overflow-x: auto; border: 1px solid color-mix(in srgb, var(--surface-page) 45%, transparent); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--brand-ink) 74%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent); transform: translateX(-50%); }
+.dashboard-image-lightbox-footer { grid-row: 2; display: flex; gap: 6px; width: max-content; max-width: calc(100vw - 32px); padding: 7px; overflow-x: auto; border: 1px solid color-mix(in srgb, var(--surface-page) 45%, transparent); border-radius: var(--radius-pill); background: color-mix(in srgb, var(--brand-ink) 74%, transparent); box-shadow: 0 8px 24px color-mix(in srgb, #000 25%, transparent); }
 .dashboard-image-lightbox-footer button { min-height: 30px; padding: 5px 10px; border: 0; border-radius: var(--radius-pill); background: transparent; color: color-mix(in srgb, var(--surface-page) 84%, transparent); font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .dashboard-image-lightbox-footer button:hover, .dashboard-image-lightbox-footer button[aria-current="true"] { background: color-mix(in srgb, var(--surface-page) 19%, transparent); color: var(--surface-page); }
 .dashboard-image-lightbox-footer button:focus-visible { outline: 2px solid var(--surface-page); outline-offset: 2px; }
@@ -327,7 +327,6 @@ nav a:active { color: var(--action-pressed); background: var(--surface-subtle); 
   .dashboard-gallery-card > button { border-radius: var(--radius-control); }
   .dashboard-gallery-expand { opacity: 1; transform: none; }
   .dashboard-image-lightbox { padding: 14px; }
-  .dashboard-image-lightbox-content { height: min(calc(100dvh - 28px), 1086px); }
 }
 @media (prefers-reduced-motion: reduce) { .dashboard-gallery-card img, .dashboard-gallery-expand { transition: none; } }
 .page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
