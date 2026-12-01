@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { ListFilter, X } from 'lucide-react';
 import { REPORTING_YEARS } from '../../data/emissionsData';
 import { defaultLedgerFilters, filtersFromParams, isDemoDate, ledgerLink, ledgerScopes, ledgerSites, ledgerSources, ledgerStatuses, scopeName, type LedgerFilters } from '../../data/demoLedger';
 import { Button, SelectField } from './Controls';
@@ -15,9 +16,47 @@ function readViews(): SavedView[] {
   } catch { return []; }
 }
 
-export function ReportingFilters({ filters, onChange, page }: {
+type ReportingFiltersProps = {
   filters: LedgerFilters; onChange: (value: LedgerFilters) => void; page: Page;
-}) {
+};
+
+export function ReportingFilterDialog(props: ReportingFiltersProps) {
+  const { filters } = props;
+  const dialog = useRef<HTMLDialogElement>(null);
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const activeCount = Object.entries(defaultLedgerFilters).filter(([key, value]) => {
+    if (key === 'from' || key === 'year' && filters.from) return false;
+    if (key === 'baselineYear' && filters.comparison !== 'baseline') return false;
+    return filters[key as keyof LedgerFilters] !== value;
+  }).length;
+  const label = activeCount ? `Filters (${activeCount} active)` : 'Filters';
+
+  return <>
+    <Button variant="secondary" className="reporting-filter-trigger" aria-label={label} title={label}
+      aria-haspopup="dialog" aria-expanded={open} aria-controls={id} onClick={() => {
+        dialog.current?.showModal();
+        setOpen(true);
+      }}>
+      <ListFilter size={20} aria-hidden="true" />
+      {activeCount > 0 && <span className="reporting-filter-count" aria-hidden="true">{activeCount}</span>}
+    </Button>
+    <dialog id={id} ref={dialog} className="reporting-filter-dialog" aria-labelledby={`${id}-title`} onClose={() => setOpen(false)}>
+      <header className="reporting-dialog-header">
+        <h2 id={`${id}-title`}>Reporting filters</h2>
+        <Button variant="secondary" className="reporting-filter-trigger" aria-label="Close filters" onClick={() => dialog.current?.close()}>
+          <X size={20} aria-hidden="true" />
+        </Button>
+      </header>
+      <ReportingFilters {...props} />
+      <footer className="reporting-dialog-footer">
+        <Button onClick={() => dialog.current?.close()}>Done</Button>
+      </footer>
+    </dialog>
+  </>;
+}
+
+export function ReportingFilters({ filters, onChange, page }: ReportingFiltersProps) {
   const [from, setFrom] = useState(filters.from);
   const [to, setTo] = useState(filters.to);
   const [notice, setNotice] = useState('');

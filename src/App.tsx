@@ -127,11 +127,11 @@ export default function App() {
       </nav>}
     </header>
 
-    <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main"
+    <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
       <div className="page-heading"><h1 tabIndex={-1} ref={heading}>{title}</h1><p className="metadata">Demo data · Record changes last for this session</p></div>
-      <ReportingFilters filters={filters} onChange={setFilters} page={page} />
-      {page === 'overview' ? <Overview data={data} rows={rows} allRows={ledger} filters={filters} /> :
+      {page !== 'overview' && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
+      {page === 'overview' ? <Overview data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
         page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :
         <WorkflowPages page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
           changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}

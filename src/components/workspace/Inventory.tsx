@@ -1,10 +1,12 @@
-import { useState, type CSSProperties } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { useInView } from 'motion/react';
 import { comparisonFilters, downloadLedger, filterLedger, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, ledgerSources, scopeName, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
 import { projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, Button, InputField, SelectField } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
+import { ReportingFilterDialog } from './ReportingFilters';
 
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 
@@ -12,7 +14,11 @@ const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
 
-export function Overview({ data, rows, allRows, filters }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters }) {
+export function Overview({ data, rows, allRows, filters, onFilterChange }: {
+  data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters; onFilterChange: (filters: LedgerFilters) => void;
+}) {
+  const charts = useRef<HTMLDivElement>(null);
+  const chartsInView = useInView(charts, { once: true, amount: 'some' });
   const comparison = comparisonFilters(filters);
   const previousRows = comparison ? filterLedger(allRows, comparison) : [];
   const previousTotal = previousRows.length ? sumTonnes(previousRows, filters.basis) : undefined;
@@ -38,7 +44,12 @@ export function Overview({ data, rows, allRows, filters }: { data: YearEmissions
     <section className="inventory-hero" aria-labelledby="gross-label">
       <div className="hero-layout">
         <div>
-          <h2 id="gross-label" className="hero-label">Gross emissions</h2>
+          <div className="dashboard-hero-caption">
+            <h2 id="gross-label" className="hero-label">Gross emissions</h2>
+            <span className="dashboard-period">
+              {filters.from && filters.to ? `${filters.from} to ${filters.to}` : `FY ${filters.year}`}
+            </span>
+          </div>
           <div className="hero-reading"><p className="hero-value">{rows.length ? ledgerNumber(data.totalEmissions) : '—'}</p>
             <div className="hero-context"><span className="hero-unit">tCO₂e</span>
               {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
@@ -51,7 +62,10 @@ export function Overview({ data, rows, allRows, filters }: { data: YearEmissions
           {missingMarket && <p className="metadata">Partial data · Some electricity records have no market-based result.</p>}
         </div>
         <div className="overview-controls">
-          <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
+          <div className="overview-record-actions">
+            <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
+            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page="overview" />
+          </div>
           <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
         </div>
       </div>
@@ -68,7 +82,7 @@ export function Overview({ data, rows, allRows, filters }: { data: YearEmissions
         </div>
       </section>
       <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)} />
-      <div className="overview-chart-grid">
+      <div ref={charts} className="overview-chart-grid" data-in-view={chartsInView}>
         <section className="workspace-section overview-analysis analytics-panel-shell">
           <div className="analytics-panel">
             <EmissionsChart key={JSON.stringify(filters)} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1}

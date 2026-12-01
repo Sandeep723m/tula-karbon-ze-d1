@@ -22,6 +22,10 @@ const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
 export function EmissionsBento({ data, filters }: { data: YearEmissionsData; filters: LedgerFilters }) {
   const footprintFill = useId();
+  const scopeCard = useRef<HTMLElement>(null);
+  const footprintCard = useRef<HTMLElement>(null);
+  const scopeInView = useInView(scopeCard, { once: true, amount: 0.25 });
+  const footprintInView = useInView(footprintCard, { once: true, amount: 0.25 });
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
   const [monthSort, setMonthSort] = useState<MonthSort>('newest');
   const [hoveredScope, setHoveredScope] = useState<ScopeKey | null>(null);
@@ -71,7 +75,7 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
   return <section className="workspace-section workspace-bento" aria-labelledby="bento-title">
     <div className="bento-heading"><h2 id="bento-title">Emissions at a glance</h2></div>
     <div className="bento-grid">
-      <article className="bento-card bento-breakdown">
+      <article ref={scopeCard} className="bento-card bento-breakdown" data-in-view={scopeInView}>
         <header className="bento-scope-header">
           <h3>Emissions by scope</h3>
         </header>
@@ -152,7 +156,7 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
         </li>)}</ul>
         <ActionLink variant="secondary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
       </article>
-      <article className="bento-card bento-footprint">
+      <article ref={footprintCard} className="bento-card bento-footprint" data-in-view={footprintInView}>
         <header><h3>Carbon footprint</h3>
           <SelectField label="Footprint scope" value={scope} onChange={event => setScope(event.target.value as typeof scope)}>
             <option value="all">All scopes</option>
