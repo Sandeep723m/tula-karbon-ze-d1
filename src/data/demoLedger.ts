@@ -5,10 +5,16 @@ export const ledgerScopes = ['scope1', 'scope2', 'scope3'] as const;
 export type LedgerScope = typeof ledgerScopes[number];
 export const ledgerStatuses = ['Draft', 'Estimated', 'Awaiting review', 'Approved', 'Returned'] as const;
 export type LedgerStatus = typeof ledgerStatuses[number];
-export const ledgerSites = [
+export const standardLedgerSites = [
   { id: 'south', name: 'Tuticorin Plant 1', organisation: 'India Operations' },
   { id: 'west', name: 'Rotterdam Distribution', organisation: 'Europe Operations' },
 ] as const;
+export const approvalLedgerSites = Array.from({ length: 17 }, (_, index) => ({
+  id: `qa-facility-${index + 3}` as const,
+  name: `Sample Facility ${index + 3}`,
+  organisation: 'UI Test Facilities',
+}));
+export const ledgerSites = [...standardLedgerSites, ...approvalLedgerSites] as const;
 export const ledgerSources = [
   { id: 'fuel', name: 'Stationary fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'DEMO-FUEL-01' },
   { id: 'grid', name: 'Purchased electricity', scope: 'scope2', category: '', origin: 'Grid', factor: 'DEMO-GRID-01' },
@@ -28,6 +34,7 @@ export type DemoRecord = {
   evidence: boolean;
   method: 'Activity-based' | 'Spend-based';
   run: string;
+  confirmation?: { calorific: number; source: string; confirmedBy: string; confirmedAt: string };
 };
 
 export type LedgerFilters = {
@@ -78,7 +85,7 @@ export const seedDemoLedger: DemoRecord[] = [2022, ...REPORTING_YEARS].flatMap(y
       const portion = source.scope === 'scope3' ? source.id === 'freight' ? .58 : .42 : 1;
       const amount = asMillis(month[source.scope] * portion);
       const split = (value: number, siteIndex: number) => siteIndex ? value - Math.round(value * .61) : Math.round(value * .61);
-      return ledgerSites.map((site, siteIndex) => {
+      return standardLedgerSites.map((site, siteIndex) => {
         const sequence = index * 8 + sourceIndex * 2 + siteIndex;
         const evidence = sequence % 11 !== 0;
         const status: LedgerStatus = !evidence ? 'Draft' : sequence % 7 === 0 ? 'Estimated' : sequence % 5 === 0 ? 'Awaiting review' : 'Approved';
@@ -203,14 +210,17 @@ export function isDemoDate(value: string) {
 export const ledgerLink = (page: string, filters: LedgerFilters) =>
   `#${page}?${new URLSearchParams(Object.entries(filters).map(([key, value]) => [key, String(value)]))}`;
 
-export function downloadLedger(rows: DemoRecord[], filters: LedgerFilters, filing = false) {
+export function downloadLedger(rows: DemoRecord[], filters: LedgerFilters, filing = false, excluded: DemoRecord[] = [], filingState?: 'Final' | 'Provisional') {
   const escape = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
   const csv = [
     ['Record', 'Date', 'Organisation', 'Facility', 'Source', 'Scope', 'Scope 3 category', 'Scope 2 basis', 'tCO2e', 'Biogenic CO2 memo t', 'Status', 'Evidence', 'Calculation method', 'Factor reference', 'Run', 'Reporting context', 'Dataset'],
     ...rows.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name, scopeName(sourceFor(row).scope),
       sourceFor(row).category, filters.basis, tonnesFor(row, filters.basis), row.biogenicMemo, row.status, row.evidence ? 'Demo linked' : 'Missing', row.method, sourceFor(row).factor + ' v1', row.run,
-      `${filters.from || filters.year + '-01-01'} to ${filters.to || filters.year + '-12-31'}`, 'Demo data']),
-    ['Total', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', 'Demo data'],
+      `${filingState ? filingState + ' · ' : ''}${filters.from || filters.year + '-01-01'} to ${filters.to || filters.year + '-12-31'}`, 'Demo data']),
+    ...excluded.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name,
+      scopeName(sourceFor(row).scope), sourceFor(row).category, filters.basis, '', '', row.status, '', '', '', row.run,
+      row.status === 'Returned' ? 'Excluded: returned' : 'Excluded: result unavailable for selected basis', 'Demo data']),
+    ['Total', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', filingState, 'Demo data'],
   ].map(row => row.map(escape).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');

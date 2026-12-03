@@ -1,12 +1,14 @@
 import { useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
 import { comparisonFilters, downloadLedger, filterLedger, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, ledgerSources, scopeName, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
+import { sampleReportingRange, type ApprovalScenario } from '../../data/approvalScenarios';
 import { projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
 import { ActionLink, Button, InputField, SelectField } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 import { ReportingFilterDialog } from './ReportingFilters';
+import { EmptyInventory, EmptyState, LedgerCompleteness, reportingRows } from './ReportingState';
 import type { DashboardPage } from './navigation';
 
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
@@ -15,14 +17,15 @@ const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
 
-export function Overview({ page, data, rows, allRows, filters, onFilterChange }: {
+export function Overview({ page, data, rows: selected, allRows, filters, closed, stale, scenario, onFilterChange }: {
   page: DashboardPage; data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[];
-  filters: LedgerFilters; onFilterChange: (filters: LedgerFilters) => void;
+  filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario; onFilterChange: (filters: LedgerFilters) => void;
 }) {
   const charts = useRef<HTMLDivElement>(null);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
+  const rows = reportingRows(selected, filters.basis);
   const comparison = comparisonFilters(filters);
-  const previousRows = comparison ? filterLedger(allRows, comparison) : [];
+  const previousRows = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
   const previousTotal = previousRows.length ? sumTonnes(previousRows, filters.basis) : undefined;
   const memoTotal = (records: DemoRecord[]) =>
     records.reduce((sum, row) => sum + Math.round((row.biogenicMemo ?? 0) * 1000), 0) / 1000;
@@ -34,35 +37,49 @@ export function Overview({ page, data, rows, allRows, filters, onFilterChange }:
     { label: 'Scope 2 · Market', unit: 'tCO₂e', value: (records: DemoRecord[]) => scope2(records).some(row => row.market === undefined) ? undefined : sumTonnes(scope2(records), 'market') },
     { label: 'Biogenic CO₂ memo', unit: 'tCO₂', value: memoTotal },
   ];
-  const highlightMonths = [...new Set(rows.map(row => row.date.slice(0, 7)))].sort().map(month => rows.filter(row => row.date.startsWith(month)));
   const monthlyScope1 = data.monthly.map((month, index) => ({
     period: month.month, value: month.scope1,
     biogenic: Math.round(month.scope1 * (demoBiogenicShares[index % demoBiogenicShares.length] ?? 10) / 100),
   }));
   const samplePathway = Math.round(monthlyScope1.reduce((sum, row) => sum + row.value, 0) * .94 / Math.max(1, monthlyScope1.length));
-  const missingMarket = filters.basis === 'market' && rows.some(row => sourceFor(row).scope === 'scope2' && tonnesFor(row, 'market') === undefined);
+  const missingMarket = filters.basis === 'market' && selected.some(row => sourceFor(row).scope === 'scope2' && tonnesFor(row, 'market') === undefined);
+
+  const returned = selected.filter(row => row.status === 'Returned');
+  const gap = returned.every(row => tonnesFor(row, filters.basis) !== undefined) ? sumTonnes(returned, filters.basis) : undefined;
+
+  const range = scenario === 'blocked' && gap !== undefined ? sampleReportingRange(data.totalEmissions, gap) : undefined;
 
   return <>
-    <section className="inventory-hero" aria-labelledby="gross-label">
+    <section className="inventory-hero" aria-label="Gross emissions overview">
       <div className="hero-layout">
-        <div>
+        {rows.length ? <div>
           <div className="dashboard-hero-caption">
             <h2 id="gross-label" className="hero-label">Gross emissions</h2>
             <span className="dashboard-period">
               {filters.from && filters.to ? `${filters.from} to ${filters.to}` : `FY ${filters.year}`}
             </span>
           </div>
-          <div className="hero-reading"><p className="hero-value">{rows.length ? ledgerNumber(data.totalEmissions) : '—'}</p>
+          <div className="hero-reading"><p className="hero-value">{ledgerNumber(data.totalEmissions)}</p>
             <div className="hero-context"><span className="hero-unit">tCO₂e</span>
               {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
                 <p className="year-comparison"><strong>{signedPercent((data.totalEmissions - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
             </div>
           </div>
-          <p className="metadata">{filters.scope ? scopeName(filters.scope as typeof ledgerScopes[number]) : 'Scope 1–3'} · {filters.basis === 'market' ? 'Market-based' : 'Location-based'} Scope 2</p>
+          {scenario === 'complete' && closed && <p className="metadata">Sample period closed 14 November.</p>}
+          {scenario === 'partial' && <p className="metadata">
+            Reported emissions so far. <a href={ledgerLink('sites', filters)}>See facility coverage</a>.
+          </p>}
+          {!!returned.length && <p className="metadata">
+            {gap === undefined ? 'An excluded amount is unavailable for this reporting basis.' : `${ledgerNumber(gap)} tCO₂e is recorded on returned entries outside the total.`}
+            {' '} {range ? `Sample range: ${ledgerNumber(range.lower)} to ${ledgerNumber(range.upper)} tCO₂e. The two sample overrides exceed the library default tolerance and lack evidence.` : 'A verified reporting range requires reviewed bounds.'} <a href={ledgerLink('records', { ...filters, status: 'Returned' })}>Review returned records</a>.
+          </p>}
           {filters.comparison === 'target' ? <p className="metadata">No configured target in the demo workspace.</p> :
             !!rows.length && previousTotal === undefined && <p className="metadata">Comparison period unavailable for these filters.</p>}
           {missingMarket && <p className="metadata">Partial data · Some electricity records have no market-based result.</p>}
-        </div>
+        </div> : selected.length ? <EmptyState heading="No gross figure yet"
+          description="Resolve returned records or missing results for the selected reporting basis."
+          action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} /> :
+          <EmptyInventory allRows={allRows} filters={filters} page={page} setupProgress={scenario === 'day-one' ? '0 of 19 sample facilities set up' : undefined} setupAction={{ href: '#sites', label: 'Manage facilities' }} />}
         <div className="overview-controls">
           <div className="overview-record-actions">
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
@@ -78,12 +95,11 @@ export function Overview({ page, data, rows, allRows, filters, onFilterChange }:
           <h2 id="annual-highlights-title">Carbon emissions highlights</h2>
           <dl className="highlights-grid">
             {highlightMetrics.map(({ label, unit, value }) => <HighlightMetric key={label} label={label} unit={unit}
-              current={value(rows)} previous={previousRows.length ? value(previousRows) : undefined}
-              monthly={highlightMonths.map(value)} />)}
+              current={value(rows)} previous={previousRows.length ? value(previousRows) : undefined} />)}
           </dl>
         </div>
       </section>
-      <EmissionsBento data={data} filters={filters} brightCharts={page === 'overview'} key={JSON.stringify(filters)} />
+      <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)} />
       <div ref={charts} className="overview-chart-grid" data-in-view={chartsInView}>
         <section className="workspace-section overview-analysis analytics-panel-shell">
           <div className="analytics-panel">
@@ -93,25 +109,11 @@ export function Overview({ page, data, rows, allRows, filters, onFilterChange }:
         </section>
         <EmissionTimeline data={data} key={JSON.stringify(filters)} />
       </div>
-    </> : <section className="reporting-empty"><h2>No matching records</h2><p>Change or clear the filters to view demo emissions.</p></section>}
+    </> : null}
   </>;
 }
 
-function HighlightMetric({ label, unit, current, previous, monthly }: { label: string; unit: string; current?: number; previous?: number; monthly: (number | undefined)[] }) {
-  const valid = monthly.every(value => value !== undefined);
-  const values = monthly.map(value => value ?? 0);
-  const min = Math.min(...values);
-  const range = Math.max(...values) - min;
-  const points = values.map((value, index) => ({
-    x: 2 + index * 52 / Math.max(1, values.length - 1),
-    y: range ? 31 - (value - min) / range * 24 : 20,
-  }));
-  const curve = points.map((point, index) => {
-    const previous = points[index - 1];
-    if (!previous) return `M ${point.x} ${point.y}`;
-    const middle = (previous.x + point.x) / 2;
-    return `C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`;
-  }).join(' ');
+function HighlightMetric({ label, unit, current, previous }: { label: string; unit: string; current?: number; previous?: number }) {
   const delta = current !== undefined && previous !== undefined ? Math.round((current - previous) * 1000) / 1000 : undefined;
   return <div className="highlight-metric">
     <dt>{label}</dt>
@@ -120,16 +122,15 @@ function HighlightMetric({ label, unit, current, previous, monthly }: { label: s
         <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
         <span className="highlight-unit">{unit}{unit === 'tCO₂' && ' · Outside gross emissions'}</span>
       </div>
-      {((valid && points.length > 1) || delta !== undefined) && <div className="reporting-highlight-comparison">
-        {valid && points.length > 1 && <svg viewBox="0 0 56 36" width="56" height="36" aria-hidden="true"><path className="highlight-line" pathLength="1" d={curve} /></svg>}
-        {delta !== undefined && <span className="metadata"><span className="highlight-delta">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</span> vs comparison</span>}
+      {delta !== undefined && <div className="reporting-highlight-comparison">
+        <span className="metadata"><span className="highlight-delta">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</span> vs comparison</span>
       </div>}
     </dd>
   </div>;
 }
 
 type Period = string | number;
-type SeriesRow = { period: Period; value: number; biogenic?: number };
+type SeriesRow = { period: Period; value: number; biogenic?: number; provisional?: boolean };
 
 // Illustrative gas shares. Each stack totals the selected month's Scope 1 figure.
 const demoBiogenicShares = [10, 11, 9, 11, 12, 10, 13, 11, 9, 10, 11, 12];
@@ -160,10 +161,10 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
       <div className="axis" aria-hidden="true">{ticks.map(tick =>
         <span key={tick} style={{ "--tick-position": `${tick / intervals * 100}%` } as CSSProperties}>{axisNumber(max * tick / intervals)}</span>
       )}</div>
-      {series.map(({ period, value, biogenic }) => <div className="plot-row" key={period}>
-        <span aria-hidden="true">{period}</span>
+      {series.map(({ period, value, biogenic, provisional }) => <div className="plot-row" key={period}>
+        <span aria-hidden="true">{period}{provisional && <abbr title="Provisional"> (P)</abbr>}</span>
         <div className="plot-track">
-          <button type="button" className="plot-mark" aria-label={`${period}: ${ledgerNumber(value)} tonnes CO₂ equivalent`}
+          <button type="button" className="plot-mark" aria-label={`${period}: ${ledgerNumber(value)} tonnes CO₂ equivalent${provisional ? ', provisional' : ''}`}
             aria-pressed={pinned === period}
             onFocus={() => setHovered(period)} onBlur={() => setHovered(null)}
             onPointerEnter={() => setHovered(period)} onPointerLeave={() => setHovered(null)}
@@ -171,7 +172,7 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
             onKeyDown={event => {
               if (event.key === 'Escape') { setPinned(null); setHovered(null); }
             }}>
-            <span className="plot-bar" style={{ "--bar-size": `${value / max * 100}%` } as CSSProperties}>
+            <span className="plot-bar" data-provisional={provisional} style={{ "--bar-size": `${value / max * 100}%` } as CSSProperties}>
               {biogenic !== undefined && <span className="reference-biogenic" style={{ "--biogenic-share": `${value ? biogenic / value * 100 : 0}%` } as CSSProperties} />}
             </span>
           </button>
@@ -196,7 +197,8 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
   </figure>;
 }
 
-export function Trends({ data, rows, allRows, filters }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters }) {
+export function Trends({ data, rows: selected, allRows, filters, closed, stale, scenario }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario }) {
+  const rows = reportingRows(selected, filters.basis);
   const [rate, setRate] = useState('');
   const [grouping, setGrouping] = useState<'scope' | 'site' | 'source'>('scope');
   const [resolution, setResolution] = useState<'annual' | 'monthly' | 'quarterly'>('monthly');
@@ -208,9 +210,10 @@ export function Trends({ data, rows, allRows, filters }: { data: YearEmissionsDa
     const group = periodGroups.get(period);
     if (group) group.push(row); else periodGroups.set(period, [row]);
   }
-  const series = [...periodGroups].sort(([a], [b]) => a.localeCompare(b)).map(([period, group]) => ({ period, value: sumTonnes(group, filters.basis) }));
+  const latestPeriod = [...periodGroups.keys()].sort().at(-1);
+  const series = [...periodGroups].sort(([a], [b]) => a.localeCompare(b)).map(([period, group]) => ({ period, value: sumTonnes(group, filters.basis), provisional: !closed && period === latestPeriod }));
   const comparison = comparisonFilters(filters);
-  const previous = comparison ? filterLedger(allRows, comparison) : [];
+  const previous = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
   const contributionGroups = grouping === 'site' ? ledgerSites : grouping === 'source' ? ledgerSources :
     ledgerScopes.map(id => ({ id, name: scopeName(id) }));
   const contributions = contributionGroups.map(({ id, name }) => {
@@ -226,18 +229,25 @@ export function Trends({ data, rows, allRows, filters }: { data: YearEmissionsDa
     period: data.year + i, value: projectEmissions(data.totalEmissions, numericRate, data.year, data.year + i),
   }));
 
+  if (!selected.length) return <EmptyInventory allRows={allRows} filters={filters} page="trends" />;
+  if (!rows.length) return <EmptyState heading="No trend figures available" description="Review excluded records before charting this inventory."
+    action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} />;
+
   return <>
     <section className="workspace-section">
       <h2>Inventory trend</h2>
-      <p className="headline-value">{rows.length ? ledgerNumber(data.totalEmissions) : '—'} <span>tCO₂e</span></p>
-      {!rows.length ? <p>No records match the reporting filters.</p> : <>
+      <p className="headline-value">{ledgerNumber(data.totalEmissions)} <span>tCO₂e</span></p>
+      <LedgerCompleteness rows={selected} included={rows} filters={filters} closed={closed} stale={stale} fixtureCoverage={scenario !== 'standard'} />
         <SelectField label="Chart grain" aria-label="Chart grain" value={resolution}
           onChange={event => setResolution(event.target.value as typeof resolution)}>
           <option value="annual">Annual</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
         </SelectField>
-        <EmissionsChart key={`${resolution}-${JSON.stringify(filters)}`} title="Filtered inventory" periodLabel="Period" series={series} />
+        {series.length < 2 ? <EmptyState heading="Not enough periods to show a trend"
+          description="Choose a finer chart grain or include more reporting periods."
+          action={{ href: ledgerLink('records', filters), label: 'View activity records' }} /> :
+          <EmissionsChart key={`${resolution}-${JSON.stringify(filters)}`} title="Filtered inventory" periodLabel="Period" series={series}
+            note={!closed ? 'P marks the latest displayed period as provisional.' : undefined} />}
         <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered records</Button>
-      </>}
     </section>
     {previous.length > 0 && rows.length > 0 && <section className="workspace-section">
       <h2>Contributors to change</h2>

@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
-import { SlidersHorizontal } from 'lucide-react';
 import { DEMO_DASHBOARD_METRICS } from '../../data/emissionsData';
 import { ledgerLink, ledgerNumber, type LedgerFilters } from '../../data/demoLedger';
 import type { YearEmissionsData } from '../../types';
@@ -9,7 +8,6 @@ import { ReductionPortfolioCard } from './ReductionPortfolioCard';
 
 const scopeKeys = ['scope1', 'scope2', 'scope3'] as const;
 type ScopeKey = typeof scopeKeys[number];
-type ScopeRange = 'daily' | 'weekly' | 'monthly' | 'yearly' | 'custom';
 type MonthSort = 'newest' | 'oldest' | 'highest';
 const sortOptions = [
   { value: 'newest', label: 'Newest first' },
@@ -18,33 +16,18 @@ const sortOptions = [
 ] as const;
 const number = ledgerNumber;
 const shareLabelWithDecimal = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format;
-const shareLabel = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 0 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
-export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmissionsData; filters: LedgerFilters; brightCharts: boolean }) {
+export function EmissionsBento({ data, filters }: { data: YearEmissionsData; filters: LedgerFilters }) {
   const footprintFill = useId();
-  const scopeCard = useRef<HTMLElement>(null);
   const footprintCard = useRef<HTMLElement>(null);
-  const scopeInView = useInView(scopeCard, { once: true, amount: 0.25 });
   const footprintInView = useInView(footprintCard, { once: true, amount: 0.25 });
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
-  const [scopeRange, setScopeRange] = useState<ScopeRange>('yearly');
   const [monthSort, setMonthSort] = useState<MonthSort>('newest');
-  const [hoveredScope, setHoveredScope] = useState<ScopeKey | null>(null);
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const scopes = scopeKeys.map(key => ({ key, amount: data.scopes[key].value }));
   const total = data.totalEmissions;
-  const first = total ? scopes[0].amount / total * 100 : 0;
-  const second = total ? first + scopes[1].amount / total * 100 : 0;
-  const scopeOffsets = [0, first, second];
-  const scopePreview = scopes.find(item => item.key === (hoveredScope ?? scope));
-  const scopeCallouts = scopes.map(({ key, amount }, index) => ({
-    key,
-    value: total ? shareLabelWithDecimal(amount / total) : '—',
-    position: index === 0 ? 'top-right' : index === 1 ? 'bottom-right' : 'left',
-  }));
-
   function toggleScope(key: ScopeKey) {
     setScope(current => current === key ? 'all' : key);
   }
@@ -80,47 +63,20 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
   return <section className="workspace-section workspace-bento" aria-labelledby="bento-title">
     <div className="bento-heading"><h2 id="bento-title">Emissions at a glance</h2></div>
     <div className="bento-grid">
-      <article ref={scopeCard} className="bento-card bento-breakdown" data-in-view={scopeInView}>
-        <header className="bento-scope-header">
-          <h3>Emissions by Scope</h3>
-          <div className="bento-scope-controls" aria-label="Scope chart time range">
-            {(['daily', 'weekly', 'monthly', 'yearly'] as const).map(range => <button key={range} type="button"
-              aria-pressed={scopeRange === range} onClick={() => setScopeRange(range)}>{range}</button>)}
-            <button type="button" className="bento-scope-custom" aria-label="Select a custom range" aria-pressed={scopeRange === 'custom'} onClick={() => setScopeRange('custom')}><SlidersHorizontal size={14} aria-hidden="true" /></button>
-          </div>
-        </header>
+      <article className="bento-card bento-breakdown">
+        <header className="bento-scope-header"><h3>Emissions by scope</h3><span className="metadata">tCO₂e</span></header>
         <div className="bento-scope-composition">
-          <div className="bento-donut bento-donut-annotated">
-            <svg viewBox="0 0 160 160" aria-hidden="true">
-              <circle className="bento-donut-track" cx="80" cy="80" r="65" />
-              {scopes.map(({ key, amount }, index) => {
-                const share = total ? amount / total * 100 : 0;
-                const gap = Math.min(.65, share / 3);
-                const arc = share - gap;
-                return share > 0 && <circle key={key} className="bento-donut-segment" data-scope={key}
-                  data-active={scopePreview?.key === key} data-muted={!!scopePreview && scopePreview.key !== key}
-                  cx="80" cy="80" r="65" pathLength="100"
-                  strokeDasharray={`${arc} ${100 - arc}`} strokeDashoffset={-(scopeOffsets[index] + gap / 2)}
-                  transform="rotate(-90 80 80)"
-                  onPointerEnter={() => setHoveredScope(key)} onPointerLeave={() => setHoveredScope(null)}
-                  onClick={() => toggleScope(key)} />;
-              })}
-            </svg>
-            <span className="bento-donut-center">
-              <strong>{number(scopePreview?.amount ?? total)}</strong>
-              <small>{scopePreview ? `${scopeLabel(scopePreview.key)} · ` : ''}tCO₂e</small>
-            </span>
-            {scopeCallouts.map(callout => <span key={callout.key} className="bento-scope-callout" data-scope={callout.key} data-position={callout.position}>{callout.value}</span>)}
+          <div className="scope-stack" aria-hidden="true">
+            {scopes.filter(item => item.amount > 0).map(({ key, amount }) =>
+              <span key={key} data-scope={key} style={{ width: `${amount / total * 100}%` }} />)}
           </div>
           <ul className="bento-scope-list bento-scope-summary-list" aria-label="Emissions scope summary">
             {scopes.map(({ key, amount }) => <li key={key}>
               <button type="button" aria-pressed={scope === key} data-scope={key}
-                onClick={() => toggleScope(key)}
-                onPointerEnter={() => setHoveredScope(key)} onPointerLeave={() => setHoveredScope(null)}
-                onFocus={() => setHoveredScope(key)} onBlur={() => setHoveredScope(null)}>
+                onClick={() => toggleScope(key)}>
                 <span className="bento-swatch" aria-hidden="true" />
                 <span className="bento-scope-name">{scopeLabel(key)}</span>
-                <span className="bento-scope-value"><strong>{number(amount)}</strong><span>({shareLabel(total ? amount / total : 0)})</span></span>
+                <span className="bento-scope-value"><strong>{number(amount)}</strong><span>{total ? shareLabelWithDecimal(amount / total) : '—'}</span></span>
               </button>
             </li>)}
           </ul>
@@ -195,7 +151,6 @@ export function EmissionsBento({ data, filters, brightCharts }: { data: YearEmis
                 <path className="bento-chart-grid" d="M0 13H400 M0 52H400 M0 91H400" />
                 <g key={`${scope}-${data.year}`}>
                   {points.length > 0 && <path className="bento-footprint-area" style={{ fill: `url(#${footprintFill})` }} d={`${line} L ${points.at(-1)?.x} 91 H ${points[0].x} Z`} />}
-                  {brightCharts && <path className="bento-line-edge" d={line} />}
                   <path className="bento-line" d={line} />
                 </g>
                 {activePoint && <path className="bento-peak-guide" d={`M ${activePoint.x} ${activePoint.y} V 91`} />}
@@ -251,8 +206,7 @@ function SavingsProgress({ year }: { year: number }) {
           const angle = Math.PI * (1 - index / (tickCount - 1));
           const x = Math.cos(angle);
           const y = Math.sin(angle);
-          const band = index >= filledTicks ? 'remaining'
-            : index < tickCount * .54 ? 'early' : index < tickCount * .75 ? 'middle' : 'late';
+          const band = index >= filledTicks ? 'remaining' : 'filled';
           return <line key={index} x1={136 + 102 * x} y1={135 - 102 * y}
             x2={136 + 127 * x} y2={135 - 127 * y} data-band={band}
             style={{ '--segment-delay': `${index * 12}ms` } as CSSProperties} />;

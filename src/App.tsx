@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useReducedMotion } from 'motion/react';
-import { Settings } from 'lucide-react';
+import { Moon, Settings, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
-import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { approvalYear, type ApprovalScenario } from './data/approvalScenarios';
+import { Button } from './components/workspace/Controls';
 import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './components/workspace/WorkflowPages';
-import { CapsuleChat } from './components/workspace/CapsuleChat';
-import { DashboardGallery } from './components/workspace/DashboardCarousel';
+import { reportingRows } from './components/workspace/ReportingState';
 import { dashboardPages, type Page, pageFromLocation, sections } from './components/workspace/navigation';
-
-const assistantEnabled = import.meta.env.VITE_TULA_ASSISTANT_PREVIEW !== 'false';
 
 function dashboardGreeting() {
   const hour = new Date().getHours();
@@ -18,41 +16,24 @@ function dashboardGreeting() {
   return `Good ${timeOfDay}, Sandeep`;
 }
 
-function TypingGreeting({ greeting }: { greeting: string }) {
-  const reduceMotion = useReducedMotion();
-  const initialLength = useRef(greeting.length);
-  const [visibleCharacters, setVisibleCharacters] = useState<number | null>(0);
-
-  useEffect(() => {
-    if (reduceMotion) {
-      setVisibleCharacters(null);
-      return;
-    }
-
-    let count = 0;
-    const timer = window.setInterval(() => {
-      count += 1;
-      if (count >= initialLength.current) {
-        setVisibleCharacters(null);
-        window.clearInterval(timer);
-        return;
-      }
-      setVisibleCharacters(count);
-    }, 45);
-    return () => window.clearInterval(timer);
-  }, [reduceMotion]);
-
-  const typing = !reduceMotion && visibleCharacters !== null;
-  return <span className="dashboard-greeting" data-greeting={greeting} data-typing={typing} aria-hidden="true">
-    <span>{typing ? greeting.slice(0, visibleCharacters) : greeting}</span>
-  </span>;
-}
-
 export default function App() {
+  const [dark, setDark] = useState(() => {
+    try { return localStorage.getItem('tula-color-mode') === 'dark'; }
+    catch { return false; }
+  });
   const [page, setPage] = useState<Page>(pageFromLocation);
   const [greeting, setGreeting] = useState(dashboardGreeting);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [ledger, setLedger] = useState(seedDemoLedger);
+  // Alternate approval fixtures remain developer-only; customers see a stable demo workspace.
+  const scenario: ApprovalScenario = 'standard';
+  const [revision, setRevision] = useState(0);
+  const [calculatedRevision, setCalculatedRevision] = useState<number | null>(null);
+  const [lastCalculation, setLastCalculation] = useState<DemoRecord[]>([]);
+  const [factorRequested, setFactorRequested] = useState(false);
+  const [factorAvailable, setFactorAvailable] = useState(false);
+  const [confirmedWarnings, setConfirmedWarnings] = useState<string[]>([]);
+  const stale = calculatedRevision !== null && calculatedRevision !== revision && filters.year === approvalYear;
   const [role, setRole] = useState<DemoRole>('Reviewer');
   const [closed, setClosed] = useState<number[]>([]);
   const [audit, setAudit] = useState<DemoAudit[]>([]);
@@ -61,12 +42,14 @@ export default function App() {
   const heading = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
   const section = sections.find(group => group.pages.some(([id]) => id === page));
-  const isDashboard = page === 'overview' || page === 'home-2';
-  const isCarousel = page === 'home-3';
+  const isDashboard = page === 'overview';
   const title = dashboardPages.find(([id]) => id === page)?.[1] ??
-    section?.pages.find(([id]) => id === page)?.[1] ?? 'Tula Intelligence';
+    section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
+  const closedView = closed.includes(filters.year) &&
+    (!filters.from || filters.from.startsWith(String(filters.year))) &&
+    (!filters.to || filters.to.startsWith(String(filters.year)));
   const rows = useMemo(() => filterLedger(ledger, filters), [ledger, filters]);
-  const data = useMemo(() => aggregateLedger(rows, filters), [rows, filters]);
+  const data = useMemo(() => aggregateLedger(reportingRows(rows, filters.basis), filters), [rows, filters]);
 
   function append(batch: Omit<DemoRecord, 'id' | 'run'>[]) {
     if (role !== 'Reviewer' || !batch.length || batch.some(row =>
@@ -76,7 +59,8 @@ export default function App() {
       return { ...row, id: `DEMO-NEW-${number}`, run: `DEMO-RUN-NEW-${number}` };
     });
     setLedger(current => [...current, ...added]);
-    setAudit(current => [...current, ...added.map(row => ({ record: row.id, action: row.status, year: Number(row.date.slice(0, 4)) }))]);
+    if (added.some(row => row.date.startsWith(String(approvalYear)))) setRevision(value => value + 1);
+    setAudit(current => [...current, ...added.map(row => ({ record: row.id, action: row.confirmation ? `${row.status} · Calorific value confirmed for this session` : row.status, year: Number(row.date.slice(0, 4)) }))]);
     return true;
   }
 
@@ -87,6 +71,7 @@ export default function App() {
     const updated = update(row);
     if (updated === row) return;
     setLedger(current => current.map(item => item.id === id ? updated : item));
+    if (year === approvalYear) setRevision(value => value + 1);
     setAudit(current => [...current, { record: id, year, action }]);
   }
 
@@ -137,6 +122,12 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    document.documentElement.dataset.colorMode = dark ? 'dark' : 'light';
+    try { localStorage.setItem('tula-color-mode', dark ? 'dark' : 'light'); }
+    catch { /* The theme still applies when browser storage is unavailable. */ }
+  }, [dark]);
+
+  useEffect(() => {
     document.title = `${title} · Tula Carbon`;
   }, [title]);
 
@@ -170,6 +161,10 @@ export default function App() {
             </a>;
           })}
         </nav>
+        <Button variant="secondary" className="theme-toggle" aria-label="Dark mode" aria-pressed={dark}
+          onClick={() => setDark(value => !value)}>
+          {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+        </Button>
       </div>
       {section && section.pages.length > 1 && <nav className="workspace-width secondary-nav" aria-label={`${section.label} pages`}>
         {section.pages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={id === page ? 'page' : undefined}>{label}</a>)}
@@ -177,21 +172,27 @@ export default function App() {
     </header>
 
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
-      data-dashboard={isDashboard ? '' : undefined}
-      data-analytics-palette={import.meta.env.VITE_TULA_ANALYTICS_PALETTE ?? 'approved'}>
-      {!isCarousel && <div className="page-heading">
-        <h1 tabIndex={-1} ref={heading} aria-label={isDashboard ? greeting : undefined}>
-          {isDashboard ? <TypingGreeting greeting={greeting} /> : title}
+      data-dashboard={isDashboard ? '' : undefined}>
+      <div className="page-heading">
+        <h1 tabIndex={-1} ref={heading}>
+          {isDashboard ? greeting : title}
         </h1>
         <p className="metadata">Demo data · Record changes last for this session</p>
-      </div>}
-      {!isDashboard && !isCarousel && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
-      {isCarousel ? <DashboardGallery /> : isDashboard ? <Overview page={page} data={data} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
-        page === 'trends' ? <Trends data={data} rows={rows} allRows={ledger} filters={filters} /> :
-        <WorkflowPages page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
+      </div>
+      {!isDashboard && page !== 'add-record' && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
+      {isDashboard ? <Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
+        page === 'trends' ? <Trends scenario={scenario} data={data} closed={closedView} stale={stale} rows={rows} allRows={ledger} filters={filters} /> :
+        <WorkflowPages key={`${page}-${scenario}`} scenario={scenario} stale={stale} previousCalculation={lastCalculation.length
+            ? sumTonnes(reportingRows(filterLedger(lastCalculation, filters), filters.basis), filters.basis) : undefined}
+          runExists={calculatedRevision !== null}
+          factorRequested={factorRequested} factorAvailable={factorAvailable} requestFactor={() => setFactorRequested(true)}
+          restoreFactor={() => setFactorAvailable(true)} confirmedWarnings={confirmedWarnings}
+          confirmWarnings={setConfirmedWarnings} runCalculation={() => {
+            setCalculatedRevision(revision);
+            setLastCalculation(ledger);
+          }} page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
           changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}
           closed={closed} closePeriod={closePeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery} />}
     </main>
-    {assistantEnabled && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={ledger} />}
   </>;
 }

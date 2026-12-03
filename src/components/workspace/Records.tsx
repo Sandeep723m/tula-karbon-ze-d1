@@ -1,4 +1,6 @@
 import { useRef, useState } from 'react';
+import type { DemoRecord } from '../../data/demoLedger';
+import { missingFactorExample } from '../../data/approvalScenarios';
 import { ActionLink, Button, InputField, SelectField, Status } from './Controls';
 
 const recordColumns = ['Facility', 'Emission source', 'Period', 'Quantity', 'tCO₂e', 'Carbon origin', 'Evidence tier', 'Status'];
@@ -30,35 +32,66 @@ const sampleGas = [
   { label: 'N₂O, as CO₂e', amount: .001, key: 'nitrous' },
 ] as const;
 
-export function AddRecord({ year, onSubmit }: { year: number; onSubmit: (tonnes: number) => boolean }) {
+export function AddRecord({ year, factorAvailable, factorRequested, requestFactor, onSubmit }: {
+  year: number; factorAvailable: boolean; factorRequested: boolean; requestFactor: () => void; onSubmit: (tonnes: number, confirmation?: NonNullable<DemoRecord['confirmation']>) => boolean }) {
+  const [example, setExample] = useState('valid');
+  const [signed, setSigned] = useState(false);
+  const blocked = example === 'missing-factor' && !factorAvailable;
+  const draftKey = `tula-approval-draft-${year}`;
   const [quantity, setQuantity] = useState(sampleQuantity);
   const [calorific, setCalorific] = useState(sampleCalorificValue);
   const [notice, setNotice] = useState('');
-  const [draft, setDraft] = useState<{ quantity: string; calorific: string } | null>(null);
+  const [valueSource, setValueSource] = useState('');
+  const [draft, setDraft] = useState<{ quantity: string; calorific: string; valueSource: string; example: string } | null>(() => {
+    try { return JSON.parse(sessionStorage.getItem(draftKey) ?? 'null'); }
+    catch { return null; }
+  });
   const quantityInput = useRef<HTMLInputElement>(null);
   const quantityValid = Number.isFinite(Number(quantity)) && Number(quantity) > 0;
   const effectiveCalorific = calorific === '' ? sampleCalorificValue : calorific;
   const calorificValid = Number.isFinite(Number(effectiveCalorific)) && Number(effectiveCalorific) > 0;
   const scale = Number(quantity) / Number(sampleQuantity) * (Number(effectiveCalorific) / Number(sampleCalorificValue));
-  const valid = quantityValid && calorificValid && Number.isFinite(scale);
+  const valid = !blocked && quantityValid && calorificValid && Number.isFinite(scale);
   const total = sampleGas.reduce((sum, gas) => sum + gas.amount, 0) * scale;
   const calorificChanged = calorificValid && calorific !== '' && Number(calorific) !== Number(sampleCalorificValue);
 
+  const change = Number(effectiveCalorific) / Number(sampleCalorificValue) - 1;
+  const impact = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format(Math.abs(change));
+  const defaultTotal = sampleGas.reduce((sum, gas) => sum + gas.amount, 0) * Number(quantity) / Number(sampleQuantity);
+  const displayedImpact = defaultTotal > 0 && Number(defaultTotal.toFixed(3)) > 0 ?
+    Math.abs(Number(total.toFixed(3)) / Number(defaultTotal.toFixed(3)) - 1) : Math.abs(change);
+  const resultImpact = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format(displayedImpact);
+  const sourceRequired = calorificChanged && (!valueSource.trim() || !signed);
+
   return <section className="workspace-section record-entry" aria-label="Activity record preview">
     <div className="record-intro">
-      <p>Tuticorin Plant 1 · January {year}</p>
+      <p>Tuticorin Plant 1 · {example === 'missing-factor' ? 'September 2024 fixture' : `January ${year}`}</p>
+      <SelectField label="Sample result state" value={example} onChange={event => {
+        const next = event.target.value;
+        setExample(next);
+        setCalorific(next === 'confirm' ? '0.0299' : sampleCalorificValue);
+        setValueSource('');
+        setSigned(false);
+        setNotice('');
+      }}>
+        <option value="valid">Valid calculation</option>
+        <option value="confirm">Needs confirmation</option>
+        <option value="missing-factor">Missing factor</option>
+      </SelectField>
       <span className="metadata">Demo record preview. Changes update the result as you type.</span>
     </div>
-    <div className="record-layout">
-      <form className="record-form" onSubmit={event => {
+      <form className="record-form record-layout" onSubmit={event => {
         event.preventDefault();
-        if (!valid) return;
-        if (!onSubmit(total)) { setNotice('This quantity could not be added to the demo ledger.'); return; }
+        if (!valid || sourceRequired) return;
+        const confirmation = calorificChanged ? { calorific: Number(effectiveCalorific), source: valueSource.trim(), confirmedBy: 'Demo reviewer', confirmedAt: new Date().toISOString() } : undefined;
+        if (!onSubmit(total, confirmation)) { setNotice('This quantity could not be added to the demo ledger.'); return; }
         setQuantity('');
         setCalorific('');
+        setValueSource('');
         setNotice('Demo record submitted for review.');
         quantityInput.current?.focus();
       }}>
+        <div className="record-fields">
         <fieldset>
           <legend>What and where</legend>
           <div className="record-field-grid record-location-fields">
@@ -79,36 +112,26 @@ export function AddRecord({ year, onSubmit }: { year: number; onSubmit: (tonnes:
             <InputField label="Net calorific value" type="number" inputMode="decimal" step="any" value={calorific}
               state={!calorificValid ? 'invalid' : undefined}
               message={calorificValid ? 'Leave blank to use the sample default, 0.0280.' : 'Enter a value greater than zero.'}
-              onChange={event => { setCalorific(event.target.value); setNotice(''); }} />
+              onChange={event => { setCalorific(event.target.value); setSigned(false); setNotice(''); }} />
           </div>
         </fieldset>
-        <div className="record-actions">
-          <div className="record-action-buttons">
-            <Button type="submit" disabled={!valid}>Submit and add the next</Button>
-            <Button variant="secondary" onClick={() => {
-              setDraft({ quantity, calorific });
-              setNotice('Draft saved on this page.');
-            }}>Save as draft</Button>
-            {draft && <Button variant="tertiary" onClick={() => {
-              setQuantity(draft.quantity);
-              setCalorific(draft.calorific);
-              setNotice('Draft restored.');
-            }}>Restore draft</Button>}
-          </div>
-          <ActionLink href="#records">View activity records</ActionLink>
-          <span className="metadata record-action-status" role="status">{notice}</span>
+        {calorificChanged && <InputField label="Source of entered calorific value" value={valueSource} required maxLength={160}
+          onChange={event => { setValueSource(event.target.value); setSigned(false); }} />}
+        {calorificChanged && <label className="record-confirmation">
+          <input type="checkbox" checked={signed} onChange={event => setSigned(event.target.checked)} />
+          I confirm the entered value and its source as the demo reviewer.
+        </label>}
         </div>
-      </form>
 
       <aside className="record-preview">
         <section className="result-panel" aria-labelledby="record-result-title">
           <h2 id="record-result-title">Sample record will produce</h2>
-          <p className="record-result-value" aria-live="polite">{valid ? recordTonnes(total) : '—'}</p>
-          <p className="metadata">tCO₂e · Scope 1</p>
-          <dl className="record-gas-list">{sampleGas.map(gas => <div key={gas.key}>
+          <p className="record-result-value" aria-live="polite">{valid ? recordTonnes(total) : 'No figure yet'}</p>
+          {valid && <p className="metadata">tCO₂e · Scope 1</p>}
+          {valid && <dl className="record-gas-list">{sampleGas.map(gas => <div key={gas.key}>
             <dt><span className="record-gas-dot" data-gas={gas.key} aria-hidden="true" />{gas.label}</dt>
             <dd>{valid ? recordTonnes(gas.amount * scale) : '—'}</dd>
-          </div>)}</dl>
+          </div>)}</dl>}
           <p className="metadata">Illustrative scaling from the supplied example. A verified result requires the calculation service.</p>
           <details className="record-provenance">
             <summary>Calculation provenance</summary>
@@ -117,15 +140,52 @@ export function AddRecord({ year, onSubmit }: { year: number; onSubmit: (tonnes:
             )}</dl>
           </details>
         </section>
-        <div className="record-check" data-tone={valid ? 'success' : 'error'}>
-          <Status tone={valid ? 'success' : 'error'}>{valid ? 'Sample checks passed' : 'Check your sample inputs'}</Status>
-          <p>{valid ? 'The source uses kilograms, and quantity and calorific value are positive.' : 'Enter a positive quantity and calorific value, or leave calorific value blank for the sample default.'}</p>
-        </div>
+        {blocked ? <div className="record-check" data-tone="error">
+          <Status tone="error">Blocked · Missing emission factor</Status>
+          <p>{missingFactorExample.source} has no sample factor for {missingFactorExample.period}. The library was pinned
+            to {missingFactorExample.library} on {missingFactorExample.pinned}. {missingFactorExample.reason}</p>
+          <Button variant="secondary" disabled={factorRequested} onClick={requestFactor}>
+            {factorRequested ? 'Sample factor requested' : 'Request a factor'}
+          </Button>
+          {factorRequested && <ActionLink href="#factors">View factor request</ActionLink>}
+        </div> : <div className="record-check" data-tone={valid ? calorificChanged ? 'warning' : 'success' : 'error'}>
+          <Status tone={valid ? calorificChanged ? 'warning' : 'success' : 'error'}>{valid ? calorificChanged ? 'Needs confirming' : 'Four sample checks passed' : 'Check your sample inputs'}</Status>
+          <p>{valid ? 'The source, mass unit, quantity and calorific value passed the sample checks.' : 'Enter a positive quantity and calorific value, or leave calorific value blank for the sample default.'}</p>
+        </div>}
         {calorificChanged && <div className="record-check" data-tone="warning">
           <Status tone="warning">Calorific value changed</Status>
-          <p>Confirm its source before submitting a real activity record.</p>
+          <p>The entered value {effectiveCalorific} differs from the demo default of {sampleCalorificValue} by {impact}.
+            {valid && <> The displayed result {change > 0 ? 'increases' : 'decreases'} by {resultImpact}.</>}
+            {' '}Enter the value source and confirm before submitting.</p>
         </div>}
       </aside>
-    </div>
+        <div className="record-actions">
+          <div className="record-action-buttons">
+            <Button type="submit" disabled={!valid || sourceRequired}>
+              {calorificChanged ? 'Confirm and submit demo record' : 'Submit and add the next'}
+            </Button>
+            <Button variant="secondary" onClick={() => {
+              const snapshot = { quantity, calorific, valueSource, example };
+              setDraft(snapshot);
+              try {
+                sessionStorage.setItem(draftKey, JSON.stringify(snapshot));
+                setNotice('Sample draft saved for this browser session.');
+              } catch {
+                setNotice('Draft saved on this page. Browser storage is unavailable.');
+              }
+            }}>Save as draft</Button>
+            {draft && <Button variant="tertiary" onClick={() => {
+              setQuantity(draft.quantity);
+              setCalorific(draft.calorific);
+              setValueSource(draft.valueSource);
+              setExample(draft.example);
+              setSigned(false);
+              setNotice('Draft restored.');
+            }}>Restore draft</Button>}
+          </div>
+          <ActionLink href="#records">View activity records</ActionLink>
+          <span className="metadata record-action-status" role="status">{notice}</span>
+        </div>
+      </form>
   </section>;
 }

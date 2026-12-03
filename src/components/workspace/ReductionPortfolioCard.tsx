@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react';
+import { useState } from 'react';
 import { demoPortfolioForYear, type ProjectStatusId } from '../../data/reductionPortfolio';
 
 const format = new Intl.NumberFormat('en').format;
@@ -25,11 +25,6 @@ export function ReductionPortfolioCard({ year }: { year: number }) {
       <div className="reduction-completion">
         <strong>{percentage(completedShare)}</strong><span className="metadata">Completed</span>
       </div>
-    </div>
-    <div className="reduction-stack" aria-hidden="true">
-      {statuses.map(status => <span key={status.id} data-status={status.id}
-        data-muted={Boolean(current && current.id !== status.id)}
-        style={{ '--project-share': status.count } as CSSProperties} />)}
     </div>
     <div className="reduction-statuses" aria-label="Project status breakdown">
       {statuses.map(status => <button key={status.id} type="button" data-status={status.id}
