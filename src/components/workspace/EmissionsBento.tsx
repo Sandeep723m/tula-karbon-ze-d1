@@ -33,7 +33,6 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
   const scopes = scopeKeys.map(key => ({ key, amount: data.scopes[key].value }));
   const total = data.totalEmissions;
   const activeScope = hoveredScope ?? (scope === 'all' ? null : scope);
-  const activeScopeData = activeScope ? scopes.find(item => item.key === activeScope) : undefined;
   function toggleScope(key: ScopeKey) {
     setScope(current => current === key ? 'all' : key);
   }
@@ -76,9 +75,6 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
           <ScopePatternBar svgRef={scopeBar} scopes={scopes} total={total} activeScope={activeScope}
             selectedScope={scope === 'all' ? null : scope} entered={scopeBarInView} reduceMotion={reduceMotion}
             onHover={setHoveredScope} onToggle={toggleScope} />
-          <p className="scope-pattern-reading" aria-live="polite">
-            {activeScopeData ? <><strong>{scopeLabel(activeScopeData.key)}</strong> · {number(activeScopeData.amount)} tCO₂e · {total ? shareLabelWithDecimal(activeScopeData.amount / total) : '—'}</> : 'All scopes shown proportionally'}
-          </p>
           <ul className="bento-scope-list bento-scope-summary-list" aria-label="Emissions scope summary">
             {scopes.map(({ key, amount }) => <li key={key}>
               <button type="button" aria-pressed={scope === key} data-scope={key}

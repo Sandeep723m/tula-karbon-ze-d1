@@ -999,8 +999,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .scope-pattern-solid { fill: var(--scope-2); }
 .scope-pattern-blocks rect { fill: var(--scope-3); }
 .scope-pattern-selected { fill: none; stroke: var(--focus-ring); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
-.scope-pattern-reading { min-height: 20px; margin: 0; color: var(--text-secondary); font-size: var(--font-metadata); line-height: 1.4; }
-.scope-pattern-reading strong { color: var(--text-primary); font-weight: var(--font-medium); }
 .bento-breakdown .bento-scope-list { border-top: 1px solid var(--border-subtle); }
 .bento-breakdown .bento-scope-list li + li { border-top: 1px solid var(--border-subtle); }
 .bento-breakdown .bento-scope-list button { min-height: 52px; padding: 8px 4px; }
@@ -1022,7 +1020,7 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .bento-scope-controls button[aria-pressed="true"] { border-color: color-mix(in srgb, var(--action-primary) 38%, var(--border-subtle)); background: var(--surface-selected); color: var(--action-primary); }
 .bento-scope-controls button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .bento-scope-controls .bento-scope-custom { display: grid; place-items: center; width: 26px; padding: 0; }
-.bento-breakdown .bento-scope-composition { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 38px; margin-top: 12px; }
+.bento-breakdown .bento-scope-composition { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 38px; margin-top: 28px; }
 .bento-breakdown .bento-donut-annotated { width: min(100%, 280px); aspect-ratio: 1; margin-inline: auto; overflow: visible; }
 .bento-breakdown .bento-donut-annotated .bento-donut-center { width: 62%; }
 .bento-breakdown .bento-donut-annotated .bento-donut-center strong { font-size: clamp(26px, 2.7vw, 36px); }
@@ -1049,6 +1047,7 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .bento-breakdown .bento-scope-summary-list li { border-bottom: 1px solid var(--border-subtle); }
 .bento-breakdown .bento-scope-summary-list button { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; width: 100%; min-height: 31px; padding: 5px 4px; gap: 8px; border-radius: 0; }
 .bento-breakdown .bento-scope-summary-list .bento-scope-name { display: block; font-size: 12px; font-weight: 500; }
+.bento-breakdown .bento-scope-summary-list .bento-scope-name small { margin-inline-start: 6px; color: var(--text-secondary); font-size: 11px; font-weight: 400; }
 .bento-breakdown .bento-scope-summary-list .bento-scope-value { display: flex; align-items: baseline; gap: 6px; color: var(--text-secondary); font-size: 11px; }
 .bento-breakdown .bento-scope-summary-list .bento-scope-value strong { color: var(--text-primary); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .bento-breakdown .bento-scope-summary-list button:is(:hover, :focus-visible) { border-radius: 6px; }
