@@ -8,6 +8,7 @@ import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './components/workspace/WorkflowPages';
 import { reportingRows } from './components/workspace/ReportingState';
+import { CapsuleChat } from './components/workspace/CapsuleChat';
 import { dashboardPages, type Page, pageFromLocation, sections } from './components/workspace/navigation';
 
 function dashboardGreeting() {
@@ -194,5 +195,6 @@ export default function App() {
           changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}
           closed={closed} closePeriod={closePeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery} />}
     </main>
+    <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={ledger} />
   </>;
 }

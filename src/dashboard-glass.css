@@ -243,6 +243,15 @@
 [data-color-mode="dark"] [data-dashboard] .highlight-unit,
 [data-color-mode="dark"] [data-dashboard] .metadata { color: var(--text-tertiary); }
 
+[data-color-mode="dark"] [data-dashboard] .year-comparison {
+  padding: 4px 9px;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+[data-color-mode="dark"] [data-dashboard] .year-comparison strong { color: #fff; }
+
 [data-color-mode="dark"] [data-dashboard] :is(.timeline-legend, .reference-legend, .bento-axis, .bento-months, .plot) { font-size: 14px; color: var(--chart-axis-text); }
 [data-color-mode="dark"] [data-dashboard] :is(.bento-card h3, .bento-sources-header h3, .savings-header h3) { font-size: 18px; }
 [data-color-mode="dark"] [data-dashboard] .bento-source-details a,

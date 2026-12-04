@@ -490,11 +490,11 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .highlight-metric { position: relative; min-width: 0; padding-inline: clamp(10px, 2vw, 26px); }
 .highlight-metric + .highlight-metric { border-inline-start: 1px solid var(--border-subtle); }
 .highlight-metric dt { color: var(--text-secondary); font-size: 13px; font-weight: 500; }
-.highlight-metric dd { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0; }
-.highlight-reading { min-width: 0; }
-.highlight-value, .highlight-unit { display: block; overflow-wrap: anywhere; }
+.highlight-metric dd { margin: 0; }
+.highlight-reading { display: flex; min-width: 0; align-items: baseline; gap: 6px; }
+.highlight-value, .highlight-unit { overflow-wrap: anywhere; }
 .highlight-value { margin-top: 3px; font-size: clamp(17px, 2vw, 22px); font-weight: 600; }
-.highlight-unit { margin-top: 3px; font-size: 12px; color: var(--text-secondary); }
+.highlight-unit { font-size: 12px; color: var(--text-secondary); }
 @media (max-width: 900px) {
   .highlights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
   .highlight-metric:nth-child(3) { border-inline-start: 0; }
@@ -1235,13 +1235,9 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .footprint-data summary { cursor: pointer; }
 .reporting-drill-links { margin: 0; padding-inline-start: 20px; }
 .reporting-highlight-comparison {
-  display: flex; flex-direction: column; align-items: flex-end; gap: 2px;
-  flex: 0 0 auto; max-width: 52%; margin-inline-start: auto; text-align: end;
+  margin-top: 4px;
 }
 .highlight-delta { white-space: nowrap; }
-.reporting-highlight-comparison .highlight-line { fill: none; stroke: var(--chart-footprint-line); stroke-width: 1.5; }
-.reporting-highlight-comparison .highlight-line { stroke-dasharray: 1; animation: highlight-draw var(--motion-chart) var(--ease-standard) both; }
-@keyframes highlight-draw { from { stroke-dashoffset: 1; } }
 .record-history { padding-inline-start: 16px; }
 
 
