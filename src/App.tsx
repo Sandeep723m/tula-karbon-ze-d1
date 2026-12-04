@@ -24,6 +24,8 @@ export default function App() {
   });
   const [page, setPage] = useState<Page>(pageFromLocation);
   const [greeting, setGreeting] = useState(dashboardGreeting);
+  const [typedGreeting, setTypedGreeting] = useState('');
+  const [isGreetingTyping, setIsGreetingTyping] = useState(false);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [ledger, setLedger] = useState(seedDemoLedger);
   // Alternate approval fixtures remain developer-only; customers see a stable demo workspace.
@@ -139,6 +141,34 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [isDashboard]);
 
+  useEffect(() => {
+    if (!isDashboard) {
+      setTypedGreeting('');
+      setIsGreetingTyping(false);
+      return;
+    }
+
+    const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (reduceMotion) {
+      setTypedGreeting(greeting);
+      setIsGreetingTyping(false);
+      return;
+    }
+
+    let index = 0;
+    setTypedGreeting('');
+    setIsGreetingTyping(true);
+    const timer = window.setInterval(() => {
+      index += 1;
+      setTypedGreeting(greeting.slice(0, index));
+      if (index >= greeting.length) {
+        window.clearInterval(timer);
+        setIsGreetingTyping(false);
+      }
+    }, 34);
+    return () => window.clearInterval(timer);
+  }, [greeting, isDashboard]);
+
   return <>
     <a className="skip-link" href="#main" onClick={event => {
       event.preventDefault();
@@ -175,8 +205,8 @@ export default function App() {
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}>
       <div className="page-heading">
-        <h1 tabIndex={-1} ref={heading}>
-          {isDashboard ? greeting : title}
+        <h1 tabIndex={-1} ref={heading} aria-label={isDashboard ? greeting : undefined}>
+          {isDashboard ? <><span aria-hidden="true">{typedGreeting}</span>{isGreetingTyping && <span className="typing-caret" aria-hidden="true" />}</> : title}
         </h1>
         <p className="metadata">Demo data · Record changes last for this session</p>
       </div>

@@ -233,6 +233,9 @@ nav a:active { color: var(--action-pressed); background: var(--surface-subtle); 
 @media (prefers-reduced-motion: reduce) { .dashboard-gallery-card img, .dashboard-gallery-expand { transition: none; } }
 .page-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .page-heading h1::after { content: ""; display: block; width: 32px; height: 3px; margin-top: 12px; background: var(--brand-orange); }
+.typing-caret { display: inline-block; width: 2px; height: .86em; margin-inline-start: 3px; vertical-align: -.06em; background: currentColor; animation: greeting-caret 640ms steps(1, end) infinite; }
+@keyframes greeting-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .typing-caret { animation: none; } }
 .metadata, .missing { color: var(--text-tertiary); font-size: var(--font-metadata); }
 .hero-layout { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 22px; }
 .inventory-hero { margin-top: var(--vertical-rhythm); }
