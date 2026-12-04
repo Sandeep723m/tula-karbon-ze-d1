@@ -395,9 +395,9 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .monthly-columns .plot-bar { width: 84%; height: var(--bar-size); }
 }
 
-.hero-reading { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
+.hero-reading { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 20px; }
 .hero-reading .hero-value { margin-block: 6px 0; }
-.hero-context { display: grid; align-items: start; gap: 4px; padding-bottom: 0; }
+.hero-context { display: grid; align-items: end; gap: 4px; padding-bottom: 18px; }
 .hero-unit { color: var(--secondary-ink); font-size: 18px; font-weight: 500; line-height: 1.2; }
 .year-comparison { width: fit-content; margin: 0; color: var(--text-secondary); font-size: var(--font-label); line-height: 1.35; }
 .year-comparison strong { color: var(--brand-ink); font-weight: 600; }

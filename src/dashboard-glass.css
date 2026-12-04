@@ -62,8 +62,9 @@
 [data-dashboard] .hero-value { font-size: clamp(40px, 8.6vw, 104px); letter-spacing: -.057em; }
 [data-dashboard] .year-comparison {
   width: fit-content;
-  margin-top: 2px;
+  margin: 0;
   padding: 3px 9px;
+  border: 1px solid var(--glass-edge);
   border-radius: var(--radius-pill);
   background: var(--glass-face);
 }

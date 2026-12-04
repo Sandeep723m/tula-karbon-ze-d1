@@ -58,12 +58,11 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
             <span className="dashboard-period">
               {filters.from && filters.to ? `${filters.from} to ${filters.to}` : `FY ${filters.year}`}
             </span>
+            {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
+              <p className="year-comparison"><strong>{signedPercent((data.totalEmissions - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
           </div>
           <div className="hero-reading"><p className="hero-value">{ledgerNumber(data.totalEmissions)}</p>
-            <div className="hero-context"><span className="hero-unit">tCO₂e</span>
-              {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
-                <p className="year-comparison"><strong>{signedPercent((data.totalEmissions - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
-            </div>
+            <div className="hero-context"><span className="hero-unit">tCO₂e</span></div>
           </div>
           {scenario === 'complete' && closed && <p className="metadata">Sample period closed 14 November.</p>}
           {scenario === 'partial' && <p className="metadata">
