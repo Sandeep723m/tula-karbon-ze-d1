@@ -298,9 +298,10 @@ const ScopePatternBar = ({ svgRef, scopes, total, activeScope, selectedScope, en
     if (event.key === 'Escape') event.currentTarget.blur();
   }
 
-  return <svg ref={svgRef} className="scope-pattern-bar" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
-    role="group" aria-label="Emissions by scope. Select a scope to filter the footprint chart.">
-    {segments.map((segment, index) => {
+  return <div className="scope-pattern-wrap">
+    <svg ref={svgRef} className="scope-pattern-bar" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none"
+      role="group" aria-label="Emissions by scope. Select a scope to filter the footprint chart.">
+      {segments.map((segment, index) => {
       const isEmphasised = activeScope === null || activeScope === segment.key;
       const isSelected = selectedScope === segment.key;
       const labelX = Math.min(width - 42, Math.max(20, segment.x + segment.width / 2));
@@ -319,7 +320,6 @@ const ScopePatternBar = ({ svgRef, scopes, total, activeScope, selectedScope, en
         onFocus={() => onHover(segment.key)} onBlur={() => onHover(null)} onClick={() => onToggle(segment.key)} onKeyDown={event => keyDown(event, segment.key)} />;
 
       return <g key={segment.key} className="scope-pattern-group">
-        <text className="scope-pattern-percent" x={labelX} y="17" textAnchor="middle">{shareLabelWithDecimal(segment.share)}</text>
         <line className="scope-pattern-tick" x1={labelX} x2={labelX} y1="21" y2="29" />
         <motion.g {...common} initial={initial} animate={animation} transition={transition}>
           {segment.key === 'scope1' && <ScopeOneCapsules x={segment.x} width={segment.width} y={chartY} height={chartHeight} />}
@@ -329,8 +329,13 @@ const ScopePatternBar = ({ svgRef, scopes, total, activeScope, selectedScope, en
         </motion.g>
         {hitArea}
       </g>;
-    })}
-  </svg>;
+      })}
+    </svg>
+    <span className="scope-pattern-labels" aria-hidden="true">{segments.map(segment => {
+      const position = Math.min(94, Math.max(5, (segment.x + segment.width / 2) / width * 100));
+      return <span key={segment.key} className="scope-pattern-label" style={{ left: `${position}%` }}>{shareLabelWithDecimal(segment.share)}</span>;
+    })}</span>
+  </div>;
 };
 
 function ScopeOneCapsules({ x, width, y, height }: { x: number; width: number; y: number; height: number }) {
