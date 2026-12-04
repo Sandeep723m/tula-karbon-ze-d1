@@ -17,9 +17,13 @@ export const approvalLedgerSites = Array.from({ length: 17 }, (_, index) => ({
 export const ledgerSites = [...standardLedgerSites, ...approvalLedgerSites] as const;
 export const ledgerSources = [
   { id: 'fuel', name: 'Stationary fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'DEMO-FUEL-01' },
+  { id: 'fleet', name: 'Owned fleet fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'DEMO-FLEET-01' },
   { id: 'grid', name: 'Purchased electricity', scope: 'scope2', category: '', origin: 'Grid', factor: 'DEMO-GRID-01' },
+  { id: 'heat', name: 'Purchased heat', scope: 'scope2', category: '', origin: 'Grid', factor: 'DEMO-HEAT-01' },
   { id: 'freight', name: 'Upstream freight', scope: 'scope3', category: 'Category 4', origin: 'Value chain', factor: 'DEMO-FREIGHT-01' },
   { id: 'materials', name: 'Purchased materials', scope: 'scope3', category: 'Category 1', origin: 'Value chain', factor: 'DEMO-MATERIAL-01' },
+  { id: 'travel', name: 'Business travel', scope: 'scope3', category: 'Category 6', origin: 'Value chain', factor: 'DEMO-TRAVEL-01' },
+  { id: 'waste', name: 'Waste generated in operations', scope: 'scope3', category: 'Category 5', origin: 'Value chain', factor: 'DEMO-WASTE-01' },
 ] as const;
 
 export type DemoRecord = {
@@ -82,7 +86,9 @@ export const seedDemoLedger: DemoRecord[] = [2022, ...REPORTING_YEARS].flatMap(y
     const memo = allocation(index, asMillis(DEMO_DASHBOARD_METRICS[year]?.biogenic ?? 365.8), 'scope1');
     const monthCode = String(index + 1).padStart(2, '0');
     return ledgerSources.flatMap((source, sourceIndex) => {
-      const portion = source.scope === 'scope3' ? source.id === 'freight' ? .58 : .42 : 1;
+      const portion = source.id === 'fuel' ? .70 : source.id === 'fleet' ? .30 :
+        source.id === 'grid' ? .75 : source.id === 'heat' ? .25 :
+          source.id === 'freight' ? .36 : source.id === 'materials' ? .28 : source.id === 'travel' ? .21 : .15;
       const amount = asMillis(month[source.scope] * portion);
       const split = (value: number, siteIndex: number) => siteIndex ? value - Math.round(value * .61) : Math.round(value * .61);
       return standardLedgerSites.map((site, siteIndex) => {

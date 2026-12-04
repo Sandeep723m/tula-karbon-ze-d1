@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { EMISSIONS_DATA, REPORTING_YEARS } from '../src/data/emissionsData';
 import {
   aggregateLedger, comparisonFilters, defaultLedgerFilters, filterLedger, filtersFromParams,
-  ledgerLink, seedDemoLedger, sumTonnes,
+  ledgerLink, ledgerSources, seedDemoLedger, sumTonnes,
 } from '../src/data/demoLedger';
 
 test('monthly series, scope breakdown and ledger reconcile for every demo year', () => {
@@ -34,7 +34,7 @@ test('inclusive dates, leap-year comparison and shared links preserve context', 
   const filters = { ...defaultLedgerFilters, year: 2024, from: '2024-02-29', to: '2024-03-08' };
   assert.equal(comparisonFilters(filters)?.from, '2023-02-28');
   const rows = filterLedger(seedDemoLedger, filters);
-  assert.equal(rows.length, 4);
+  assert.equal(rows.length, ledgerSources.length);
   assert.ok(rows.every(row => row.date === '2024-03-08'));
   assert.deepEqual(filtersFromParams(new URLSearchParams(ledgerLink('overview', filters).split('?')[1])), filters);
   assert.equal(filtersFromParams(new URLSearchParams('year=2026&from=2025-01-01')).from, '');
