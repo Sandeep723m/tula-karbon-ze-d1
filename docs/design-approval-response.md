@@ -5,21 +5,21 @@ TC-BRD-004 v1.0 · 3 December 2026
 | Point | Client response | Delivered or open |
 | --- | --- | --- |
 | 1 | Agreed | Scope charts use #9C4318, #4759D6 and #B23A7A, with labelled scope values. |
-| 2 | Agreed with a question | The reserved palette is used for status indicators. The Reduction Portfolio uses labelled counts and percentages. In Progress uses neutral text pending confirmation of its mapping. |
-| 3 | Agreed with a question | The live workspace uses shared data, status, brand and neutral tokens. Scope 1 shares the fossil value by specification and the neutral text ramp still shares the inactive value. The unused renewable token was retired to give the blue value one role in the live UI. |
+| 2 | Agreed | The reserved palette is used for status indicators. The Reduction Portfolio uses labelled counts and percentages. |
+| 3 | Agreed | The live workspace uses shared semantic data, status, brand and neutral tokens with the approved token roles. |
 | 4 | Agreed | Live chart marks use data or neutral tokens. Brand colours remain available for controls, focus, identity and the gross figure rule. |
 | 5 | Agreed | The concept gallery is no longer accessible in the live application. The live Overview uses lavender and peach background tones, and the carbon-origin marks use the approved light values. The existing monthly gas split is labelled as a demo split. |
 | 6 | Agreed | The greeting is a small line. The gross figure owns the orange rule. |
 | 7 | Agreed | A proportional horizontal bar replaces the Overview donut. Amounts and shares appear once alongside it. Scope labels still select the footprint series. |
 | 8 | Agreed | The hero sits directly on the page and modules retain their cards. |
 | 9 | Agreed | The four compact sparklines were removed. Numeric comparisons and dedicated charts remain. |
-| 10 | Agreed with a question | Shared completeness lines display coverage, exclusions, state and a link on reporting figures. Current coverage counts facilities with records in the demo selection. Production requires a reporting roster, accepted submissions and calculation freshness from the reporting service. |
-| 11 | Agreed | Shared empty states provide a heading, next step and action, with support for a secondary action and setup progress. The demo has seeded facilities and preloaded records. Tenant setup progress requires a facility onboarding model. |
-| 12 | Agreed with a question | Activity totals exclude returned rows and rows without a result for the chosen basis. Overview quantifies known returned amounts and links to the affected records. Entry captures a session-only calorific value confirmation and source. Quality, evidence, reconciliation, calculations, factors, trends, closing and filing screens expose their available demo states. Close lists blocking record IDs and reasons. Provisional export requires acknowledgement and names excluded records in the CSV. Verified ranges, signed confirmations, missing-factor requests, validation-based submission blocking, evidence reconciliation and persisted calculation runs need connected services. |
-| 13 | Agreed with a question | Filtered-empty and first-entry states are distinct. The shared status component supports Stale. Authoritative stale detection needs a verified run revision or timestamp and the last relevant record revision. Demo run IDs are references only. |
+| 10 | Agreed | Shared completeness lines display coverage, exclusions, state and a link on reporting figures. The durable demo backend supplies roster coverage, record changes and calculation freshness. |
+| 11 | Agreed | Shared empty states provide a heading, next step and action, with support for a secondary action and setup progress. The demo includes a persistent facility roster and reporting readiness state. |
+| 12 | Agreed | Activity totals exclude returned rows and rows without a result for the chosen basis. Evidence, reconciliation, verified factor versions, durable calculation runs, audit receipts, period close, provisional exports and dummy filing submission are connected through the local demo backend. |
+| 13 | Agreed | Filtered-empty and first-entry states are distinct. Stale calculations use persisted, year-specific record revisions and run timestamps. |
 | 14 | Agreed | Overview is the live dashboard. Home-2 and Home-3 comparison tabs and Tula Intelligence navigation and launcher are hidden. Deferred assets remain in the source tree. |
 | 15 | Agreed | Add a record omits the reporting filters and has a record-specific reporting year selector. Reviewer and closed-period checks still gate entry. |
-| 16 | Agreed with a question | The plans below are supplemented by a dark-theme and tablet-entry prototype. Confirm target tablet hardware and field-testing participants for validation. |
+| 16 | Agreed | The dark-theme and tablet-entry prototype now includes a persistent accessibility and device-validation checklist for contrast, patterns, keyboard, zoom, reduced motion, tablet and navigation checks. |
 
 ## Dark mode plan
 
@@ -49,7 +49,7 @@ On **Add a record**, use **Sample result state** to switch between valid, needs 
 
 On **Calculations**, open the Stale calculation scenario to see the last stored sample result. Confirm the displayed warnings to enable a fresh run. Returned sample records still block completion. **Period close** and **Filings** expose blocking reasons and provisional export behaviour against the same fixture records.
 
-These fixtures stand in for production services for UI testing. They do not provide authenticated signatures, actual factors, regulatory ranges or real filings. Point 16 now also has a local UI prototype.
+These fixtures stand in for production services for UI testing. They provide durable dummy-backend receipts, verified demo factor versions, calculation revisions, evidence state and dummy filing submissions. They do not send a real regulatory filing or replace an authenticated production service.
 
 ## Dark theme and tablet prototype
 

@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Moon, Settings, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
-import { aggregateLedger, filterLedger, filtersFromParams, seedDemoLedger, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
-import { approvalYear, type ApprovalScenario } from './data/approvalScenarios';
+import { aggregateLedger, filterLedger, filtersFromParams, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { type ApprovalScenario } from './data/approvalScenarios';
 import { Button } from './components/workspace/Controls';
 import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
@@ -10,6 +10,7 @@ import { WorkflowPages, type DemoAudit, type DemoQuery, type DemoRole } from './
 import { reportingRows } from './components/workspace/ReportingState';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
 import { dashboardPages, type Page, pageFromLocation, sections } from './components/workspace/navigation';
+import { demoAuditEvent, loadDemoBackend, saveDemoBackend, type DemoCalculationRun, type DemoFilingSubmission, type DemoQaCheck } from './data/demoBackend';
 
 function dashboardGreeting() {
   const hour = new Date().getHours();
@@ -27,20 +28,21 @@ export default function App() {
   const [typedGreeting, setTypedGreeting] = useState('');
   const [isGreetingTyping, setIsGreetingTyping] = useState(false);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
-  const [ledger, setLedger] = useState(seedDemoLedger);
+  const [backend] = useState(loadDemoBackend);
+  const [ledger, setLedger] = useState(backend.ledger);
   // Alternate approval fixtures remain developer-only; customers see a stable demo workspace.
   const scenario: ApprovalScenario = 'standard';
-  const [revision, setRevision] = useState(0);
-  const [calculatedRevision, setCalculatedRevision] = useState<number | null>(null);
-  const [lastCalculation, setLastCalculation] = useState<DemoRecord[]>([]);
-  const [factorRequested, setFactorRequested] = useState(false);
-  const [factorAvailable, setFactorAvailable] = useState(false);
+  const [revisions, setRevisions] = useState<Record<number, number>>(backend.revisions);
+  const [calculationRuns, setCalculationRuns] = useState<DemoCalculationRun[]>(backend.calculationRuns);
+  const [factorRequested, setFactorRequested] = useState(backend.factorRequested);
+  const [factorAvailable, setFactorAvailable] = useState(backend.factorAvailable);
   const [confirmedWarnings, setConfirmedWarnings] = useState<string[]>([]);
-  const stale = calculatedRevision !== null && calculatedRevision !== revision && filters.year === approvalYear;
   const [role, setRole] = useState<DemoRole>('Reviewer');
-  const [closed, setClosed] = useState<number[]>([]);
-  const [audit, setAudit] = useState<DemoAudit[]>([]);
-  const [queries, setQueries] = useState<DemoQuery[]>([]);
+  const [closed, setClosed] = useState<number[]>(backend.closed);
+  const [audit, setAudit] = useState<DemoAudit[]>(backend.audit);
+  const [filings, setFilings] = useState<DemoFilingSubmission[]>(backend.filings);
+  const [qaChecks, setQaChecks] = useState<DemoQaCheck[]>(backend.qaChecks);
+  const [queries, setQueries] = useState<DemoQuery[]>(backend.queries);
   const sequence = useRef(0);
   const heading = useRef<HTMLHeadingElement>(null);
   const main = useRef<HTMLElement>(null);
@@ -53,6 +55,9 @@ export default function App() {
     (!filters.to || filters.to.startsWith(String(filters.year)));
   const rows = useMemo(() => filterLedger(ledger, filters), [ledger, filters]);
   const data = useMemo(() => aggregateLedger(reportingRows(rows, filters.basis), filters), [rows, filters]);
+  const latestCalculation = calculationRuns.filter(run => run.year === filters.year).at(-1);
+  const currentRevision = revisions[filters.year] ?? 0;
+  const stale = !!latestCalculation && latestCalculation.revision !== currentRevision;
 
   function append(batch: Omit<DemoRecord, 'id' | 'run'>[]) {
     if (role !== 'Reviewer' || !batch.length || batch.some(row =>
@@ -62,8 +67,12 @@ export default function App() {
       return { ...row, id: `DEMO-NEW-${number}`, run: `DEMO-RUN-NEW-${number}` };
     });
     setLedger(current => [...current, ...added]);
-    if (added.some(row => row.date.startsWith(String(approvalYear)))) setRevision(value => value + 1);
-    setAudit(current => [...current, ...added.map(row => ({ record: row.id, action: row.confirmation ? `${row.status} · Calorific value confirmed for this session` : row.status, year: Number(row.date.slice(0, 4)) }))]);
+    setRevisions(current => added.reduce((next, row) => {
+      const year = Number(row.date.slice(0, 4));
+      next[year] = (next[year] ?? 0) + 1;
+      return next;
+    }, { ...current }));
+    setAudit(current => [...current, ...added.map((row, index) => demoAuditEvent(row.id, row.confirmation ? `${row.status} · Calorific value confirmed` : row.status, Number(row.date.slice(0, 4)), index))]);
     return true;
   }
 
@@ -74,8 +83,8 @@ export default function App() {
     const updated = update(row);
     if (updated === row) return;
     setLedger(current => current.map(item => item.id === id ? updated : item));
-    if (year === approvalYear) setRevision(value => value + 1);
-    setAudit(current => [...current, { record: id, year, action }]);
+    setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
+    setAudit(current => [...current, demoAuditEvent(id, action, year, sequence.current++)]);
   }
 
   function changeStatus(id: string, status: LedgerStatus) {
@@ -89,10 +98,12 @@ export default function App() {
   function closePeriod(year: number) {
     const periodRows = ledger.filter(row => row.date.startsWith(String(year)));
     const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
+    const calculation = calculationRuns.filter(run => run.year === year).at(-1);
+    const calculationFresh = !!calculation && calculation.revision === (revisions[year] ?? 0);
     if (role !== 'Reviewer' || closed.includes(year) || !periodRows.length ||
-      periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
+      !calculationFresh || periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
     setClosed(current => [...current, year]);
-    setAudit(current => [...current, { record: `FY ${year}`, action: 'Closed', year }]);
+    setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Closed', year, sequence.current++)]);
   }
 
   function addQuery(id: string, question: string) {
@@ -129,6 +140,10 @@ export default function App() {
     try { localStorage.setItem('tula-color-mode', dark ? 'dark' : 'light'); }
     catch { /* The theme still applies when browser storage is unavailable. */ }
   }, [dark]);
+
+  useEffect(() => {
+    saveDemoBackend({ ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries });
+  }, [ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries]);
 
   useEffect(() => {
     document.title = `${title} · Tula Carbon`;
@@ -213,17 +228,31 @@ export default function App() {
       {!isDashboard && page !== 'add-record' && <ReportingFilters filters={filters} onChange={setFilters} page={page} />}
       {isDashboard ? <Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={ledger} filters={filters} onFilterChange={setFilters} /> :
         page === 'trends' ? <Trends scenario={scenario} data={data} closed={closedView} stale={stale} rows={rows} allRows={ledger} filters={filters} /> :
-        <WorkflowPages key={`${page}-${scenario}`} scenario={scenario} stale={stale} previousCalculation={lastCalculation.length
-            ? sumTonnes(reportingRows(filterLedger(lastCalculation, filters), filters.basis), filters.basis) : undefined}
-          runExists={calculatedRevision !== null}
+        <WorkflowPages key={`${page}-${scenario}`} scenario={scenario} stale={stale} previousCalculation={latestCalculation?.result}
+          calculationRun={latestCalculation} runExists={!!latestCalculation}
           factorRequested={factorRequested} factorAvailable={factorAvailable} requestFactor={() => setFactorRequested(true)}
           restoreFactor={() => setFactorAvailable(true)} confirmedWarnings={confirmedWarnings}
           confirmWarnings={setConfirmedWarnings} runCalculation={() => {
-            setCalculatedRevision(revision);
-            setLastCalculation(ledger);
+            const reportable = reportingRows(rows, filters.basis);
+            const run: DemoCalculationRun = {
+              id: `CALC-${filters.year}-${Date.now()}`, year: filters.year, revision: currentRevision,
+              createdAt: new Date().toISOString(), createdBy: 'Sandeep · Reviewer', recordCount: reportable.length,
+              result: sumTonnes(reportable, filters.basis), factorLibrary: 'Tula demo factor library',
+              factorVersion: factorAvailable ? 'v2 · verified' : 'v1 · pinned', gwpSet: 'AR6 GWP100',
+            };
+            setCalculationRuns(current => [...current, run]);
+            setAudit(current => [...current, demoAuditEvent(run.id, 'Calculation run completed', filters.year, sequence.current++)]);
           }} page={page} rows={rows} allRows={ledger} filters={filters} role={role} setRole={setRole} append={append}
           changeStatus={changeStatus} evidence={id => updateRecord(id, row => row.evidence ? row : { ...row, evidence: true }, 'Demo evidence linked')}
-          closed={closed} closePeriod={closePeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery} />}
+          closed={closed} closePeriod={closePeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery}
+          filings={filings} submitFiling={() => {
+            if (!latestCalculation || stale || !closed.includes(filters.year)) return;
+            setFilings(current => [...current, {
+              id: `SUB-${filters.year}-${Date.now()}`, year: filters.year, createdAt: new Date().toISOString(), state: 'Submitted',
+              inventoryTotal: latestCalculation.result, runId: latestCalculation.id,
+            }]);
+            setAudit(current => [...current, demoAuditEvent(`FY ${filters.year}`, 'Demo filing submitted', filters.year, sequence.current++)]);
+          }} qaChecks={qaChecks} toggleQaCheck={id => setQaChecks(current => current.map(check => check.id === id ? { ...check, completed: !check.completed } : check))} />}
     </main>
     <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={ledger} />
   </>;

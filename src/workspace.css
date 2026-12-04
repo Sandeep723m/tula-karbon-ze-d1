@@ -1242,6 +1242,9 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 }
 .highlight-delta { white-space: nowrap; }
 .record-history { padding-inline-start: 16px; }
+.qa-checklist { display: grid; gap: 10px; padding: 0; list-style: none; }
+.qa-checklist label { display: flex; align-items: flex-start; gap: 9px; color: var(--text-primary); cursor: pointer; }
+.qa-checklist input { inline-size: 18px; block-size: 18px; margin: 1px 0 0; accent-color: var(--action-primary); }
 
 
 .completeness-line {
