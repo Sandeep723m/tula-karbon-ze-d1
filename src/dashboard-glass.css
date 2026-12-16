@@ -13,20 +13,21 @@
   --glass-radius: 26px;
   --glass-gap: clamp(12px, 1.5vw, 22px);
   padding-block-start: clamp(24px, 3vw, 44px);
+  background: transparent;
+}
+
+/* Keep the Overview canvas on the full-width shell so its glass gradient cannot
+   stop at the narrower content column beside the timeline card. */
+.workspace-layout:has(.workspace-main[data-dashboard]) {
   background:
-    radial-gradient(ellipse 45% 54% at 51% 43%,
-      color-mix(in srgb, var(--surface-page) 48%, transparent), transparent 92%),
-    radial-gradient(ellipse 82% 67% at 0% 15%,
-      color-mix(in srgb, var(--brand-purple) 15%, var(--glass-lavender)), transparent 82%),
-    radial-gradient(ellipse 76% 68% at 100% 10%,
-      color-mix(in srgb, var(--brand-orange) 8%, var(--glass-peach)), transparent 82%),
-    radial-gradient(ellipse 70% 63% at 1% 75%,
-      color-mix(in srgb, var(--brand-purple) 13%, var(--glass-violet)), transparent 90%),
-    radial-gradient(ellipse 68% 40% at 96% 66%,
-      color-mix(in srgb, var(--glass-peach) 42%, var(--glass-violet)), transparent 90%),
-    radial-gradient(ellipse 80% 54% at 96% 98%, var(--glass-orange), transparent 90%),
-    radial-gradient(ellipse 68% 47% at 63% 60%, var(--glass-peach), transparent 92%),
-    var(--glass-ultra);
+    radial-gradient(ellipse 45% 54% at 51% 43%, color-mix(in srgb, var(--surface-page) 48%, transparent), transparent 92%),
+    radial-gradient(ellipse 82% 67% at 0% 15%, color-mix(in srgb, var(--brand-purple) 15%, #f6edff), transparent 82%),
+    radial-gradient(ellipse 76% 68% at 100% 10%, color-mix(in srgb, var(--brand-orange) 8%, #fff0e5), transparent 82%),
+    radial-gradient(ellipse 70% 63% at 1% 75%, color-mix(in srgb, var(--brand-purple) 13%, #f0e6ff), transparent 90%),
+    radial-gradient(ellipse 68% 40% at 96% 66%, color-mix(in srgb, #fff0e5 42%, #f0e6ff), transparent 90%),
+    radial-gradient(ellipse 80% 54% at 96% 98%, #ffe7cc, transparent 90%),
+    radial-gradient(ellipse 68% 47% at 63% 60%, #fff0e5, transparent 92%),
+    #faf7ff;
 }
 
 #root:has(.workspace-main[data-dashboard]) .workspace-header {
@@ -72,6 +73,34 @@
 [data-dashboard] .overview-controls .action { border-radius: var(--radius-pill); }
 [data-dashboard] .overview-controls .action--secondary { background: var(--glass-face); }
 [data-dashboard] .overview-controls .action--secondary:hover { background: var(--surface-page); }
+[data-dashboard] .role-workflow {
+  padding: clamp(16px, 2vw, 26px);
+  border: 1px solid var(--glass-edge);
+  border-radius: var(--glass-radius);
+  background: color-mix(in srgb, var(--surface-page) 62%, transparent);
+  -webkit-backdrop-filter: blur(var(--glass-blur, 16px)) saturate(var(--glass-saturation, 120%));
+  backdrop-filter: blur(var(--glass-blur, 16px)) saturate(var(--glass-saturation, 120%));
+  box-shadow: var(--glass-rim), var(--glass-shadow);
+}
+[data-dashboard] .role-workflow-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+[data-dashboard] .role-workflow-heading > div { display: grid; gap: 3px; }
+[data-dashboard] .role-workflow-kicker { margin: 0; color: var(--text-secondary); font-size: var(--font-metadata); }
+[data-dashboard] .role-workflow-heading h2 { font-size: clamp(20px, 1.85vw, 26px); font-weight: var(--font-semibold); letter-spacing: -.02em; }
+[data-dashboard] .role-workflow-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 0; padding: 0; list-style: none; }
+[data-dashboard] .role-workflow-steps > li {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: start; gap: 10px;
+  min-width: 0; padding: 12px; border: 1px solid var(--glass-edge); border-radius: 14px;
+  background: color-mix(in srgb, var(--surface-page) 42%, transparent);
+}
+[data-dashboard] .role-workflow-steps > li[data-state="next"] { border-color: color-mix(in srgb, var(--action-primary) 42%, var(--glass-edge)); }
+[data-dashboard] .role-workflow-number { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--glass-face); color: var(--action-primary); font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; }
+[data-dashboard] .role-workflow-copy { min-width: 0; }
+[data-dashboard] .role-workflow-step-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+[data-dashboard] .role-workflow-step-heading h3 { margin: 0; font-size: 14px; font-weight: var(--font-semibold); line-height: 1.3; }
+[data-dashboard] .role-workflow-step-heading .status { padding: 3px 7px; font-size: 10px; }
+[data-dashboard] .role-workflow-copy p { margin: 4px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+[data-dashboard] .role-workflow-steps .action { min-height: 32px; align-self: center; padding: 5px 9px; gap: 5px; border-radius: var(--radius-pill); font-size: 12px; }
+[data-dashboard] .role-workflow-super-admin { margin: 0; color: var(--text-secondary); }
 
 .workspace-main[data-dashboard] :is(.analytics-panel-shell, .workspace-bento) {
   padding: 0;
@@ -205,6 +234,10 @@
   --glass-shadow: none;
   --glass-radius: 16px;
   --glass-gap: clamp(20px, 1.7vw, 24px);
+  background: transparent;
+}
+
+[data-color-mode="dark"] .workspace-layout:has(.workspace-main[data-dashboard]) {
   background: var(--surface-canvas);
 }
 
@@ -220,6 +253,8 @@
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
 }
+[data-color-mode="dark"] [data-dashboard] .role-workflow { border-color: var(--border-subtle); background: var(--surface-page); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-color-mode="dark"] [data-dashboard] .role-workflow-steps > li { border-color: var(--border-subtle); background: var(--surface-canvas); }
 
 [data-color-mode="dark"] [data-dashboard] :is(.highlight-metric, .bento-card, .overview-chart-grid .analytics-panel):is(:hover, :focus-within) {
   border-color: var(--border-control);
@@ -278,4 +313,9 @@
 
 @media (max-width: 900px) {
   [data-color-mode="dark"] [data-dashboard] :is(.highlight-metric, .bento-card, .overview-chart-grid .analytics-panel, .inventory-hero) { padding: 20px; }
+}
+
+@media (max-width: 680px) {
+  [data-dashboard] .role-workflow-heading { align-items: flex-start; flex-direction: column; }
+  [data-dashboard] .role-workflow-steps { grid-template-columns: minmax(0, 1fr); }
 }

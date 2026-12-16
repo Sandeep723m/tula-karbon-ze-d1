@@ -1,10 +1,11 @@
 export const sections = [
   { label: 'Map', pages: [
     ['sites', 'Sites & facilities'], ['sources', 'Emission sources'], ['documents', 'Bills & documents'],
+    ['quality', 'Data quality'], ['reconciliation', 'Reconciliation'],
   ] },
   { label: 'Measure', pages: [
-    ['add-record', 'Add a record'], ['records', 'Activity records'], ['quality', 'Data quality'],
-    ['reconciliation', 'Reconciliation'], ['calculations', 'Calculations'], ['factors', 'Factors & fuel data'],
+    ['add-record', 'Add a record'], ['records', 'Activity records'],
+    ['calculations', 'Calculations'], ['factors', 'Factors & fuel data'],
   ] },
   { label: 'Mitigate', pages: [['trends', 'Trends & pathway']] },
   { label: 'Maintain', pages: [
@@ -12,7 +13,7 @@ export const sections = [
   ] },
   { label: 'Report', pages: [['filings', 'Filings']] },
   { label: 'Settings', pages: [
-    ['organisation', 'Organisation'], ['periods', 'Reporting periods'], ['people', 'People & roles'],
+    ['setup', 'Setup checklist'], ['organisation', 'Organisation'], ['periods', 'Reporting periods'], ['people', 'People & roles'],
   ] },
 ] as const;
 

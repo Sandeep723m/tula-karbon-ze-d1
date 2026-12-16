@@ -213,7 +213,7 @@ function ReductionJourneyCard({ data }: { data: YearEmissionsData }) {
   const targetDelta = hasTarget ? data.totalEmissions - target : 0;
 
   return <article ref={journey} className="bento-card bento-journey" aria-labelledby="reduction-journey-title">
-    <header className="journey-header"><div><h3 id="reduction-journey-title">Emissions reduction journey</h3><p>Progress from baseline to target · tCO₂e</p></div><span className="metadata">FY {data.year}</span></header>
+    <header className="journey-header"><div><h3 id="reduction-journey-title">Emissions reduction journey</h3></div><span className="metadata">FY {data.year}</span></header>
     {!hasTarget ? <p className="journey-empty" role="status">A configured emissions target is not available for this reporting view.</p> : <>
       <p className="journey-readout" aria-live="polite">{activeGroup && <><strong>{activeGroup.label}</strong> · {number(activeGroup.value)} tCO₂e</>}</p>
       <div className="journey-chart" role="group" aria-label="Emissions reduction journey">
@@ -366,7 +366,7 @@ function SavingsProgress({ year }: { year: number }) {
   const progressLabel = selected ? `${number(goal - saved)} kg CO₂ to go` : 'of net zero goal';
 
   return <article className="bento-card bento-context savings-progress" aria-labelledby="savings-progress-title">
-    <header className="savings-header"><h3 id="savings-progress-title">Almost there!</h3><span className="metadata">FY {year} demo goal</span></header>
+    <header className="savings-header"><h3 id="savings-progress-title">Net zero goal progress</h3><span className="metadata">FY {year} demo goal</span></header>
     <button ref={gauge} className="savings-gauge" type="button" aria-pressed={selected}
       aria-label={`${progressValue} ${progressLabel}. Toggle remaining savings`}
       data-entered={inView} onClick={() => setSelected(!selected)}

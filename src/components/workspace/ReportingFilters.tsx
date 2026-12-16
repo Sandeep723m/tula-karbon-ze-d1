@@ -70,7 +70,7 @@ export function ReportingFilters({ filters, onChange, page }: ReportingFiltersPr
   }
 
   const moreFields = [
-    { key: 'organisation', label: 'Organisation', values: options(ledgerSites.map(site => site.organisation)) },
+    { key: 'organisation', label: 'Organisation', values: options([...new Set(ledgerSites.map(site => site.organisation))]) },
     { key: 'site', label: 'Facility', values: ledgerSites.map(site => ({ value: site.id, label: site.name })) },
     { key: 'source', label: 'Emission source', values: ledgerSources.map(source => ({ value: source.id, label: source.name })) },
     { key: 'category', label: 'Scope 3 category', values: [

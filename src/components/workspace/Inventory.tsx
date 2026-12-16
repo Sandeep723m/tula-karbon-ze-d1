@@ -4,11 +4,12 @@ import { comparisonFilters, downloadLedger, filterLedger, ledgerLink, ledgerNumb
 import { sampleReportingRange, type ApprovalScenario } from '../../data/approvalScenarios';
 import { projectEmissions } from '../../data/intelligenceData';
 import type { YearEmissionsData } from '../../types';
-import { ActionLink, Button, InputField, SelectField } from './Controls';
+import { ActionLink, Button, InputField, SelectField, Status } from './Controls';
 import { EmissionTimeline } from './EmissionTimeline';
 import { EmissionsBento } from './EmissionsBento';
 import { ReportingFilterDialog } from './ReportingFilters';
 import { EmptyInventory, EmptyState, LedgerCompleteness, reportingRows } from './ReportingState';
+import { ConnectedStackedArea, SegmentedDonut, StripedBarChart, type ChartSeries } from '../charts/AnalyticsCharts';
 import type { DashboardPage } from './navigation';
 
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
@@ -196,82 +197,66 @@ function EmissionsChart({ title, series, periodLabel = 'Year', columns = false, 
   </figure>;
 }
 
-export function Trends({ data, rows: selected, allRows, filters, closed, stale, scenario }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario }) {
+export function Trends({ rows: selected, allRows, filters, closed, stale, scenario }: { data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario }) {
   const rows = reportingRows(selected, filters.basis);
-  const [rate, setRate] = useState('');
-  const [grouping, setGrouping] = useState<'scope' | 'site' | 'source'>('scope');
-  const [resolution, setResolution] = useState<'annual' | 'monthly' | 'quarterly'>('monthly');
-  const periodGroups = new Map<string, DemoRecord[]>();
-  for (const row of rows) {
-    const year = row.date.slice(0, 4);
-    const month = row.date.slice(5, 7);
-    const period = resolution === 'annual' ? year : resolution === 'quarterly' ? `${year} Q${Math.ceil(Number(month) / 3)}` : `${year}-${month}`;
-    const group = periodGroups.get(period);
-    if (group) group.push(row); else periodGroups.set(period, [row]);
-  }
-  const latestPeriod = [...periodGroups.keys()].sort().at(-1);
-  const series = [...periodGroups].sort(([a], [b]) => a.localeCompare(b)).map(([period, group]) => ({ period, value: sumTonnes(group, filters.basis), provisional: !closed && period === latestPeriod }));
   const comparison = comparisonFilters(filters);
-  const previous = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
-  const contributionGroups = grouping === 'site' ? ledgerSites : grouping === 'source' ? ledgerSources :
-    ledgerScopes.map(id => ({ id, name: scopeName(id) }));
-  const contributions = contributionGroups.map(({ id, name }) => {
-    const matches = (row: DemoRecord) => grouping === 'scope' ? sourceFor(row).scope === id : row[grouping] === id;
-    const prior = sumTonnes(previous.filter(matches), filters.basis);
-    const current = sumTonnes(rows.filter(matches), filters.basis);
-    return { id, name, prior, current, delta: Math.round((current - prior) * 1000) / 1000 };
-  }).filter(item => item.prior || item.current).sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta));
-  const annualContext = !filters.from || filters.from === `${filters.year}-01-01` && filters.to === `${filters.year}-12-31`;
-  const numericRate = Number(rate);
-  const validRate = rate !== '' && Number.isFinite(numericRate) && numericRate >= 0 && numericRate <= 100;
-  const pathway = Array.from({ length: 6 }, (_, i) => ({
-    period: data.year + i, value: projectEmissions(data.totalEmissions, numericRate, data.year, data.year + i),
-  }));
+  const previousRows = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
+  const currentTotal = sumTonnes(rows, filters.basis);
+  const priorTotal = sumTonnes(previousRows, filters.basis);
+  const delta = currentTotal - priorTotal;
+  const deltaPct = priorTotal ? delta / priorTotal * 100 : null;
+  const previousLabel = comparison?.from ? `${comparison.from.slice(0, 4)} comparison` : `FY ${comparison?.year ?? filters.year - 1}`;
+  const scopeColors: Record<string, string> = { scope1: '#6a00ff', scope2: '#008c7a', scope3: '#e58a00' };
+  const statusColors: Record<string, string> = { Approved: '#168345', 'Awaiting review': '#e58a00', Estimated: '#3678c8', Draft: '#81658c', Returned: '#c43d4b' };
+  const makeSeries = (records: DemoRecord[], key: 'scope' | 'site' | 'source', basis: LedgerFilters['basis']) => {
+    const groups = key === 'scope' ? ledgerScopes.map(id => ({ id, label: scopeName(id), match: (row: DemoRecord) => sourceFor(row).scope === id })) :
+      key === 'site' ? ledgerSites.map(site => ({ id: site.id, label: site.name, match: (row: DemoRecord) => row.site === site.id })) :
+        ledgerSources.map(source => ({ id: source.id, label: source.name, match: (row: DemoRecord) => row.source === source.id }));
+    return groups.map(group => ({ ...group, value: sumTonnes(records.filter(group.match), basis) })).filter(group => group.value > 0).sort((a, b) => b.value - a.value);
+  };
+  const scopeCurrent = makeSeries(rows, 'scope', filters.basis);
+  const sourceCurrent = makeSeries(rows, 'source', filters.basis);
+  const siteCurrent = makeSeries(rows, 'site', filters.basis);
+  const chartGroups = new Map<string, DemoRecord[]>();
+  rows.forEach(row => { const month = row.date.slice(5, 7); const list = chartGroups.get(month) ?? []; list.push(row); chartGroups.set(month, list); });
+  const monthLabels = Array.from({ length: 12 }, (_, index) => new Date(2000, index, 1).toLocaleString('en', { month: 'short' }));
+  const monthlySeries: ChartSeries[] = ledgerScopes.map(scope => ({ id: scope, label: scopeName(scope), color: scopeColors[scope], values: Array.from({ length: 12 }, (_, index) => sumTonnes((chartGroups.get(String(index + 1).padStart(2, '0')) ?? []).filter(row => sourceFor(row).scope === scope), filters.basis)) }));
+  const comparisonGroups = new Map<string, DemoRecord[]>();
+  previousRows.forEach(row => { const month = row.date.slice(5, 7); const list = comparisonGroups.get(month) ?? []; list.push(row); comparisonGroups.set(month, list); });
+  const comparisonSeries: ChartSeries[] = [
+    { id: 'comparison', label: previousLabel, color: '#b9a5d5', values: Array.from({ length: 12 }, (_, index) => sumTonnes(comparisonGroups.get(String(index + 1).padStart(2, '0')) ?? [], filters.basis)) },
+    { id: 'current', label: `FY ${filters.year}`, color: '#6a00ff', values: Array.from({ length: 12 }, (_, index) => sumTonnes(chartGroups.get(String(index + 1).padStart(2, '0')) ?? [], filters.basis)) },
+  ];
+  const statusCounts = ['Approved', 'Awaiting review', 'Estimated', 'Draft', 'Returned'].map(status => ({ label: status, value: rows.filter(row => row.status === status).length, color: statusColors[status] })).filter(item => item.value > 0);
+  const methodCounts = ['Activity-based', 'Spend-based'].map((method, index) => ({ label: method, value: rows.filter(row => row.method === method).length, color: index ? '#008c7a' : '#6a00ff' })).filter(item => item.value > 0);
+  const approvedCount = rows.filter(row => row.status === 'Approved').length;
+  const evidenceCount = rows.filter(row => row.evidence).length;
+  const scopeComparison: ChartSeries[] = [
+    { id: 'prior', label: previousLabel, color: '#b9a5d5', values: ledgerScopes.map(scope => sumTonnes(previousRows.filter(row => sourceFor(row).scope === scope), filters.basis)) },
+    { id: 'current', label: `FY ${filters.year}`, color: '#6a00ff', values: ledgerScopes.map(scope => sumTonnes(rows.filter(row => sourceFor(row).scope === scope), filters.basis)) },
+  ];
+  const basisComparison: ChartSeries[] = [
+    { id: 'location', label: 'Location-based', color: '#6a00ff', values: ledgerScopes.map(scope => sumTonnes(rows.filter(row => sourceFor(row).scope === scope), 'location')) },
+    { id: 'market', label: 'Market-based', color: '#008c7a', values: ledgerScopes.map(scope => sumTonnes(rows.filter(row => sourceFor(row).scope === scope), 'market')) },
+  ];
 
   if (!selected.length) return <EmptyInventory allRows={allRows} filters={filters} page="trends" />;
-  if (!rows.length) return <EmptyState heading="No trend figures available" description="Review excluded records before charting this inventory."
-    action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} />;
+  if (!rows.length) return <EmptyState heading="No trend figures available" description="Review excluded records or broaden the reporting filters to see emissions analytics." action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} />;
 
-  return <>
-    <section className="workspace-section">
-      <h2>Inventory trend</h2>
-      <p className="headline-value">{ledgerNumber(data.totalEmissions)} <span>tCO₂e</span></p>
-      <LedgerCompleteness rows={selected} included={rows} filters={filters} closed={closed} stale={stale} fixtureCoverage={scenario !== 'standard'} />
-        <SelectField label="Chart grain" aria-label="Chart grain" value={resolution}
-          onChange={event => setResolution(event.target.value as typeof resolution)}>
-          <option value="annual">Annual</option><option value="monthly">Monthly</option><option value="quarterly">Quarterly</option>
-        </SelectField>
-        {series.length < 2 ? <EmptyState heading="Not enough periods to show a trend"
-          description="Choose a finer chart grain or include more reporting periods."
-          action={{ href: ledgerLink('records', filters), label: 'View activity records' }} /> :
-          <EmissionsChart key={`${resolution}-${JSON.stringify(filters)}`} title="Filtered inventory" periodLabel="Period" series={series}
-            note={!closed ? 'P marks the latest displayed period as provisional.' : undefined} />}
-        <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered records</Button>
-    </section>
-    {previous.length > 0 && rows.length > 0 && <section className="workspace-section">
-      <h2>Contributors to change</h2>
-      <p>Compared with {comparison?.from ? `${comparison.from} to ${comparison.to}` : `FY ${comparison?.year}`}. Causes require record-level evidence.</p>
-      <SelectField label="Group change by" value={grouping} onChange={event => setGrouping(event.target.value as typeof grouping)}>
-        <option value="scope">Scope</option><option value="site">Facility</option><option value="source">Emission source</option>
-      </SelectField>
-      <div className="table-scroll"><table>
-        <thead><tr><th scope="col">Contributor</th><th scope="col" className="numeric">Comparison tCO₂e</th><th scope="col" className="numeric">Current tCO₂e</th><th scope="col" className="numeric">Change tCO₂e</th></tr></thead>
-        <tbody>{contributions.map(({ id, name, prior, current, delta }) => <tr key={id}>
-            <th scope="row"><a href={ledgerLink('records', { ...filters, [grouping]: id })}>{name}</a></th>
-            <td className="numeric">{ledgerNumber(prior)}</td><td className="numeric">{ledgerNumber(current)}</td>
-            <td className="numeric">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</td></tr>)}
-        </tbody>
-      </table></div>
-    </section>}
-    <section className="workspace-section">
-      <h2>Reduction pathway</h2>
-      <p>The inventory above is demo data. An approved target is unavailable. The chart below is an illustrative scenario based on the selected inventory total.</p>
-      {!annualContext && <p className="metadata">Select a full reporting year to run an annual scenario.</p>}
-      <InputField label="Annual reduction (%)" disabled={!annualContext} type="number" min="0" max="100" step="any"
-        value={rate} onChange={event => setRate(event.target.value)}
-        state={rate === '' ? undefined : validRate ? 'valid' : 'invalid'}
-        message={rate !== '' && !validRate ? 'Enter a number between 0 and 100.' : undefined} />
-      {annualContext && validRate && !!rows.length && <EmissionsChart key={data.year} title="Illustrative pathway by year" series={pathway} />}
-    </section>
-  </>;
+  return <div className="trends-analytics">
+    <header className="trends-hero"><div><p className="eyebrow">MITIGATE · INVENTORY ANALYTICS</p><p>Explore emissions, compare reporting periods, and see where the inventory is concentrated.</p></div><div className="trends-hero-meta"><Status tone={closed ? 'success' : 'info'}>{closed ? 'Period closed' : 'Live period'}</Status><span>FY {filters.year} · {filters.basis === 'location' ? 'Location-based' : 'Market-based'}</span></div></header>
+    <div className="trends-kpis"><article><span>Reportable emissions</span><strong>{ledgerNumber(currentTotal)} <small>tCO₂e</small></strong><em>{rows.length} included records</em></article><article><span>Change vs {previousLabel}</span><strong className={delta > 0 ? 'is-up' : 'is-down'}>{deltaPct === null ? '—' : `${delta > 0 ? '+' : ''}${deltaPct.toFixed(1)}%`}</strong><em>{previousRows.length ? `${delta > 0 ? '+' : ''}${ledgerNumber(delta)} tCO₂e` : 'No comparison records'}</em></article><article><span>Approved records</span><strong>{rows.length ? Math.round(approvedCount / rows.length * 100) : 0}%</strong><em>{approvedCount} of {rows.length} records</em></article><article><span>Evidence attached</span><strong>{rows.length ? Math.round(evidenceCount / rows.length * 100) : 0}%</strong><em>{rows.length - evidenceCount} records need evidence</em></article></div>
+    <div className="trends-chart-grid">
+      <section className="trends-card trends-card--wide"><div className="trends-card-heading"><div><h3>Monthly emissions by scope</h3><p>Included activity records grouped by month.</p></div><Status tone="info">tCO₂e</Status></div><ConnectedStackedArea labels={monthLabels} series={monthlySeries} /></section>
+      <section className="trends-card"><div className="trends-card-heading"><div><h3>Emissions mix</h3><p>Share of reportable emissions by scope.</p></div></div><SegmentedDonut data={scopeCurrent.map(item => ({ label: item.label, value: item.value, color: scopeColors[item.id] }))} totalLabel="tCO₂e" unit="tCO₂e" /></section>
+      <section className="trends-card trends-card--wide"><div className="trends-card-heading"><div><h3>Period comparison</h3><p>Monthly emissions for FY {filters.year} and {previousLabel}.</p></div><Status tone={previousRows.length ? 'success' : 'warning'}>{previousRows.length ? 'Comparable records found' : 'No prior records'}</Status></div><StripedBarChart labels={monthLabels} series={comparisonSeries} height={210} /></section>
+      <section className="trends-card"><div className="trends-card-heading"><div><h3>Record workflow</h3><p>Record counts by review status.</p></div></div><SegmentedDonut data={statusCounts} totalLabel="records" unit="records" /></section>
+      <section className="trends-card"><div className="trends-card-heading"><div><h3>Calculation method</h3><p>How activity records were estimated.</p></div></div><SegmentedDonut data={methodCounts} totalLabel="records" unit="records" /></section>
+      <section className="trends-card trends-card--wide"><div className="trends-card-heading"><div><h3>Scope comparison</h3><p>Current and comparison period totals by scope.</p></div><Status tone="info">{filters.comparison === 'baseline' ? `Baseline · ${filters.baselineYear}` : 'Prior period'}</Status></div><StripedBarChart labels={ledgerScopes.map(scopeName)} series={scopeComparison} height={190} /></section>
+      <section className="trends-card"><div className="trends-card-heading"><div><h3>Largest sources</h3><p>Ranked by included emissions.</p></div></div><div className="trends-ranking">{sourceCurrent.slice(0, 6).map(item => <div key={item.id}><span>{item.label}</span><strong>{ledgerNumber(item.value)} <small>tCO₂e</small></strong><i><b style={{ width: `${Math.max(2, item.value / Math.max(currentTotal, 1) * 100)}%` }} /></i></div>)}</div></section>
+      <section className="trends-card"><div className="trends-card-heading"><div><h3>Facility contribution</h3><p>Share of current reportable emissions.</p></div></div><div className="trends-ranking">{siteCurrent.slice(0, 6).map(item => <div key={item.id}><span>{item.label}</span><strong>{ledgerNumber(item.value)} <small>tCO₂e</small></strong><i><b style={{ width: `${Math.max(2, item.value / Math.max(currentTotal, 1) * 100)}%` }} /></i></div>)}</div></section>
+      <section className="trends-card trends-card--full"><div className="trends-card-heading"><div><h3>Period change by scope</h3><p>Record-based contribution to the difference between periods.</p></div><Status tone="info">Descriptive comparison</Status></div><div className="table-scroll"><table><thead><tr><th>Scope</th><th className="numeric">{previousLabel} · tCO₂e</th><th className="numeric">FY {filters.year} · tCO₂e</th><th className="numeric">Change · tCO₂e</th><th className="numeric">Change</th></tr></thead><tbody>{ledgerScopes.map(scope => { const before = sumTonnes(previousRows.filter(row => sourceFor(row).scope === scope), filters.basis); const now = sumTonnes(rows.filter(row => sourceFor(row).scope === scope), filters.basis); const change = now - before; return <tr key={scope}><th>{scopeName(scope)}</th><td className="numeric">{ledgerNumber(before)}</td><td className="numeric">{ledgerNumber(now)}</td><td className="numeric">{change > 0 ? '+' : ''}{ledgerNumber(change)}</td><td className="numeric">{before ? `${change > 0 ? '+' : ''}${((change / before) * 100).toFixed(1)}%` : '—'}</td></tr>; })}</tbody></table></div><div className="trends-footer"><span>Filters and inventory basis follow the reporting controls above. {stale ? 'Latest calculation is stale.' : scenario !== 'standard' ? 'Sample fixture coverage is partial.' : ''}</span><Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export chart records</Button></div><LedgerCompleteness rows={selected} included={rows} filters={filters} closed={closed} stale={stale} fixtureCoverage={scenario !== 'standard'} /></section>
+      <section className="trends-card trends-card--full"><div className="trends-card-heading"><div><h3>Location- vs market-based emissions</h3><p>Compare the two accounting bases across scopes for the same included records.</p></div><Status tone="info">Same record set</Status></div><StripedBarChart labels={ledgerScopes.map(scopeName)} series={basisComparison} height={190} /></section>
+    </div>
+  </div>;
 }

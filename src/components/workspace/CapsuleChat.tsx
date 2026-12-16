@@ -178,7 +178,7 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
             document.getElementById(`capsule-tab-${next}`)?.focus();
           }}>{name}</button>)}
       </div>
-      <div className="capsule-context metadata">Demo data · {reportContext} · {pageLabel}</div>
+      <div className="capsule-context metadata">{reportContext}</div>
       <div className="capsule-content" id="capsule-content" role="tabpanel" aria-labelledby={`capsule-tab-${tab}`}>
         {tab === 'Ask' && <>
           <div className="capsule-log" role="log" aria-label="Chat messages" ref={log}
@@ -188,8 +188,6 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
               setAtLatest(element.scrollHeight - element.scrollTop - element.clientHeight < 32);
             }}>
             {!conversation.turns.length && <div className="capsule-welcome">
-              <h3>What would you like to explore?</h3>
-              <p>Ask about sample emissions, compare reporting periods, or find help with a workspace task.</p>
               <div className="capsule-suggestions">
                 {assistantPrompts(page).map(question => <Button key={question} variant="secondary" onClick={() => send(question)}>{question}</Button>)}
               </div>
@@ -197,7 +195,6 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
             {conversation.turns.map((turn, index) => <div key={index} className="capsule-turn">
               <div className="capsule-message" data-role="user"><span className="visually-hidden">You: </span><p>{turn.question}</p></div>
               {turn.reply && <div className="capsule-answer">
-                <span className="metadata">Tula Intelligence</span>
                 {turn.reply.metric && <strong className="capsule-metric">{turn.reply.metric}</strong>}
                 <p>{turn.reply.text}</p>
                 {turn.reply.series && !!turn.reply.series.length && <AssistantChart reply={turn.reply} />}
@@ -230,13 +227,12 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
           </form>
         </>}
         {tab === 'Help' && <div className="capsule-content-scroll">
-          <h3>How can we help?</h3>
           <label className="control">Search help articles<input data-initial-focus type="search" value={filter} onChange={event => setFilter(event.target.value)} /></label>
           {articles.filter(article => `${article.title} ${article.text}`.toLowerCase().includes(filter.trim().toLowerCase())).map(article => <details key={article.title}>
             <summary>{article.title}</summary><p>{article.text}</p><a href={ledgerLink(article.page, filters)} onClick={close}>Open workspace page</a>
           </details>)}
           {!articles.some(article => `${article.title} ${article.text}`.toLowerCase().includes(filter.trim().toLowerCase())) && <p>No matching help articles.</p>}
-          <h3>Still need assistance?</h3>
+          <h3>Support request</h3>
           {!support && <Button variant="secondary" onClick={() => setSupport(true)}>Prepare support request</Button>}
           {support && <form className="capsule-support-form" onSubmit={event => {
             event.preventDefault();
@@ -253,7 +249,7 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
         </div>}
         {tab === 'History' && <div className="capsule-content-scroll">
           <h3>Session history</h3>
-          <p className="metadata">Conversations are available until you reload the workspace.</p>
+          <p className="metadata">Session only</p>
           {!conversations.some(item => item.turns.length) && <p>No conversations yet.</p>}
           <ul className="capsule-history">{conversations.filter(item => item.turns.length).map(item => <li key={item.id}>
             <Button variant="secondary" aria-current={active === item.id ? 'true' : undefined} onClick={() => {
