@@ -30,7 +30,7 @@ const sampleGas = [
   { label: 'N₂O, as CO₂e', amount: .001, key: 'nitrous' },
 ] as const;
 
-type RecordSource = { id: string; siteId: string; name: string; scope: 'scope1' | 'scope2' | 'scope3'; category: string; activity: string; fuel: string; unit: string; status: string };
+type RecordSource = { id: string; siteId: string; name: string; scope: 'scope1' | 'scope2' | 'scope3'; category: string; activity: string; fuel: string; unit: string; status: string; demo?: boolean };
 type RecordPeriod = { id: string; name: string; start: string; end: string; status: string };
 const activityCategories = [
   { id: 'stationary', name: 'Stationary combustion', scope: 'scope1', aliases: ['fuel combustion', 'boiler', 'furnace', 'generator', 'stationary'] },
@@ -44,22 +44,67 @@ const activityCategories = [
   { id: 'cat6', name: 'Category 6 · Business travel', scope: 'scope3', aliases: ['category 6', 'travel', 'hotel', 'rail'] },
 ] as const;
 
+const demoSourcesByCategory: Record<string, { name: string; activity: string; fuel: string; unit: string }[]> = {
+  stationary: [
+    { name: 'Demo · Boiler 2 — diesel', activity: 'Boiler fuel', fuel: 'Diesel', unit: 'L' },
+    { name: 'Demo · Process furnace — natural gas', activity: 'Furnace fuel', fuel: 'Natural gas', unit: 'm³' },
+  ],
+  mobile: [
+    { name: 'Demo · Company fleet — diesel', activity: 'Owned fleet', fuel: 'Diesel', unit: 'L' },
+    { name: 'Demo · Forklift fleet — LPG', activity: 'Off-road equipment', fuel: 'LPG', unit: 'kg' },
+  ],
+  fugitive: [
+    { name: 'Demo · Chiller — R-410A top-up', activity: 'Refrigerant leakage', fuel: 'R-410A', unit: 'kg' },
+    { name: 'Demo · Switchgear — SF₆ leakage', activity: 'SF₆ leakage', fuel: 'SF₆', unit: 'kg' },
+  ],
+  electricity: [
+    { name: 'Demo · Main meter — grid electricity', activity: 'Grid electricity', fuel: 'Purchased electricity', unit: 'kWh' },
+    { name: 'Demo · Rooftop solar — renewable electricity', activity: 'Renewable electricity', fuel: 'Renewable electricity', unit: 'kWh' },
+  ],
+  heat: [
+    { name: 'Demo · Purchased steam', activity: 'Steam', fuel: 'Purchased steam', unit: 'GJ' },
+    { name: 'Demo · District heating', activity: 'District heating', fuel: 'Purchased heat', unit: 'GJ' },
+  ],
+  cat1: [
+    { name: 'Demo · Purchased steel', activity: 'Purchased materials', fuel: 'Steel', unit: 't' },
+    { name: 'Demo · Packaging materials', activity: 'Purchased materials', fuel: 'Packaging', unit: 'kg' },
+  ],
+  cat4: [
+    { name: 'Demo · Inbound road freight', activity: 'Inbound freight', fuel: 'Road freight', unit: 'tonne-km' },
+    { name: 'Demo · Third-party logistics', activity: 'Third-party logistics', fuel: 'Freight service', unit: 'tonne-km' },
+  ],
+  cat5: [
+    { name: 'Demo · Waste to landfill', activity: 'Waste to landfill', fuel: 'Mixed waste', unit: 't' },
+    { name: 'Demo · Wastewater treatment', activity: 'Wastewater', fuel: 'Wastewater', unit: 'm³' },
+  ],
+  cat6: [
+    { name: 'Demo · Business air travel', activity: 'Air travel', fuel: 'Air travel', unit: 'passenger-km' },
+    { name: 'Demo · Business rail travel', activity: 'Rail travel', fuel: 'Rail travel', unit: 'passenger-km' },
+  ],
+};
+
 const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId: string) => {
   const category = activityCategories.find(item => item.id === categoryId);
   if (!category) return [];
-  return sources.filter(source => source.siteId === siteId && source.scope === category.scope && source.status === 'Active' &&
+  const configured = sources.filter(source => source.siteId === siteId && source.scope === category.scope && source.status === 'Active' &&
     category.aliases.some(alias => `${source.category} ${source.activity} ${source.name} ${source.fuel}`.toLowerCase().includes(alias)));
+  const demo = (demoSourcesByCategory[categoryId] ?? []).map((source, index): RecordSource => ({
+    ...source, id: `demo-${siteId}-${categoryId}-${index + 1}`, siteId, scope: category.scope,
+    category: category.name, status: 'Active', demo: true,
+  }));
+  return [...configured, ...demo];
 };
 
-export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [] }: {
+export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, draftOwner = 'Workspace', facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [] }: {
   year: number; factorAvailable: boolean;
   sourceEnabled?: boolean;
+  draftOwner?: string;
   facilities?: DemoRecord['site'][];
   sources?: RecordSource[]; periods?: RecordPeriod[];
-  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; category: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
+  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
   const [signed, setSigned] = useState(false);
   const blocked = !factorAvailable || !sourceEnabled;
-  const draftKey = `tula-approval-draft-${year}`;
+  const draftKey = `tula-approval-draft-${encodeURIComponent(draftOwner)}-${year}`;
   const [facility, setFacility] = useState<DemoRecord['site']>(facilities.includes('south') ? 'south' : facilities[0] ?? 'south');
   const [categoryId, setCategoryId] = useState('');
   const [sourceId, setSourceId] = useState('');
@@ -74,7 +119,7 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   const [evidenceName, setEvidenceName] = useState('');
   const [draft, setDraft] = useState<{ from: string; to: string; periodId: string; facility: DemoRecord['site']; categoryId: string; sourceId: string; quantity: string; calorific: string; valueSource: string } | null>(() => {
     try {
-      const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null');
+      const saved = JSON.parse(localStorage.getItem(draftKey) ?? 'null');
       if (!saved || typeof saved !== 'object' || typeof saved.quantity !== 'string') return null;
       return { from: typeof saved.from === 'string' ? saved.from : '', to: typeof saved.to === 'string' ? saved.to : '',
         periodId: typeof saved.periodId === 'string' ? saved.periodId : '',
@@ -107,10 +152,10 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
         if (!valid || sourceRequired || !evidenceName || !selectedSource || !selectedCategory) return;
         const confirmation = calorificChanged ? { calorific: Number(effectiveCalorific), source: valueSource.trim(), confirmedBy: 'Record submitter', confirmedAt: new Date().toISOString() } : undefined;
         const sourceKey: DemoRecord['source'] = selectedSource.scope === 'scope1' ? (categoryId === 'mobile' ? 'fleet' : 'fuel') : selectedSource.scope === 'scope2' ? (categoryId === 'heat' ? 'heat' : 'grid') : categoryId === 'cat4' ? 'freight' : categoryId === 'cat5' ? 'waste' : categoryId === 'cat6' ? 'travel' : 'materials';
-        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, category: selectedCategory.name, tonnes: total, confirmation, evidence: true, evidenceName })) { setNotice('This quantity could not be added.'); return; }
+        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, sourceName: selectedSource.name, category: selectedCategory.name, tonnes: total, confirmation, evidence: true, evidenceName })) { setNotice('This quantity could not be added.'); return; }
         setFrom(''); setTo(''); setCategoryId(''); setSourceId('');
         setDraft(null);
-        try { sessionStorage.removeItem(draftKey); } catch { /* The record is already submitted. */ }
+        try { localStorage.removeItem(draftKey); } catch { /* The record is already submitted. */ }
         setQuantity('');
         setCalorific('');
         setValueSource('');
@@ -185,10 +230,10 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
               const snapshot = { from, to, periodId, facility, categoryId, sourceId, quantity, calorific, valueSource };
               setDraft(snapshot);
               try {
-                sessionStorage.setItem(draftKey, JSON.stringify(snapshot));
-                setNotice('Draft saved for this browser session.');
+                localStorage.setItem(draftKey, JSON.stringify(snapshot));
+                setNotice('Draft saved in this browser. Reattach evidence before submitting after a refresh.');
               } catch {
-                setNotice('Draft saved on this page. Browser storage is unavailable.');
+                setNotice('Draft is available on this page only because browser storage is unavailable.');
               }
             }}>Save as draft</Button>
             {draft && <Button variant="tertiary" onClick={() => {

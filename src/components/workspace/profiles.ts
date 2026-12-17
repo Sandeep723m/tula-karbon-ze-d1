@@ -76,8 +76,8 @@ export const workflowSections = ['Map', 'Measure', 'Mitigate', 'Maintain', 'Repo
 const pagesByProfile: Record<DemoRole, Page[]> = {
   'Tenant Admin': ['overview', 'setup', 'sites', 'sources', 'documents', 'add-record', 'records', 'quality', 'reconciliation', 'calculations', 'factors', 'trends', 'review', 'queries', 'evidence', 'close', 'filings', 'organisation', 'periods', 'people'],
   'Data Entry Admin (Hyderabad)': ['overview', 'add-record', 'records', 'calculations', 'factors', 'trends', 'documents'],
-  Reviewer: ['overview', 'records', 'review', 'filings'],
-  Verifier: ['overview', 'records', 'queries'],
+  Reviewer: ['overview', 'records', 'review', 'evidence', 'queries', 'filings'],
+  Verifier: ['overview', 'review', 'records', 'queries'],
 };
 
 export function pagesForProfile(role: DemoRole) {

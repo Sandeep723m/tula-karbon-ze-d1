@@ -16,6 +16,8 @@ import { demoProfiles, pagesForProfile, type DemoRole } from './components/works
 import { CommandPalette } from './components/workspace/CommandPalette';
 import { createOrganisationSetupDraft, defaultOrganisationSetup, restoreOrganisationSetup, type OrganisationSetupState } from './components/workspace/SetupPages';
 import { reviewerVerifierFixture, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
+import { ReviewerHome } from './components/workspace/ReviewerWorkspace';
+import { VerifierHome } from './components/workspace/VerifierWorkspace';
 
 export default function App() {
   const [dark, setDark] = useState(() => {
@@ -72,8 +74,8 @@ export default function App() {
     ? sections.find(group => group.label === 'Measure')
     : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
-  const dashboardTitle = role === 'Reviewer' ? 'Review workspace' : role === 'Verifier' ? 'Verification workspace' : 'Emissions overview';
-  const title = page === 'overview' ? dashboardTitle : page === 'queries' && role === 'Verifier' ? 'Verification tickets' :
+  const dashboardTitle = role === 'Reviewer' ? 'Review engagements' : role === 'Verifier' ? 'Verification workspace' : 'Emissions overview';
+  const title = page === 'overview' ? dashboardTitle : role === 'Verifier' && page === 'review' ? 'Verification queue' : role === 'Reviewer' && page === 'review' ? 'Review engagements' : role === 'Reviewer' && page === 'evidence' ? 'Evidence & calculations' : role === 'Reviewer' && page === 'queries' ? 'Review findings' : role === 'Reviewer' && page === 'filings' ? 'Assurance documents' : page === 'queries' && role === 'Verifier' ? 'Verification tickets' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
   const closedView = closed.includes(filters.year) &&
     (!filters.from || filters.from.startsWith(String(filters.year))) &&
@@ -97,7 +99,7 @@ export default function App() {
     : new Set<Page>();
   const visibleSections = sections.map(group => {
     const pages = group.pages.filter(([id]) => accessiblePages.has(id) && !hiddenTenantNavPages.has(id))
-      .map(([id, label]) => [id, role === 'Verifier' && id === 'queries' ? 'Verification tickets' : label] as const);
+      .map(([id, label]) => [id, role === 'Verifier' && id === 'review' ? 'Verification queue' : role === 'Verifier' && id === 'queries' ? 'Verification tickets' : role === 'Reviewer' && id === 'review' ? 'Review engagements' : role === 'Reviewer' && id === 'records' ? 'Submitted inventories' : role === 'Reviewer' && id === 'evidence' ? 'Evidence & calculations' : role === 'Reviewer' && id === 'queries' ? 'Review findings' : role === 'Reviewer' && id === 'filings' ? 'Assurance documents' : label] as const);
     if (role === 'Data Entry Admin (Hyderabad)' && group.label === 'Measure' && accessiblePages.has('documents')) {
       pages.push(['documents', 'Bills & documents']);
     }
@@ -257,7 +259,7 @@ export default function App() {
   function updateRecord(id: string, update: (row: DemoRecord) => DemoRecord, action: string) {
     const row = ledger.find(item => item.id === id);
     const year = Number(row?.date.slice(0, 4));
-    if ((role !== 'Tenant Admin' && role !== 'Reviewer') || !row || closed.includes(year)) return;
+    if ((role !== 'Tenant Admin' && role !== 'Verifier') || !row || closed.includes(year)) return;
     const updated = update(row);
     if (updated === row) return;
     setLedger(current => current.map(item => item.id === id ? updated : item));
@@ -281,7 +283,7 @@ export default function App() {
       setToast(`Record submitted for review · ${id}`);
       return;
     }
-    if ((role !== 'Tenant Admin' && role !== 'Reviewer') || !(canSubmit || canReview)) return;
+    if ((role !== 'Tenant Admin' && role !== 'Verifier' && !dataEntrySubmit) || !(canSubmit || canReview) || role === 'Verifier' && !canReview) return;
     updateRecord(id, () => ({ ...row, status, ...(status === 'Returned' ? { reviewFeedback: feedback?.trim() } : {}) }), status);
   }
 
@@ -303,7 +305,7 @@ export default function App() {
     const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
     const calculation = calculationRuns.filter(run => run.year === year).at(-1);
     const calculationFresh = !!calculation && calculation.revision === (revisions[year] ?? 0);
-    if ((role !== 'Tenant Admin' && role !== 'Reviewer') || closed.includes(year) || !periodRows.length ||
+    if (role !== 'Tenant Admin' || closed.includes(year) || !periodRows.length ||
       !calculationFresh || periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
     setClosed(current => [...current, year]);
     setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Closed', year, sequence.current++)]);
@@ -311,7 +313,7 @@ export default function App() {
   }
 
   function reopenPeriod(year: number) {
-    if (role !== 'Tenant Admin' && role !== 'Reviewer') return;
+    if (role !== 'Tenant Admin') return;
     setClosed(current => current.filter(item => item !== year));
     setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Reopened', year, sequence.current++)]);
     setToast(`FY ${year} reopened. You can now edit its records.`);
@@ -327,7 +329,7 @@ export default function App() {
   }
 
   function answerQuery(id: number, response: string) {
-    if (role !== 'Tenant Admin' && role !== 'Reviewer') return;
+    if (role !== 'Tenant Admin') return;
     const target = queries.find(query => query.id === id);
     const row = ledger.find(record => record.id === target?.record);
     if (!target || !row || target.response || closed.includes(Number(row.date.slice(0, 4)))) return;
@@ -466,13 +468,7 @@ export default function App() {
         <ReportingFilters filters={filters} onChange={setFilters} page={page} />
       </div>}
       {isDashboard && (role === 'Reviewer' || role === 'Verifier') ? <div className="page-content dashboard-content role-home-content">
-        {role === 'Reviewer' ? <>
-          <header className="role-home-heading"><div><h2>Review work</h2><p>FY {filters.year}</p></div></header>
-          <div className="role-home-grid role-home-grid--reviewer">
-            <a className="reporting-card role-home-action" href="#review"><span className="role-home-count">{rows.filter(row => row.status === 'Awaiting review').length}</span><strong>Records awaiting review</strong><span>Approve complete records or return them with feedback.</span><b>Open review queue <span aria-hidden="true">→</span></b></a>
-            <a className="reporting-card role-home-action" href="#filings"><span className="role-home-count">FY {filters.year}</span><strong>Annual report</strong><span>Prepare and export the period report as PDF.</span><b>Prepare report <span aria-hidden="true">→</span></b></a>
-          </div>
-        </> : <>
+        {role === 'Reviewer' ? <ReviewerHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role === 'Verifier' ? <VerifierHome rows={rows} filters={filters} /> : <>
           <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--verifier">
             <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Shared records</strong><span>Inspect records and raise a ticket when something needs attention.</span><b>Open records <span aria-hidden="true">→</span></b></a>
@@ -488,7 +484,7 @@ export default function App() {
           confirmWarnings={setConfirmedWarnings} runCalculation={() => {
             const periodRows = ledger.filter(row => row.date.startsWith(String(filters.year)));
             const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
-            if ((role !== 'Tenant Admin' && role !== 'Reviewer') || closed.includes(filters.year) || !periodRows.length ||
+            if (role !== 'Tenant Admin' || closed.includes(filters.year) || !periodRows.length ||
               periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
             const reportable = reportingRows(periodRows, filters.basis);
             const run: DemoCalculationRun = {
@@ -504,7 +500,7 @@ export default function App() {
           changeStatus={changeStatus} evidence={attachEvidence}
           closed={closed} closePeriod={closePeriod} reopenPeriod={reopenPeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery}
           filings={filings} submitFiling={() => {
-            if ((role !== 'Tenant Admin' && role !== 'Reviewer') || !latestCalculation || stale || !closed.includes(filters.year)) return;
+            if (role !== 'Tenant Admin' || !latestCalculation || stale || !closed.includes(filters.year)) return;
             setFilings(current => [...current, {
               id: `SUB-${filters.year}-${Date.now()}`, year: filters.year, createdAt: new Date().toISOString(), state: 'Submitted',
               inventoryTotal: latestCalculation.result, runId: latestCalculation.id,
