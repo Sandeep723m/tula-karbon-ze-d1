@@ -2866,6 +2866,7 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .verifier-home-next strong { font-weight:var(--font-regular); }
 .verifier-home-next a { color:var(--action-primary); font-size:var(--font-metadata); }
 .verifier-filter-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; }
+.verifier-filter-grid--focused { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .verifier-filter-grid .control,.verifier-concern-fields .control { min-width:0; }
 .verifier-search-input { display:flex; align-items:center; gap:8px; min-height:42px; padding:0 10px; border:1px solid var(--border-control); border-radius:var(--radius-control); color:var(--text-secondary); }
 .verifier-search-input input { width:100%; min-width:0; border:0; outline:0; background:transparent; color:var(--text-primary); }
@@ -2934,13 +2935,12 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .reviewer-card-footer strong { color:var(--text-primary); font-weight:var(--font-regular); }
 .reviewer-card-footer [data-attention="true"] { color:var(--status-error); }
 .reviewer-open-link { display:flex; justify-content:center; align-items:center; gap:8px; }
-.reviewer-prototype-note,.reviewer-readonly-note,.reviewer-certification-note { margin:0; color:var(--text-secondary); font-size:var(--font-caption); }
+.reviewer-readonly-note { margin:0; color:var(--text-secondary); font-size:var(--font-caption); }
 .reviewer-workspace-top { align-items:center; }
 .reviewer-workspace-top h2 { margin-top:5px; }
-.reviewer-engagement-tabs { display:flex; overflow-x:auto; gap:4px; border-bottom:1px solid var(--border-subtle); }
-.reviewer-engagement-tabs a { display:inline-flex; align-items:center; gap:8px; flex:none; padding:11px 13px; border-bottom:2px solid transparent; color:var(--text-secondary); font-size:var(--font-metadata); text-decoration:none; }
-.reviewer-engagement-tabs a[aria-current="page"] { border-color:var(--action-primary); color:var(--action-primary); }
-.reviewer-engagement-tabs a span { display:grid; min-width:20px; height:20px; place-items:center; border-radius:var(--radius-pill); background:var(--status-error-surface); color:var(--status-error); font-size:var(--font-overline); }
+.reviewer-access-locked { align-content:start; justify-items:start; }
+.reviewer-access-locked h3 { margin:0; font-size:var(--font-heading-4); font-weight:var(--font-regular); }
+.reviewer-access-locked p { max-width:62ch; margin:0; color:var(--text-secondary); }
 .reviewer-panel { display:grid; gap:16px; min-width:0; padding:18px; border:1px solid var(--border-subtle); border-radius:var(--radius-panel); background:var(--surface-page); }
 .reviewer-section-heading { align-items:center; }
 .reviewer-section-heading h3 { margin:0; color:var(--text-primary); font-size:var(--font-heading-4); font-weight:var(--font-regular); }
@@ -2957,12 +2957,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 .reviewer-summary-grid > div { display:grid; align-content:start; gap:5px; min-width:0; }
 .reviewer-summary-grid dt { font-size:var(--font-overline); }
 .reviewer-summary-grid dd { margin:0; color:var(--text-primary); font-size:var(--font-metadata); overflow-wrap:anywhere; }
-.reviewer-review-sections { display:grid; border-top:1px solid var(--border-subtle); }
-.reviewer-review-sections a { display:grid; grid-template-columns:22px minmax(0,1fr) 18px; align-items:center; gap:12px; padding:13px 2px; border-bottom:1px solid var(--border-subtle); color:var(--text-primary); text-decoration:none; }
-.reviewer-review-sections a:hover { color:var(--action-primary); background:var(--surface-subtle); }
-.reviewer-review-sections a > span { display:grid; gap:3px; }
-.reviewer-review-sections strong,.reviewer-review-sections small { font-size:var(--font-metadata); font-weight:var(--font-regular); }
-.reviewer-review-sections small { color:var(--text-secondary); }
 .reviewer-decision-panel { align-content:start; }
 .reviewer-decision-actions { display:flex; flex-wrap:wrap; gap:10px; }
 .reviewer-conclusion-select { max-width:460px; }

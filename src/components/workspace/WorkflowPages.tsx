@@ -118,6 +118,21 @@ function FacilityDirectory({ rows, filters, role }: { rows: DemoRecord[]; filter
 
 function pageFromMode(mode: 'site' | 'source'): Page { return mode === 'site' ? 'sites' : 'sources'; }
 
+function ReviewerPeriodReport({ rows, filters, organisation, closed }: { rows: DemoRecord[]; filters: LedgerFilters; organisation: string; closed: boolean }) {
+  const reviewed = rows.filter(row => row.status === 'Approved');
+  const total = sumTonnes(reviewed, filters.basis);
+  const siteCount = new Set(reviewed.map(row => row.site)).size;
+  const savePdf = () => {
+    const popup = window.open('', '_blank', 'width=900,height=700');
+    if (!popup) return;
+    const escape = (value: string) => value.replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char] ?? char));
+    const rowsHtml = reviewed.map(row => `<tr><td>${escape(row.id)}</td><td>${escape(siteFor(row).name)}</td><td>${escape(row.sourceLabel ?? sourceFor(row).name)}</td><td>${escape(row.periodStart ?? row.date)}${row.periodEnd ? ` – ${escape(row.periodEnd)}` : ''}</td><td>${tonnesFor(row, filters.basis) === undefined ? 'Unavailable' : ledgerNumber(tonnesFor(row, filters.basis) ?? 0)}</td></tr>`).join('');
+    popup.document.write(`<!doctype html><html><head><title>FY ${filters.year} emissions report</title><style>body{font:14px Arial,sans-serif;color:#24102d;margin:40px}h1{font-size:24px}p{color:#55415e}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{text-align:left;border-bottom:1px solid #ddd;padding:10px 8px}th{background:#f5f2f7}.summary{display:flex;gap:36px;padding:16px;background:#f5f2f7;margin-top:20px}.summary strong{display:block;font-size:20px;margin-top:5px}@media print{body{margin:18mm}}</style></head><body><h1>${escape(organisation)} · FY ${filters.year}</h1><p>Emissions report · ${closed ? 'Final' : 'Current'} · ${filters.scope ? escape(filters.scope.toUpperCase()) : 'All scopes'}</p><div class="summary"><div>Approved records<strong>${reviewed.length}</strong></div><div>Facilities<strong>${siteCount}</strong></div><div>Approved emissions<strong>${ledgerNumber(total)} tCO₂e</strong></div></div><table><thead><tr><th>Record</th><th>Facility</th><th>Emission source</th><th>Period</th><th>tCO₂e</th></tr></thead><tbody>${rowsHtml || '<tr><td colspan="5">No approved records for this period.</td></tr>'}</tbody></table><script>window.onload=()=>window.print()</script></body></html>`);
+    popup.document.close();
+  };
+  return <div className="reviewer-period-report"><section className="reporting-card"><div className="section-card-heading"><div><h2>Period emissions report</h2><p>{organisation} · FY {filters.year} · {closed ? 'Final' : 'Provisional'}</p></div><Button onClick={savePdf}>Print / save PDF</Button></div><dl className="reporting-kpis compact"><div><dt>Approved emissions</dt><dd>{ledgerNumber(total)}<span>tCO₂e</span></dd></div><div><dt>Approved records</dt><dd>{reviewed.length}</dd></div><div><dt>Facilities</dt><dd>{siteCount}</dd></div></dl><div className="table-scroll"><table><thead><tr><th>Record</th><th>Facility</th><th>Source</th><th>Period</th><th className="numeric">tCO₂e</th></tr></thead><tbody>{reviewed.length ? reviewed.map(row => <tr key={row.id}><th>{row.id}</th><td>{siteFor(row).name}</td><td>{row.sourceLabel ?? sourceFor(row).name}</td><td>{row.periodStart ?? row.date}{row.periodEnd ? ` – ${row.periodEnd}` : ''}</td><td className="numeric">{tonnesFor(row, filters.basis) === undefined ? 'Unavailable' : ledgerNumber(tonnesFor(row, filters.basis) ?? 0)}</td></tr>) : <tr><td colSpan={5}>No approved records in this reporting period.</td></tr>}</tbody></table></div></section></div>;
+}
+
 function recordTone(status: LedgerStatus) {
   return status === 'Approved' ? 'success' : status === 'Returned' ? 'error' : status === 'Draft' ? 'inactive' : 'warning';
 }
@@ -451,6 +466,7 @@ export function WorkflowPages(props: Props) {
     }
     case 'filings': {
       if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Reviewer') return <ReviewerPeriodReport rows={rows} filters={filters} organisation={organisationSetup.name} closed={closed.includes(filters.year)} />;
       const drafts = rows.filter(row => row.status === 'Draft').length;
       const waiting = rows.filter(row => row.status === 'Awaiting review' || row.status === 'Estimated').length;
       const returned = rows.filter(row => row.status === 'Returned').length;
