@@ -95,16 +95,16 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
           { label: '2020 Baseline', val: formatCompactTonnes(baseline), sub: 'tCO₂e' },
           { label: `FY ${currentYear}`, val: formatCompactTonnes(currentEmissions), sub: 'tCO₂e' },
           { label: `${targetYear} Threshold`, val: formatCompactTonnes(threshold), sub: '-90% gross' },
-          { label: 'Required CAGR', val: `${requiredRate}%`, sub: '/ year', accent: '#238C78' },
-          { label: 'Effective Rate', val: `${effectiveRate}%`, sub: '/ year', accent: '#5625B8' },
-          { label: 'Projected Year', val: projectedYear ? String(projectedYear) : 'Not Met', sub: gapAtTarget > 0 ? `${formatCompactTonnes(gapAtTarget)} gap` : 'On target', accent: gapAtTarget > 0 ? '#C2410C' : '#15803D' }
+          { label: 'Required CAGR', val: `${requiredRate}%`, sub: '/ year', accent: 'var(--chart-teal)' },
+          { label: 'Effective Rate', val: `${effectiveRate}%`, sub: '/ year', accent: 'var(--action-primary)' },
+          { label: 'Projected Year', val: projectedYear ? String(projectedYear) : 'Not Met', sub: gapAtTarget > 0 ? `${formatCompactTonnes(gapAtTarget)} gap` : 'On target', accent: gapAtTarget > 0 ? 'var(--status-warning-ink)' : 'var(--status-success)' }
         ].map((kpi) => (
           <div key={kpi.label} className="glass-card-top px-3.5 py-3">
-            <div className="text-[10px] font-medium uppercase tracking-wider text-[#667085]">{kpi.label}</div>
-            <div className="mt-1 font-data text-[20px] font-semibold" style={{ color: kpi.accent ?? '#15131A' }}>
+            <div className="text-[length:var(--font-overline)] font-medium uppercase tracking-wider text-[var(--text-secondary)]">{kpi.label}</div>
+            <div className="mt-1 font-data text-[length:var(--font-heading-4)] font-semibold" style={{ color: kpi.accent ?? 'var(--text-primary)' }}>
               {kpi.val}
             </div>
-            <div className="text-[10px] text-[#85808D]">{kpi.sub}</div>
+            <div className="text-[length:var(--font-overline)] text-[var(--text-tertiary)]">{kpi.sub}</div>
           </div>
         ))}
       </div>
@@ -113,7 +113,7 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
         <div className="xl:col-span-8">
           <AnalyticsCard
             title={`Net-Zero Trajectory (2020–${endYear})`}
-            badge={<span className="font-data text-[10px] text-[#5625B8] bg-[#F1EDFF] px-2 py-0.5 rounded-full">Scenario model</span>}
+            badge={<span className="font-data text-[length:var(--font-overline)] text-[var(--action-primary)] bg-[var(--surface-selected)] px-2 py-0.5 rounded-full">Scenario model</span>}
             actions={
               <div className="flex items-center gap-1.5">
                 {[
@@ -126,10 +126,10 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
                     key={preset.label}
                     type="button"
                     onClick={() => setAnnualRate(preset.rate)}
-                    className={`hidden sm:inline-flex px-2.5 py-1 rounded-md font-data text-[10px] font-medium border cursor-pointer ${
+                    className={`hidden sm:inline-flex px-2.5 py-1 rounded-md font-data text-[length:var(--font-overline)] font-medium border cursor-pointer ${
                       Math.abs(annualRate - preset.rate) < 0.2
-                        ? 'bg-[#5625B8] text-white border-[#5625B8]'
-                        : 'bg-white text-[#667085] border-[#D8D2DF] hover:text-[#15131A]'
+                        ? 'bg-[var(--action-primary)] text-white border-[var(--action-primary)]'
+                        : 'bg-white text-[var(--text-secondary)] border-[var(--border-control)] hover:text-[var(--text-primary)]'
                     }`}
                   >
                     {preset.label}
@@ -140,10 +140,10 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
           >
             <NetZeroForecastChart points={points} thresholdTonnes={threshold} targetYear={targetYear} />
 
-            <div className="mt-4 pt-3 border-t border-[#E5E0EA] flex flex-wrap items-center justify-between gap-4 text-[12px]">
+            <div className="mt-4 pt-3 border-t border-[var(--border-subtle)] flex flex-wrap items-center justify-between gap-4 text-[length:var(--font-body)]">
               <div className="flex items-center gap-3 flex-1 min-w-[220px]">
-                <Compass className="w-4 h-4 text-[#5625B8] shrink-0" />
-                <span className="text-[#667085] font-medium">Rate</span>
+                <Compass className="w-4 h-4 text-[var(--action-primary)] shrink-0" />
+                <span className="text-[var(--text-secondary)] font-medium">Rate</span>
                 <input
                   type="range"
                   min={0}
@@ -151,19 +151,19 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
                   step={0.5}
                   value={annualRate}
                   onChange={(e) => setAnnualRate(Number(e.target.value))}
-                  className="flex-1 accent-[#5625B8] cursor-pointer"
+                  className="flex-1 accent-[var(--action-primary)] cursor-pointer"
                 />
-                <span className="font-data font-semibold text-[#5625B8]">{annualRate.toFixed(1)}%</span>
+                <span className="font-data font-semibold text-[var(--action-primary)]">{annualRate.toFixed(1)}%</span>
               </div>
 
-              <div className="inline-flex items-center rounded-lg border border-[#D8D2DF] bg-[#EEEAF5] p-0.5">
+              <div className="inline-flex items-center rounded-lg border border-[var(--border-control)] bg-[var(--surface-subtle)] p-0.5">
                 {[2035, 2040, 2050].map((yr) => (
                   <button
                     key={yr}
                     type="button"
                     onClick={() => setTargetYear(yr)}
-                    className={`px-2.5 py-1 rounded-md font-data text-[11px] font-medium cursor-pointer ${
-                      targetYear === yr ? 'bg-[#5625B8] text-white' : 'text-[#667085]'
+                    className={`px-2.5 py-1 rounded-md font-data text-[length:var(--font-caption)] font-medium cursor-pointer ${
+                      targetYear === yr ? 'bg-[var(--action-primary)] text-white' : 'text-[var(--text-secondary)]'
                     }`}
                   >
                     {yr}
@@ -173,7 +173,7 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
             </div>
 
             {effectiveRate <= 0 && (
-              <div className="mt-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-3 py-2 text-[11px] text-[#B91C1C]">
+              <div className="mt-3 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-surface)] px-3 py-2 text-[length:var(--font-caption)] text-[var(--status-error)]">
                 Not projected to meet target under current assumptions (0% reduction rate).
               </div>
             )}
@@ -183,7 +183,7 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
         <div className="xl:col-span-4">
           <AnalyticsCard
             title="Decarbonisation Levers"
-            badge={<span className="font-data text-[10px] font-semibold text-[#15803D] bg-[#ECFDF3] px-2 py-0.5 rounded-full">-{formatCompactTonnes(leverAbatement)} t/yr</span>}
+            badge={<span className="font-data text-[length:var(--font-overline)] font-semibold text-[var(--status-success)] bg-[var(--status-success-surface)] px-2 py-0.5 rounded-full">-{formatCompactTonnes(leverAbatement)} t/yr</span>}
           >
             <div className="space-y-2 max-h-[345px] overflow-y-auto pr-1">
               {DECARB_LEVERS.map((lev) => {
@@ -195,26 +195,26 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
                     type="button"
                     onClick={() => toggleLever(lev.id)}
                     className={`w-full text-left rounded-xl border p-2.5 transition-colors cursor-pointer ${
-                      on ? 'bg-[#F1EDFF]/75 border-[#5625B8]/40' : 'bg-white/60 border-[#E5E0EA] opacity-75'
+                      on ? 'bg-[var(--surface-selected)]/75 border-[var(--action-primary)]/40' : 'bg-white/60 border-[var(--border-subtle)] opacity-75'
                     }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-start gap-2 min-w-0">
                         <span
                           className={`mt-0.5 w-4 h-4 rounded flex items-center justify-center border shrink-0 ${
-                            on ? 'bg-[#5625B8] border-[#5625B8] text-white' : 'bg-white border-[#C7BED3]'
+                            on ? 'bg-[var(--action-primary)] border-[var(--action-primary)] text-white' : 'bg-white border-[var(--border-control)]'
                           }`}
                         >
                           {on && <Check className="w-3 h-3" />}
                         </span>
                         <div className="min-w-0">
-                          <div className="text-[12px] font-semibold text-[#15131A] leading-snug">{lev.name}</div>
-                          <div className="text-[10px] text-[#667085] mt-0.5">
+                          <div className="text-[length:var(--font-body)] font-semibold text-[var(--text-primary)] leading-snug">{lev.name}</div>
+                          <div className="text-[length:var(--font-overline)] text-[var(--text-secondary)] mt-0.5">
                             {lev.scope} · {lev.startYear} · {lev.costPerTonne < 0 ? `-$${Math.abs(lev.costPerTonne)}/t` : `$${lev.costPerTonne}/t`}
                           </div>
                         </div>
                       </div>
-                      <span className="font-data text-[11px] font-semibold text-[#5625B8] shrink-0">
+                      <span className="font-data text-[length:var(--font-caption)] font-semibold text-[var(--action-primary)] shrink-0">
                         -{formatCompactTonnes(ab)} t
                       </span>
                     </div>
@@ -239,32 +239,32 @@ export const NetZeroPathwayView: React.FC<NetZeroPathwayViewProps> = ({
               <SegmentedProgress
                 value={targetCompletionPct}
                 segments={28}
-                color="#5625B8"
+                color="var(--action-primary)"
                 label={`${formatCompactTonnes(reductionAchieved)} / ${formatCompactTonnes(reductionRequired)} tCO₂e abated`}
               />
             </div>
 
             <div className="space-y-2">
               {NET_ZERO_MILESTONES.map((ms) => (
-                <div key={ms.year} className="flex items-center justify-between gap-3 rounded-xl border border-[#E5E0EA] bg-white/65 px-3 py-2 text-[11px]">
+                <div key={ms.year} className="flex items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/65 px-3 py-2 text-[length:var(--font-caption)]">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <Milestone className="w-3.5 h-3.5 text-[#5625B8] shrink-0" />
-                    <span className="font-data font-semibold text-[#15131A]">{ms.year}</span>
-                    <span className="font-medium text-[#15131A] truncate">{ms.title}</span>
+                    <Milestone className="w-3.5 h-3.5 text-[var(--action-primary)] shrink-0" />
+                    <span className="font-data font-semibold text-[var(--text-primary)]">{ms.year}</span>
+                    <span className="font-medium text-[var(--text-primary)] truncate">{ms.title}</span>
                   </div>
-                  <span className="font-data font-semibold text-[#5625B8] shrink-0">
+                  <span className="font-data font-semibold text-[var(--action-primary)] shrink-0">
                     {scaleByGross(ms.targetTonnes, data.totalEmissions).toLocaleString()} t
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-3 pt-2.5 border-t border-[#E5E0EA] flex items-center justify-between text-[11px] text-[#667085]">
-              <span className="inline-flex items-center gap-1.5 text-[#15803D] font-medium">
+            <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex items-center justify-between text-[length:var(--font-caption)] text-[var(--text-secondary)]">
+              <span className="inline-flex items-center gap-1.5 text-[var(--status-success)] font-medium">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Retired Carbon Removals
               </span>
-              <span className="font-data font-semibold text-[#15131A]">{data.totalOffset.toLocaleString()} tCO₂e</span>
+              <span className="font-data font-semibold text-[var(--text-primary)]">{data.totalOffset.toLocaleString()} tCO₂e</span>
             </div>
           </AnalyticsCard>
         </div>

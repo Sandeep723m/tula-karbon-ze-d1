@@ -366,7 +366,7 @@ function SavingsProgress({ year }: { year: number }) {
   const progressLabel = selected ? `${number(goal - saved)} kg CO₂ to go` : 'of net zero goal';
 
   return <article className="bento-card bento-context savings-progress" aria-labelledby="savings-progress-title">
-    <header className="savings-header"><h3 id="savings-progress-title">Net zero goal progress</h3><span className="metadata">FY {year} demo goal</span></header>
+    <header className="savings-header"><h3 id="savings-progress-title">Net zero goal progress</h3><span className="metadata">FY {year} goal</span></header>
     <button ref={gauge} className="savings-gauge" type="button" aria-pressed={selected}
       aria-label={`${progressValue} ${progressLabel}. Toggle remaining savings`}
       data-entered={inView} onClick={() => setSelected(!selected)}

@@ -58,7 +58,7 @@ export type ReviewerVerifierFixture = {
 
 function first(rows: DemoRecord[], predicate: (row: DemoRecord) => boolean): DemoRecord {
   const record = rows.find(predicate);
-  if (!record) throw new Error('The demo scenario fixture is missing a matching ledger row.');
+  if (!record) throw new Error('The workflow state is missing a matching ledger row.');
   return record;
 }
 
@@ -110,8 +110,8 @@ export function reviewerVerifierFixture(scenario: Exclude<ReviewerVerifierScenar
       rows = sourceRows.map(row => withStatus(row, 'Approved', { evidence: true, evidenceName: row.evidenceName ?? `invoice-${row.id}.pdf` }));
       const total = sumTonnes(rows, 'location');
       closed = [year];
-      runs = [{ id: `DEMO-CALC-${year}-READY`, year, revision, createdAt: new Date().toISOString(), createdBy: 'Demo Reviewer',
-        recordCount: rows.length, result: total, factorLibrary: 'Tula demo factor library', factorVersion: 'v2 · verified', gwpSet: 'IPCC AR6 GWP100' }];
+      runs = [{ id: `CALC-${year}-READY`, year, revision, createdAt: new Date().toISOString(), createdBy: 'Reviewer',
+        recordCount: rows.length, result: total, factorLibrary: 'Tula factor library', factorVersion: 'v2 · verified', gwpSet: 'IPCC AR6 GWP100' }];
       break;
     }
     case 'report-blocked':
@@ -121,8 +121,8 @@ export function reviewerVerifierFixture(scenario: Exclude<ReviewerVerifierScenar
     case 'stale':
       rows = sourceRows.map(row => withStatus(row, 'Approved', { evidence: true }));
       revision = 1;
-      runs = [{ id: `DEMO-CALC-${year}-STALE`, year, revision: 0, createdAt: new Date().toISOString(), createdBy: 'Demo Reviewer',
-        recordCount: rows.length, result: sumTonnes(rows, 'location'), factorLibrary: 'Tula demo factor library', factorVersion: 'v1 · pinned', gwpSet: 'IPCC AR6 GWP100' }];
+      runs = [{ id: `CALC-${year}-STALE`, year, revision: 0, createdAt: new Date().toISOString(), createdBy: 'Reviewer',
+        recordCount: rows.length, result: sumTonnes(rows, 'location'), factorLibrary: 'Tula factor library', factorVersion: 'v1 · pinned', gwpSet: 'IPCC AR6 GWP100' }];
       break;
     case 'empty':
       rows = [];

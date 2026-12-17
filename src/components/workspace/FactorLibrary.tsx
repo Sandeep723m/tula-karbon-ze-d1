@@ -62,18 +62,18 @@ export function FactorLibrary({ factorAvailable, factorRequested, restoreFactor,
         {categories.map(([name, count]) => <button type="button" key={name} className="factor-kind" aria-pressed={kind === name} onClick={() => setKind(name)}>{name}{count !== null && <span>{count}</span>}</button>)}
       </div>
       <div className="factor-summary"><strong>{search ? `${visibleSources.length} matching workspace references` : '256 factors in the source library'}</strong></div>
-      {!factorAvailable && <Status tone="warning">{scenario === 'day-one' ? 'Factor library not pinned' : 'Missing sample factor for Boiler 2'}</Status>}
-      {factorRequested && !factorAvailable && <p><Button variant="secondary" disabled={!canPublish} onClick={restoreFactor}>Publish sample factor</Button></p>}
-      {factorAvailable && <Status tone="success">Sample Boiler 2 factor available</Status>}
+      {!factorAvailable && <Status tone="warning">{scenario === 'day-one' ? 'Factor library not pinned' : 'Missing factor for Boiler 2'}</Status>}
+      {factorRequested && !factorAvailable && <p><Button variant="secondary" disabled={!canPublish} onClick={restoreFactor}>Publish factor</Button></p>}
+      {factorAvailable && <Status tone="success">Boiler 2 factor available</Status>}
       {visibleSources.length ? <div className="table-scroll" role="region" aria-label="Local factor references" tabIndex={0}><table><thead><tr><th scope="col">Factor / activity</th><th scope="col">Library</th><th scope="col">Region</th><th scope="col">Value</th><th scope="col">Unit</th><th scope="col">Valid</th><th scope="col">Source</th><th scope="col">Status</th></tr></thead>
-        <tbody>{visibleSources.map(source => <tr key={source.id}><th scope="row"><code>{source.factor}</code><br />{source.name}</th><td>Organisation</td><td>India</td><td>—</td><td>—</td><td>FY 2025–26</td><td>{source.origin}</td><td><Status tone={factorAvailable ? 'success' : 'warning'}>{factorAvailable ? 'Verified demo' : 'Pinned demo'}</Status></td></tr>)}</tbody></table></div> : <div className="table-empty-state"><strong>No workspace references match these filters</strong><p>Change the category, library, status, or search.</p><Button variant="secondary" onClick={() => { setSearch(''); setKind('All'); setLibrary('Platform and organisation'); setStatus('Any status'); }}>Clear filters</Button></div>}
+        <tbody>{visibleSources.map(source => <tr key={source.id}><th scope="row"><code>{source.factor}</code><br />{source.name}</th><td>Organisation</td><td>India</td><td>—</td><td>—</td><td>FY 2025–26</td><td>{source.origin}</td><td><Status tone={factorAvailable ? 'success' : 'warning'}>{factorAvailable ? 'Verified' : 'Pinned'}</Status></td></tr>)}</tbody></table></div> : <div className="table-empty-state"><strong>No workspace references match these filters</strong><p>Change the category, library, status, or search.</p><Button variant="secondary" onClick={() => { setSearch(''); setKind('All'); setLibrary('Platform and organisation'); setStatus('Any status'); }}>Clear filters</Button></div>}
     </>}
 
     {tab === 'fuel' && <>
       <div className="section-card-heading"><h2>Monthly fuel lab values</h2><Button onClick={() => { setForm(form === 'lab' ? null : 'lab'); setSubmitted(false); }}>Add monthly values</Button></div>
       {form === 'lab' && <form className="factor-inline-form" onSubmit={submitLocal}><SelectField label="Fuel" name="fuel" required><option value="">Choose fuel</option>{ledgerSources.filter(source => source.scope === 'scope1').map(source => <option key={source.id}>{source.name}</option>)}</SelectField>
         <label className="control"><span>Month</span><input name="month" type="month" required /></label><label className="control"><span>Lab value</span><input name="value" type="number" step="any" min="0" required /></label>
-        <div className="factor-form-actions"><Button type="submit">Save demo value</Button><Button variant="tertiary" onClick={() => setForm(null)}>Cancel</Button></div></form>}
+        <div className="factor-form-actions"><Button type="submit">Save factor value</Button><Button variant="tertiary" onClick={() => setForm(null)}>Cancel</Button></div></form>}
       {submitted && <Status tone="success">Saved for this session</Status>}
       {saved.length ? <div className="table-scroll"><table><thead><tr><th scope="col">Value</th><th scope="col">Status</th></tr></thead><tbody>{saved.map((value, index) => <tr key={`${value}-${index}`}><td>{value}</td><td>Pending review</td></tr>)}</tbody></table></div> : <div className="table-empty-state"><strong>No laboratory values yet</strong><Button variant="secondary" onClick={() => setForm('lab')}>Add monthly values</Button></div>}
     </>}

@@ -52,28 +52,28 @@ export const OrganisationIntelligenceView: React.FC<OrganisationIntelligenceView
               key={reg.id}
               onClick={() => onSelectOrg(isSelected ? 'org-global' : reg.id)}
               className={`glass-card-top p-4 cursor-pointer transition-all ${
-                isSelected ? 'ring-2 ring-[#5625B8] bg-white/90' : ''
+                isSelected ? 'ring-2 ring-[var(--action-primary)] bg-white/90' : ''
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#5625B8] bg-[#F1EDFF] px-2 py-0.5 rounded-full">
+                <span className="inline-flex items-center gap-1.5 text-[length:var(--font-caption)] font-semibold text-[var(--action-primary)] bg-[var(--surface-selected)] px-2 py-0.5 rounded-full">
                   <MapPin className="w-3 h-3" />
                   {reg.region}
                 </span>
-                <span className="font-data text-[11px] text-[#667085]">{reg.facilityCount} sites</span>
+                <span className="font-data text-[length:var(--font-caption)] text-[var(--text-secondary)]">{reg.facilityCount} sites</span>
               </div>
               <div className="mt-2.5 flex items-baseline justify-between">
-                <h3 className="text-[15px] font-semibold text-[#15131A]">{reg.name}</h3>
-                <span className={`font-data text-[11px] font-semibold ${reg.yoyTrend <= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'}`}>
+                <h3 className="text-[length:var(--font-subheading)] font-semibold text-[var(--text-primary)]">{reg.name}</h3>
+                <span className={`font-data text-[length:var(--font-caption)] font-semibold ${reg.yoyTrend <= 0 ? 'text-[var(--status-success)]' : 'text-[var(--status-error)]'}`}>
                   {formatSignedPct(reg.yoyTrend)} YoY
                 </span>
               </div>
-              <div className="mt-1 font-data text-[22px] font-semibold text-[#15131A]">
-                {regEmissions.toLocaleString()} <span className="text-[11px] font-sans font-normal text-[#667085]">tCO₂e</span>
+              <div className="mt-1 font-data text-[length:var(--font-display-small)] font-semibold text-[var(--text-primary)]">
+                {regEmissions.toLocaleString()} <span className="text-[length:var(--font-caption)] font-sans font-normal text-[var(--text-secondary)]">tCO₂e</span>
               </div>
-              <div className="mt-3 pt-2.5 border-t border-[#E5E0EA] flex flex-wrap gap-1.5">
+              <div className="mt-3 pt-2.5 border-t border-[var(--border-subtle)] flex flex-wrap gap-1.5">
                 {children.map((c) => (
-                  <span key={c.id} className="text-[10px] bg-white/80 border border-[#D8D2DF] px-2 py-0.5 rounded-md text-[#494454]">
+                  <span key={c.id} className="text-[length:var(--font-overline)] bg-white/80 border border-[var(--border-control)] px-2 py-0.5 rounded-md text-[var(--text-secondary)]">
                     {c.name}
                   </span>
                 ))}
@@ -91,25 +91,25 @@ export const OrganisationIntelligenceView: React.FC<OrganisationIntelligenceView
                 const open = expandedUnit === bu.id;
                 const buEmissions = scaleByGross(bu.emissions, data.totalEmissions);
                 return (
-                  <div key={bu.id} className="rounded-xl border border-[#E5E0EA] bg-white/70 overflow-hidden">
+                  <div key={bu.id} className="rounded-xl border border-[var(--border-subtle)] bg-white/70 overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setExpandedUnit(open ? '' : bu.id)}
                       className="w-full p-3 flex items-center justify-between gap-2 text-left hover:bg-white cursor-pointer"
                     >
                       <div className="flex items-center gap-2 min-w-0">
-                        {open ? <ChevronDown className="w-4 h-4 text-[#5625B8]" /> : <ChevronRight className="w-4 h-4 text-[#85808D]" />}
-                        <Building2 className="w-4 h-4 text-[#667085]" />
-                        <span className="text-[13px] font-semibold text-[#15131A] truncate">{bu.name}</span>
+                        {open ? <ChevronDown className="w-4 h-4 text-[var(--action-primary)]" /> : <ChevronRight className="w-4 h-4 text-[var(--text-tertiary)]" />}
+                        <Building2 className="w-4 h-4 text-[var(--text-secondary)]" />
+                        <span className="text-[length:var(--font-metadata)] font-semibold text-[var(--text-primary)] truncate">{bu.name}</span>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
-                        <span className="font-data text-[13px] font-semibold text-[#15131A]">{buEmissions.toLocaleString()} t</span>
-                        <span className="font-data text-[11px] text-[#5625B8] bg-[#F1EDFF] px-2 py-0.5 rounded">{bu.share}%</span>
+                        <span className="font-data text-[length:var(--font-metadata)] font-semibold text-[var(--text-primary)]">{buEmissions.toLocaleString()} t</span>
+                        <span className="font-data text-[length:var(--font-caption)] text-[var(--action-primary)] bg-[var(--surface-selected)] px-2 py-0.5 rounded">{bu.share}%</span>
                       </div>
                     </button>
 
                     {open && (
-                      <div className="border-t border-[#EEEAF5] bg-[#FAF8FD] p-2.5 space-y-1.5">
+                      <div className="border-t border-[var(--surface-subtle)] bg-[var(--surface-selected-subtle)] p-2.5 space-y-1.5">
                         {bu.sites.map((site) => {
                           const siteEmissions = scaleByGross(site.emissions, data.totalEmissions);
                           return (
@@ -128,15 +128,15 @@ export const OrganisationIntelligenceView: React.FC<OrganisationIntelligenceView
                                   trend: site.trend
                                 })
                               }
-                              className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-[12px] bg-white/80 hover:bg-white border border-[#E5E0EA]/80 cursor-pointer transition-colors"
+                              className="w-full flex items-center justify-between rounded-lg px-3 py-2 text-[length:var(--font-body)] bg-white/80 hover:bg-white border border-[var(--border-subtle)]/80 cursor-pointer transition-colors"
                             >
                               <div className="text-left min-w-0 pr-2">
-                                <div className="font-medium text-[#15131A] truncate">{site.name}</div>
-                                <div className="text-[10px] text-[#667085]">{site.location} · {site.primaryScope}</div>
+                                <div className="font-medium text-[var(--text-primary)] truncate">{site.name}</div>
+                                <div className="text-[length:var(--font-overline)] text-[var(--text-secondary)]">{site.location} · {site.primaryScope}</div>
                               </div>
                               <div className="text-right shrink-0">
-                                <div className="font-data font-semibold text-[#15131A]">{siteEmissions.toLocaleString()} t</div>
-                                <div className={`font-data text-[10px] ${site.trend > 0 ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
+                                <div className="font-data font-semibold text-[var(--text-primary)]">{siteEmissions.toLocaleString()} t</div>
+                                <div className={`font-data text-[length:var(--font-overline)] ${site.trend > 0 ? 'text-[var(--status-error)]' : 'text-[var(--status-success)]'}`}>
                                   {formatSignedPct(site.trend)} YoY
                                 </div>
                               </div>

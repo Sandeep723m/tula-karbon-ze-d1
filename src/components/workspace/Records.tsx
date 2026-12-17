@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { standardLedgerSites, type DemoRecord } from '../../data/demoLedger';
-import { missingFactorExample } from '../../data/approvalScenarios';
 import { ActionLink, Button, InputField, SelectField, Status } from './Controls';
 
 const recordColumns = ['Facility', 'Emission source', 'Period', 'Quantity', 'tCO₂e', 'Carbon origin', 'Evidence tier', 'Status'];
@@ -31,27 +30,56 @@ const sampleGas = [
   { label: 'N₂O, as CO₂e', amount: .001, key: 'nitrous' },
 ] as const;
 
-export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, facilities = standardLedgerSites.map(site => site.id) }: {
+type RecordSource = { id: string; siteId: string; name: string; scope: 'scope1' | 'scope2' | 'scope3'; category: string; activity: string; fuel: string; unit: string; status: string };
+type RecordPeriod = { id: string; name: string; start: string; end: string; status: string };
+const activityCategories = [
+  { id: 'stationary', name: 'Stationary combustion', scope: 'scope1', aliases: ['fuel combustion', 'boiler', 'furnace', 'generator', 'stationary'] },
+  { id: 'mobile', name: 'Mobile combustion', scope: 'scope1', aliases: ['mobile', 'fleet', 'vehicle', 'off-road'] },
+  { id: 'fugitive', name: 'Fugitive gas (refrigerants)', scope: 'scope1', aliases: ['fugitive', 'refrigerant', 'sf6', 'fire suppression'] },
+  { id: 'electricity', name: 'Purchased electricity', scope: 'scope2', aliases: ['electricity', 'grid', 'renewable'] },
+  { id: 'heat', name: 'Purchased heat and steam', scope: 'scope2', aliases: ['heat', 'steam'] },
+  { id: 'cat1', name: 'Category 1 · Purchased goods and services', scope: 'scope3', aliases: ['category 1', 'materials', 'purchased goods'] },
+  { id: 'cat4', name: 'Category 4 · Upstream transport', scope: 'scope3', aliases: ['category 4', 'freight', 'transport'] },
+  { id: 'cat5', name: 'Category 5 · Waste', scope: 'scope3', aliases: ['category 5', 'waste'] },
+  { id: 'cat6', name: 'Category 6 · Business travel', scope: 'scope3', aliases: ['category 6', 'travel', 'hotel', 'rail'] },
+] as const;
+
+const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId: string) => {
+  const category = activityCategories.find(item => item.id === categoryId);
+  if (!category) return [];
+  return sources.filter(source => source.siteId === siteId && source.scope === category.scope && source.status === 'Active' &&
+    category.aliases.some(alias => `${source.category} ${source.activity} ${source.name} ${source.fuel}`.toLowerCase().includes(alias)));
+};
+
+export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [] }: {
   year: number; factorAvailable: boolean;
   sourceEnabled?: boolean;
   facilities?: DemoRecord['site'][];
-  onSubmit: (entry: { date: string; site: DemoRecord['site']; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
+  sources?: RecordSource[]; periods?: RecordPeriod[];
+  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; category: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
   const [signed, setSigned] = useState(false);
   const blocked = !factorAvailable || !sourceEnabled;
   const draftKey = `tula-approval-draft-${year}`;
-  const [date, setDate] = useState(`${year}-01-08`);
   const [facility, setFacility] = useState<DemoRecord['site']>(facilities.includes('south') ? 'south' : facilities[0] ?? 'south');
+  const [categoryId, setCategoryId] = useState('');
+  const [sourceId, setSourceId] = useState('');
+  const [periodId, setPeriodId] = useState(() => periods.find(period => period.end.slice(0, 4) === String(year) && period.status === 'Open')?.id ?? periods.find(period => period.status === 'Open')?.id ?? '');
+  const selectedPeriod = periods.find(period => period.id === periodId);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
   const [quantity, setQuantity] = useState('');
   const [calorific, setCalorific] = useState('');
   const [notice, setNotice] = useState('');
   const [valueSource, setValueSource] = useState('');
   const [evidenceName, setEvidenceName] = useState('');
-  const [draft, setDraft] = useState<{ date: string; facility: DemoRecord['site']; quantity: string; calorific: string; valueSource: string } | null>(() => {
+  const [draft, setDraft] = useState<{ from: string; to: string; periodId: string; facility: DemoRecord['site']; categoryId: string; sourceId: string; quantity: string; calorific: string; valueSource: string } | null>(() => {
     try {
       const saved = JSON.parse(sessionStorage.getItem(draftKey) ?? 'null');
       if (!saved || typeof saved !== 'object' || typeof saved.quantity !== 'string') return null;
-      return { date: typeof saved.date === 'string' ? saved.date : `${year}-01-08`,
+      return { from: typeof saved.from === 'string' ? saved.from : '', to: typeof saved.to === 'string' ? saved.to : '',
+        periodId: typeof saved.periodId === 'string' ? saved.periodId : '',
         facility: standardLedgerSites.some(site => site.id === saved.facility) ? saved.facility : 'south', quantity: saved.quantity,
+        categoryId: typeof saved.categoryId === 'string' ? saved.categoryId : '', sourceId: typeof saved.sourceId === 'string' ? saved.sourceId : '',
         calorific: typeof saved.calorific === 'string' ? saved.calorific : sampleCalorificValue,
         valueSource: typeof saved.valueSource === 'string' ? saved.valueSource : '' };
     }
@@ -59,11 +87,15 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   });
   const quantityInput = useRef<HTMLInputElement>(null);
   const evidenceInput = useRef<HTMLInputElement>(null);
+  const sourceOptions = sourcesForCategory(sources, facility, categoryId);
+  const selectedSource = sourceOptions.find(source => source.id === sourceId);
+  const selectedCategory = activityCategories.find(category => category.id === categoryId);
+  const rangeValid = !!selectedPeriod && !!from && !!to && from <= to && from >= selectedPeriod.start && to <= selectedPeriod.end;
   const quantityValid = Number.isFinite(Number(quantity)) && Number(quantity) > 0;
   const effectiveCalorific = calorific === '' ? sampleCalorificValue : calorific;
   const calorificValid = Number.isFinite(Number(effectiveCalorific)) && Number(effectiveCalorific) > 0;
   const scale = Number(quantity) / Number(sampleQuantity) * (Number(effectiveCalorific) / Number(sampleCalorificValue));
-  const valid = !blocked && date.startsWith(`${year}-`) && quantityValid && calorificValid && Number.isFinite(scale);
+  const valid = !blocked && !!facility && !!selectedCategory && !!selectedSource && rangeValid && quantityValid && calorificValid && Number.isFinite(scale);
   const total = sampleGas.reduce((sum, gas) => sum + gas.amount, 0) * scale;
   const calorificChanged = calorificValid && calorific !== '' && Number(calorific) !== Number(sampleCalorificValue);
 
@@ -72,34 +104,50 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   return <section className="workspace-section record-entry" aria-label="Activity record entry">
       <form className="record-form record-layout" onSubmit={event => {
         event.preventDefault();
-        if (!valid || sourceRequired || !evidenceName) return;
+        if (!valid || sourceRequired || !evidenceName || !selectedSource || !selectedCategory) return;
         const confirmation = calorificChanged ? { calorific: Number(effectiveCalorific), source: valueSource.trim(), confirmedBy: 'Record submitter', confirmedAt: new Date().toISOString() } : undefined;
-        if (!onSubmit({ date, site: facility, tonnes: total, confirmation, evidence: true, evidenceName })) { setNotice('This quantity could not be added to the demo ledger.'); return; }
+        const sourceKey: DemoRecord['source'] = selectedSource.scope === 'scope1' ? (categoryId === 'mobile' ? 'fleet' : 'fuel') : selectedSource.scope === 'scope2' ? (categoryId === 'heat' ? 'heat' : 'grid') : categoryId === 'cat4' ? 'freight' : categoryId === 'cat5' ? 'waste' : categoryId === 'cat6' ? 'travel' : 'materials';
+        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, category: selectedCategory.name, tonnes: total, confirmation, evidence: true, evidenceName })) { setNotice('This quantity could not be added.'); return; }
+        setFrom(''); setTo(''); setCategoryId(''); setSourceId('');
+        setDraft(null);
+        try { sessionStorage.removeItem(draftKey); } catch { /* The record is already submitted. */ }
         setQuantity('');
         setCalorific('');
         setValueSource('');
         setEvidenceName('');
         if (evidenceInput.current) evidenceInput.current.value = '';
-        setNotice('Demo record submitted for review.');
+        setNotice('Record submitted for review.');
         quantityInput.current?.focus();
       }}>
-        {blocked && <div className="record-factor-alert" role="status">
-          <Status tone="error">{!sourceEnabled ? 'Activity source is not enabled' : 'Emission factor unavailable'}</Status>
-          <p>{!sourceEnabled ? 'A Tenant Admin must enable stationary fuel in Organisation setup before this record can be submitted.' : `${missingFactorExample.source} has no sample factor for ${missingFactorExample.period}. ${missingFactorExample.reason}`}</p>
-        </div>}
-        <header className="record-form-heading"><div><h2>Activity details</h2></div><Status tone={blocked ? 'error' : valid && evidenceName && !sourceRequired ? 'success' : sourceRequired ? 'warning' : 'info'}>{blocked ? 'Submission blocked' : valid && evidenceName && !sourceRequired ? 'Ready to submit' : sourceRequired ? 'Confirm changed value' : 'In progress'}</Status></header>
+        <header className="record-form-heading"><div><h2>Activity details</h2></div>{!blocked && <Status tone={valid && evidenceName && !sourceRequired ? 'success' : sourceRequired ? 'warning' : 'info'}>{valid && evidenceName && !sourceRequired ? 'Ready to submit' : sourceRequired ? 'Confirm changed value' : 'In progress'}</Status>}</header>
         <div className="record-fields">
         <fieldset>
           <legend>Where and when</legend>
           <div className="record-field-grid record-location-fields">
-            <SelectField label="Facility" value={facility} onChange={event => setFacility(event.target.value as DemoRecord['site'])}>
+            <SelectField label="Site / facility *" required value={facility} onChange={event => { setFacility(event.target.value as DemoRecord['site']); setCategoryId(''); setSourceId(''); }}>
               {[...standardLedgerSites].filter(site => facilities.includes(site.id)).sort((a, b) => a.name.localeCompare(b.name)).map(site => <option key={site.id} value={site.id}>{site.name} · {site.code} · {site.location}</option>)}
             </SelectField>
-            <InputField label="Activity date *" type="date" required min={`${year}-01-01`} max={`${year}-12-31`} value={date}
-              state={!date || !date.startsWith(`${year}-`) ? 'invalid' : undefined}
-              message={!date || !date.startsWith(`${year}-`) ? `Choose a date in FY ${year}.` : undefined}
-              onChange={event => setDate(event.target.value)} />
-            <p className="record-source-context"><strong>Emission source</strong><span>Stationary fuel · Boiler 2, coal fired</span></p>
+            <SelectField label="Category *" required value={categoryId} onChange={event => { setCategoryId(event.target.value); setSourceId(''); }}>
+              <option value="">Select category</option>
+              {activityCategories.map(category => <option key={category.id} value={category.id}>{category.name} · {category.scope.replace('scope', 'Scope ')}</option>)}
+            </SelectField>
+            <SelectField label="Emission source *" required disabled={!categoryId} value={sourceId} onChange={event => setSourceId(event.target.value)}>
+              <option value="" disabled={!!categoryId && sourceOptions.length === 0}>{!categoryId ? 'Select a category first' : sourceOptions.length ? 'Select a source' : 'No source of this category here'}</option>
+              {sourceOptions.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
+            </SelectField>
+            <div className="record-period-control"><SelectField label="Reporting period *" required value={periodId} onChange={event => { setPeriodId(event.target.value); setFrom(''); setTo(''); }}>
+              <option value="">Select a reporting period</option>
+              {periods.filter(period => period.status === 'Open').map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
+            </SelectField>{selectedPeriod && <div className="record-period-range" aria-live="polite">{selectedPeriod.start} to {selectedPeriod.end}</div>}</div>
+            <InputField label="From *" type="date" required min={selectedPeriod?.start} max={selectedPeriod?.end} value={from}
+              state={from && selectedPeriod && (from < selectedPeriod.start || from > selectedPeriod.end) ? 'invalid' : undefined}
+              message={from && selectedPeriod && (from < selectedPeriod.start || from > selectedPeriod.end) ? 'Choose a date within the reporting period.' : undefined}
+              onChange={event => { setFrom(event.target.value); setNotice(''); }} />
+            <InputField label="To (inclusive) *" type="date" required min={from || selectedPeriod?.start} max={selectedPeriod?.end} value={to}
+              state={to && (to < from || (!!selectedPeriod && to > selectedPeriod.end)) ? 'invalid' : undefined}
+              message={to && to < from ? 'The end date must be on or after the start date.' : to && selectedPeriod && to > selectedPeriod.end ? 'Choose a date within the reporting period.' : undefined}
+              onChange={event => { setTo(event.target.value); setNotice(''); }} />
+            {categoryId && sourceOptions.length === 0 && <p className="record-source-context record-source-empty">{standardLedgerSites.find(site => site.id === facility)?.name} has no {selectedCategory?.name.toLowerCase()} source yet. Ask a Tenant Admin to add it in Emission sources.</p>}
           </div>
         </fieldset>
         <fieldset>
@@ -109,7 +157,7 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
               state={quantity !== '' && !quantityValid ? 'invalid' : undefined}
               message={quantity !== '' && !quantityValid ? 'Enter a quantity greater than zero.' : undefined}
               onChange={event => { setQuantity(event.target.value); setNotice(''); }} />
-            <label className="control">Unit<select aria-label="Activity quantity unit"><option>kg</option></select>
+            <label className="control">Unit *<select aria-label="Activity quantity unit" required value={selectedSource?.unit ?? ''} disabled={!selectedSource}><option value="">Select a source first</option>{selectedSource && <option>{selectedSource.unit}</option>}</select>
             </label>
             <InputField label="Net calorific value · optional" type="number" inputMode="decimal" step="any" value={calorific} placeholder="0.0280"
               state={!calorificValid ? 'invalid' : undefined}
@@ -126,35 +174,34 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
         {calorificChanged && <p className="record-calorific-note">Changed value: provide its source and confirm before submitting.</p>}
         <label className="control">Supporting evidence * <input ref={evidenceInput} type="file" required accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx"
           onChange={event => { const file = event.currentTarget.files?.[0]; setEvidenceName(file?.name ?? ''); }} /></label>
-        <p className="metadata">Demo only: filename and evidence status are saved; the file is not uploaded.</p>
         </div>
-      {!blocked && <div className="record-estimate-inline" aria-live="polite"><div><span>Estimated emissions</span><strong>{valid ? recordTonnes(total) : '—'}</strong><small>tCO₂e · Scope 1</small></div>{valid && <p>Demo estimate · submitted records go to review.</p>}</div>}
+      {!blocked && <div className="record-estimate-inline" aria-live="polite"><div><span>Estimated emissions</span><strong>{valid ? recordTonnes(total) : '—'}</strong><small>tCO₂e · {selectedCategory ? selectedCategory.scope.replace('scope', 'Scope ') : 'Scope —'}</small></div>{valid && <p>Submitted records go to review.</p>}</div>}
         <div className="record-actions">
           <div className="record-action-buttons">
             <Button type="submit" disabled={!valid || sourceRequired || !evidenceName}>
               {calorificChanged ? 'Confirm and submit record' : 'Submit for review'}
             </Button>
             <Button variant="secondary" onClick={() => {
-              const snapshot = { date, facility, quantity, calorific, valueSource };
+              const snapshot = { from, to, periodId, facility, categoryId, sourceId, quantity, calorific, valueSource };
               setDraft(snapshot);
               try {
                 sessionStorage.setItem(draftKey, JSON.stringify(snapshot));
-                setNotice('Sample draft saved for this browser session.');
+                setNotice('Draft saved for this browser session.');
               } catch {
                 setNotice('Draft saved on this page. Browser storage is unavailable.');
               }
             }}>Save as draft</Button>
             {draft && <Button variant="tertiary" onClick={() => {
               setQuantity(draft.quantity);
-              setDate(draft.date);
+              setFrom(draft.from); setTo(draft.to); setPeriodId(draft.periodId);
               setFacility(draft.facility);
+              setCategoryId(draft.categoryId); setSourceId(draft.sourceId);
               setCalorific(draft.calorific);
               setValueSource(draft.valueSource);
               setSigned(false);
               setNotice('Draft restored.');
             }}>Restore draft</Button>}
           </div>
-          <ActionLink href="#records">View activity records</ActionLink>
           <span className="metadata record-action-status" role="status">{notice}</span>
         </div>
       </form>

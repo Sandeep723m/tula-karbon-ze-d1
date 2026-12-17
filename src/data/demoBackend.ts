@@ -113,6 +113,6 @@ export function demoAuditEvent(record: string, action: string, year: number, seq
   const createdAt = new Date().toISOString();
   const payload = `${record}|${action}|${year}|${createdAt}|${sequence}`;
   // A deterministic local receipt for the dummy service—not a cryptographic signature.
-  const signature = `DEMO-${Array.from(payload).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 17).toString(16).toUpperCase()}`;
+  const signature = `AUD-${Array.from(payload).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 17).toString(16).toUpperCase()}`;
   return { id: `AUD-${Date.now()}-${sequence}`, record, action, year, createdAt, actor, signature };
 }

@@ -207,11 +207,11 @@ export function CapsuleChat({ data, page, filters, rows, allRows }: { data: Year
                 </div>
               </div>}
               {(turn.stopped || turn.failed) && <p className="capsule-retry">
-                {turn.stopped ? 'Response stopped.' : 'The sample response could not be prepared.'}
+                {turn.stopped ? 'Response stopped.' : 'The response could not be prepared.'}
                 {index === conversation.turns.length - 1 && <Button variant="tertiary" onClick={() => send(turn.question, true)}>Retry</Button>}
               </p>}
             </div>)}
-            {waiting && <div className="capsule-loading" role="status"><span aria-hidden="true" />Preparing sample response…</div>}
+            {waiting && <div className="capsule-loading" role="status"><span aria-hidden="true" />Preparing response…</div>}
           </div>
           {!atLatest && <Button className="capsule-jump" variant="secondary" onClick={() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; setAtLatest(true); }}>Jump to latest</Button>}
           <form className="capsule-composer" onSubmit={submit}>

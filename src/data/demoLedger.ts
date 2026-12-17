@@ -10,29 +10,25 @@ export const standardLedgerSites = [
   { id: 'west', name: 'ZET', code: 'T1', location: 'Hyderabad', organisation: 'Zenith Testing', status: 'Active' },
   { id: 'test-bw', name: 'TEST', code: 'BW', location: 'Hyderabad', organisation: 'Zenith Testing', status: 'Active' },
 ] as const;
-export const approvalLedgerSites = Array.from({ length: 17 }, (_, index) => ({
-  id: `qa-facility-${index + 4}` as const,
-  name: `Sample Facility ${index + 4}`,
-  code: `S${index + 4}`,
-  location: 'Sample location',
-  organisation: 'UI Test Facilities',
-  status: 'Active',
-}));
-export const ledgerSites = [...standardLedgerSites, ...approvalLedgerSites] as const;
+export const ledgerSites = standardLedgerSites;
 export const ledgerSources = [
-  { id: 'fuel', name: 'Stationary fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'DEMO-FUEL-01' },
-  { id: 'fleet', name: 'Owned fleet fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'DEMO-FLEET-01' },
-  { id: 'grid', name: 'Purchased electricity', scope: 'scope2', category: '', origin: 'Grid', factor: 'DEMO-GRID-01' },
-  { id: 'heat', name: 'Purchased heat', scope: 'scope2', category: '', origin: 'Grid', factor: 'DEMO-HEAT-01' },
-  { id: 'freight', name: 'Upstream freight', scope: 'scope3', category: 'Category 4', origin: 'Value chain', factor: 'DEMO-FREIGHT-01' },
-  { id: 'materials', name: 'Purchased materials', scope: 'scope3', category: 'Category 1', origin: 'Value chain', factor: 'DEMO-MATERIAL-01' },
-  { id: 'travel', name: 'Business travel', scope: 'scope3', category: 'Category 6', origin: 'Value chain', factor: 'DEMO-TRAVEL-01' },
-  { id: 'waste', name: 'Waste generated in operations', scope: 'scope3', category: 'Category 5', origin: 'Value chain', factor: 'DEMO-WASTE-01' },
+  { id: 'fuel', name: 'Stationary fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'TC-FUEL-01' },
+  { id: 'fleet', name: 'Owned fleet fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'TC-FLEET-01' },
+  { id: 'grid', name: 'Purchased electricity', scope: 'scope2', category: '', origin: 'Grid', factor: 'TC-GRID-01' },
+  { id: 'heat', name: 'Purchased heat', scope: 'scope2', category: '', origin: 'Grid', factor: 'TC-HEAT-01' },
+  { id: 'freight', name: 'Upstream freight', scope: 'scope3', category: 'Category 4', origin: 'Value chain', factor: 'TC-FREIGHT-01' },
+  { id: 'materials', name: 'Purchased materials', scope: 'scope3', category: 'Category 1', origin: 'Value chain', factor: 'TC-MATERIAL-01' },
+  { id: 'travel', name: 'Business travel', scope: 'scope3', category: 'Category 6', origin: 'Value chain', factor: 'TC-TRAVEL-01' },
+  { id: 'waste', name: 'Waste generated in operations', scope: 'scope3', category: 'Category 5', origin: 'Value chain', factor: 'TC-WASTE-01' },
 ] as const;
 
 export type DemoRecord = {
   id: string;
   date: string;
+  reportingYear?: number;
+  periodStart?: string;
+  periodEnd?: string;
+  category?: string;
   site: typeof ledgerSites[number]['id'];
   source: typeof ledgerSources[number]['id'];
   location: number;
@@ -103,13 +99,13 @@ export const seedDemoLedger: DemoRecord[] = [2022, ...REPORTING_YEARS].flatMap(y
         const evidence = sequence % 11 !== 0;
         const status: LedgerStatus = !evidence ? 'Draft' : sequence % 7 === 0 ? 'Estimated' : sequence % 5 === 0 ? 'Awaiting review' : 'Approved';
         return {
-          id: `DEMO-${year}-${monthCode}-${sourceIndex + 1}${siteIndex + 1}`,
+          id: `ACT-${year}-${monthCode}-${sourceIndex + 1}${siteIndex + 1}`,
           date: `${year}-${monthCode}-${siteIndex ? '21' : '08'}`,
           site: site.id, source: source.id, location: asTonnes(split(amount, siteIndex)),
           market: source.scope === 'scope2' ? asTonnes(split(market, siteIndex)) : undefined,
           biogenicMemo: source.scope === 'scope1' ? asTonnes(split(memo, siteIndex)) : undefined,
           status, evidence, method: source.id === 'materials' ? 'Spend-based' : 'Activity-based',
-          run: `DEMO-RUN-${year}-${monthCode}`,
+          run: `CALC-${year}-${monthCode}`,
         };
       });
     });
@@ -120,7 +116,10 @@ export function filterLedger(rows: DemoRecord[], filters: LedgerFilters) {
   const from = filters.from || `${filters.year}-01-01`;
   const to = filters.to || `${filters.year}-12-31`;
   return rows.filter(row => {
-    if (row.date < from || row.date > to) return false;
+    if (row.reportingYear !== undefined && row.reportingYear !== filters.year) return false;
+    const recordFrom = row.periodStart ?? row.date;
+    const recordTo = row.periodEnd ?? row.date;
+    if (recordFrom > to || recordTo < from) return false;
     const site = siteFor(row);
     const source = sourceFor(row);
     return (!filters.organisation || site.organisation === filters.organisation) &&
@@ -228,17 +227,17 @@ export function downloadLedger(rows: DemoRecord[], filters: LedgerFilters, filin
   const csv = [
     ['Record', 'Date', 'Organisation', 'Facility', 'Source', 'Scope', 'Scope 3 category', 'Scope 2 basis', 'tCO2e', 'Biogenic CO2 memo t', 'Status', 'Evidence', 'Evidence filename', 'Calculation method', 'Factor reference', 'Run', 'Reporting context', 'Dataset'],
     ...rows.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name, scopeName(sourceFor(row).scope),
-      sourceFor(row).category, filters.basis, tonnesFor(row, filters.basis), row.biogenicMemo, row.status, row.evidence ? 'Demo linked' : 'Missing', row.evidenceName ?? '', row.method, sourceFor(row).factor + ' v1', row.run,
-      `${filingState ? filingState + ' · ' : ''}${filters.from || filters.year + '-01-01'} to ${filters.to || filters.year + '-12-31'}`, 'Demo data']),
+      sourceFor(row).category, filters.basis, tonnesFor(row, filters.basis), row.biogenicMemo, row.status, row.evidence ? 'Linked' : 'Missing', row.evidenceName ?? '', row.method, sourceFor(row).factor + ' v1', row.run,
+      `${filingState ? filingState + ' · ' : ''}${filters.from || filters.year + '-01-01'} to ${filters.to || filters.year + '-12-31'}`, 'Inventory data']),
     ...excluded.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name,
       scopeName(sourceFor(row).scope), sourceFor(row).category, filters.basis, '', '', row.status, '', '', '', '', row.run,
-      row.status === 'Returned' ? 'Excluded: returned' : 'Excluded: result unavailable for selected basis', 'Demo data']),
-    ['Total', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', '', filingState, 'Demo data'],
+      row.status === 'Returned' ? 'Excluded: returned' : 'Excluded: result unavailable for selected basis', 'Inventory data']),
+    ['Total', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', '', filingState, 'Inventory data'],
   ].map(row => row.map(escape).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = `tula-demo-${filing ? 'approved-inventory' : 'activity'}-${filters.year}.csv`;
+  link.download = `tula-${filing ? 'approved-inventory' : 'activity'}-${filters.year}.csv`;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }

@@ -144,7 +144,7 @@ export const LiveEmissionsCard: React.FC<LiveEmissionsCardProps> = ({ data, glob
             </div>
           )}
 
-          <svg viewBox="0 0 240 96" className="w-full h-[132px] overflow-visible" role="group" aria-label="Illustrative 24-hour emissions profile">
+          <svg viewBox="0 0 240 96" className="w-full h-[132px] overflow-visible" role="group" aria-label="24-hour emissions profile">
             <defs>
               <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#5625B8" />

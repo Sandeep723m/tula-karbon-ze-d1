@@ -3,7 +3,7 @@ import { ledgerSites, seedDemoLedger, type DemoRecord } from './demoLedger';
 export const approvalYear = 2024;
 
 export const approvalScenarios = [
-  ['standard', 'Standard demo'],
+  ['standard', 'Standard'],
   ['complete', 'Complete inventory'],
   ['day-one', 'Day one'],
   ['partial', 'Mid-period'],

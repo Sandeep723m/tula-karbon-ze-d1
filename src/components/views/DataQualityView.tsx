@@ -11,25 +11,25 @@ interface DataQualityViewProps {
 }
 
 const statusStyles = {
-  approved: { color: '#15803D', badge: 'bg-[#ECFDF3] text-[#15803D] border-[#BBF7D0]', label: 'Ready' },
-  warning: { color: '#D97706', badge: 'bg-[#FEF3C7] text-[#B45309] border-[#FDE68A]', label: 'Review' },
-  submitted: { color: '#5625B8', badge: 'bg-[#F1EDFF] text-[#5625B8] border-[#D9CFFA]', label: 'In Progress' }
+  approved: { color: 'var(--status-success)', badge: 'bg-[var(--status-success-surface)] text-[var(--status-success)] border-[var(--status-success-border)]', label: 'Ready' },
+  warning: { color: 'var(--status-warning)', badge: 'bg-[var(--status-warning-surface)] text-[var(--status-warning-ink)] border-[var(--status-warning-border)]', label: 'Review' },
+  submitted: { color: 'var(--action-primary)', badge: 'bg-[var(--surface-selected)] text-[var(--action-primary)] border-[var(--border-selected)]', label: 'In Progress' }
 };
 
 export const DataQualityView: React.FC<DataQualityViewProps> = ({ data }) => {
   const reduceMotion = useReducedMotion();
 
   const methodSplit = [
-    { label: 'Activity-based', pct: 62, color: '#5625B8' },
-    { label: 'Spend-based', pct: 24, color: '#F46A1F' },
-    { label: 'Supplier-specific', pct: 14, color: '#238C78' }
+    { label: 'Activity-based', pct: 62, color: 'var(--action-primary)' },
+    { label: 'Spend-based', pct: 24, color: 'var(--brand-orange)' },
+    { label: 'Supplier-specific', pct: 14, color: 'var(--chart-teal)' }
   ];
 
   const ledgerChecks = [
     { metric: 'Missing activity records', value: '52', scope: 'Utility & Freight Q4', action: 'Sync ERP', state: 'warning' },
     { metric: 'Missing evidence docs', value: '83', scope: 'Scope 3 Logistics', action: 'Request PDFs', state: 'warning' },
     { metric: 'Validation flags', value: '7', scope: 'Unit mismatch', action: 'Resolve', state: 'warning' },
-    { metric: 'Inventory snapshot', value: `FY ${data.year}`, scope: 'Illustrative sample', action: 'View', state: 'ok' }
+    { metric: 'Inventory snapshot', value: `FY ${data.year}`, scope: 'Current inventory', action: 'View', state: 'ok' }
   ];
 
   return (
@@ -45,21 +45,21 @@ export const DataQualityView: React.FC<DataQualityViewProps> = ({ data }) => {
           return (
             <div key={m.id} className="glass-card-top p-4 flex flex-col justify-between">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-[#15131A]">{m.label}</span>
-                <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${st.badge}`}>{st.label}</span>
+                <span className="text-[length:var(--font-body)] font-semibold text-[var(--text-primary)]">{m.label}</span>
+                <span className={`text-[length:var(--font-overline)] font-semibold px-2 py-0.5 rounded-full border ${st.badge}`}>{st.label}</span>
               </div>
 
               <div className="my-3 flex items-center justify-between gap-3">
                 <div>
-                  <div className="font-data text-[30px] font-semibold text-[#15131A] leading-none">{m.percent}%</div>
-                  <div className="mt-1 font-data text-[10px] text-[#667085]">
+                  <div className="font-data text-[length:var(--font-kpi)] font-semibold text-[var(--text-primary)] leading-none">{m.percent}%</div>
+                  <div className="mt-1 font-data text-[length:var(--font-overline)] text-[var(--text-secondary)]">
                     {m.numerator.toLocaleString()} / {m.denominator.toLocaleString()}
                   </div>
                 </div>
                 <MicroDotMatrix percent={m.percent} color={st.color} />
               </div>
 
-              <div className="pt-2.5 border-t border-[#E5E0EA] text-[10px] text-[#667085]">{m.detail}</div>
+              <div className="pt-2.5 border-t border-[var(--border-subtle)] text-[length:var(--font-overline)] text-[var(--text-secondary)]">{m.detail}</div>
             </div>
           );
         })}
@@ -80,23 +80,23 @@ export const DataQualityView: React.FC<DataQualityViewProps> = ({ data }) => {
           <AnalyticsCard title="Reporting Readiness & Exceptions">
             <div className="space-y-2.5">
               {ledgerChecks.map((row) => (
-                <div key={row.metric} className="rounded-xl border border-[#E5E0EA] bg-white/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[12px]">
+                <div key={row.metric} className="rounded-xl border border-[var(--border-subtle)] bg-white/70 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[length:var(--font-body)]">
                   <div className="flex items-center gap-2.5">
                     {row.state === 'ok' ? (
-                      <CheckCircle2 className="w-4 h-4 text-[#15803D] shrink-0" />
+                      <CheckCircle2 className="w-4 h-4 text-[var(--status-success)] shrink-0" />
                     ) : (
-                      <FileWarning className="w-4 h-4 text-[#D97706] shrink-0" />
+                      <FileWarning className="w-4 h-4 text-[var(--status-warning)] shrink-0" />
                     )}
                     <div>
-                      <div className="font-semibold text-[#15131A]">{row.metric}</div>
-                      <div className="text-[10px] text-[#667085]">{row.scope}</div>
+                      <div className="font-semibold text-[var(--text-primary)]">{row.metric}</div>
+                      <div className="text-[length:var(--font-overline)] text-[var(--text-secondary)]">{row.scope}</div>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-3">
-                    <span className="font-data font-semibold text-[#15131A]">{row.value}</span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-md bg-[#F7F5F2] border border-[#D8D2DF] text-[#494454] inline-flex items-center gap-1">
-                      {row.state === 'ok' ? <ShieldCheck className="w-3 h-3 text-[#15803D]" /> : <Clock className="w-3 h-3 text-[#D97706]" />}
+                    <span className="font-data font-semibold text-[var(--text-primary)]">{row.value}</span>
+                    <span className="text-[length:var(--font-overline)] px-2 py-0.5 rounded-md bg-[var(--surface-subtle)] border border-[var(--border-control)] text-[var(--text-secondary)] inline-flex items-center gap-1">
+                      {row.state === 'ok' ? <ShieldCheck className="w-3 h-3 text-[var(--status-success)]" /> : <Clock className="w-3 h-3 text-[var(--status-warning)]" />}
                       {row.action}
                     </span>
                   </div>

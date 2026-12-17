@@ -23,9 +23,9 @@ export type ChartSeries = {
 
 export function ChartStatus({ state, message, onRetry }: { state: 'loading' | 'empty' | 'error'; message?: string; onRetry?: () => void }) {
   const reduceMotion = useReducedMotion();
-  if (state === 'loading') return <div role="status" className="flex items-center gap-3 rounded-xl border border-[#E7E8ED] bg-white/45 p-4 text-[12px] text-[#62636D]"><LoaderCircle className={`h-4 w-4 text-[#6248D5] ${reduceMotion ? '' : 'animate-spin'}`}/><span>{message ?? 'Loading chart data…'}</span></div>;
-  if (state === 'empty') return <div className="flex items-center gap-3 rounded-xl border border-dashed border-[#C8C8D0] bg-white/35 p-4 text-[12px] text-[#62636D]"><Inbox className="h-4 w-4 text-[#878891]"/><span>{message ?? 'No records are available for this period.'}</span></div>;
-  return <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-[#FECACA] bg-[#FEF2F2]/75 p-3 text-[12px] text-[#991B1B]"><div className="flex items-center gap-2"><AlertCircle className="h-4 w-4"/><span>{message ?? 'Chart data could not be loaded.'}</span></div>{onRetry && <button type="button" onClick={onRetry} className="inline-flex items-center gap-1.5 rounded-lg border border-[#FECACA] bg-white/80 px-2.5 py-1.5 font-medium hover:bg-white"><RotateCcw className="h-3 w-3"/>Retry</button>}</div>;
+  if (state === 'loading') return <div role="status" className="flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-white/45 p-4 text-[length:var(--font-caption)] text-[var(--text-secondary)]"><LoaderCircle className={`h-4 w-4 text-[var(--action-primary)] ${reduceMotion ? '' : 'animate-spin'}`}/><span>{message ?? 'Loading chart data…'}</span></div>;
+  if (state === 'empty') return <div className="flex items-center gap-3 rounded-xl border border-dashed border-[var(--border-control)] bg-white/35 p-4 text-[length:var(--font-caption)] text-[var(--text-secondary)]"><Inbox className="h-4 w-4 text-[var(--text-tertiary)]"/><span>{message ?? 'No records are available for this period.'}</span></div>;
+  return <div role="alert" className="flex items-center justify-between gap-3 rounded-xl border border-[var(--status-error-border)] bg-[var(--status-error-surface)]/75 p-3 text-[length:var(--font-caption)] text-[var(--status-error)]"><div className="flex items-center gap-2"><AlertCircle className="h-4 w-4"/><span>{message ?? 'Chart data could not be loaded.'}</span></div>{onRetry && <button type="button" onClick={onRetry} className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--status-error-border)] bg-white/80 px-2.5 py-1.5 font-medium hover:bg-white"><RotateCcw className="h-3 w-3"/>Retry</button>}</div>;
 }
 
 type ChartDataProps = {
@@ -48,11 +48,11 @@ const focusNeighbor = (event: React.KeyboardEvent<SVGGElement>, offset: -1 | 1) 
 function ChartTooltip({ label, value, unit = '', source, comparison }: ChartDataProps & { value: string | number }) {
   const reduceMotion = useReducedMotion();
   return (
-    <motion.div role="tooltip" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.14 }} className="pointer-events-none absolute left-1/2 top-0 z-20 min-w-[150px] -translate-x-1/2 -translate-y-2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 text-[11px] shadow-[0_8px_24px_rgba(24,24,27,.12)] backdrop-blur-md">
-      <div className="font-semibold text-[#18181B]">{label}</div>
-      <div className="mt-0.5 font-data text-[#42434B]">{value} {unit}</div>
-      {source && <div className="mt-0.5 text-[#62636D]">Source: {source}</div>}
-      {comparison && <div className="mt-0.5 text-[#62636D]">{comparison}</div>}
+    <motion.div role="tooltip" initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.14 }} className="pointer-events-none absolute left-1/2 top-0 z-20 min-w-[150px] -translate-x-1/2 -translate-y-2 rounded-xl border border-white/80 bg-white/95 px-3 py-2 text-[length:var(--font-overline)] shadow-[0_8px_24px_rgba(24,24,27,.12)] backdrop-blur-md">
+      <div className="font-semibold text-[var(--text-primary)]">{label}</div>
+      <div className="mt-0.5 font-data text-[var(--text-secondary)]">{value} {unit}</div>
+      {source && <div className="mt-0.5 text-[var(--text-secondary)]">Source: {source}</div>}
+      {comparison && <div className="mt-0.5 text-[var(--text-secondary)]">{comparison}</div>}
     </motion.div>
   );
 }
@@ -99,14 +99,14 @@ export function DotMatrixChart({
         }} className="cursor-pointer outline-none focus-visible:outline-none">
           {Array.from({ length: rows }, (_, row) => {
             const on = row >= rows - activeRows;
-            return <motion.circle key={row} cx={cx} cy={viewHeight - 12 - row * 22} r={5.4} fill={on ? color : 'var(--chart-inactive)'} opacity={dim ? (on ? 0.28 : 0.18) : on ? 1 : 0.8} initial={reduceMotion ? false : { scale: 0.65, opacity: 0 }} animate={{ scale: 1, opacity: dim ? (on ? 0.28 : 0.18) : on ? 1 : 0.8 }} transition={{ duration: reduceMotion ? 0 : 0.28, delay: reduceMotion ? 0 : index * 0.018 + row * 0.006 }} className="focus:stroke-[#18181B] focus:stroke-2" />;
+            return <motion.circle key={row} cx={cx} cy={viewHeight - 12 - row * 22} r={5.4} fill={on ? color : 'var(--chart-inactive)'} opacity={dim ? (on ? 0.28 : 0.18) : on ? 1 : 0.8} initial={reduceMotion ? false : { scale: 0.65, opacity: 0 }} animate={{ scale: 1, opacity: dim ? (on ? 0.28 : 0.18) : on ? 1 : 0.8 }} transition={{ duration: reduceMotion ? 0 : 0.28, delay: reduceMotion ? 0 : index * 0.018 + row * 0.006 }} className="focus:stroke-[var(--text-primary)] focus:stroke-2" />;
           })}
         </g>;
       })}
     </svg>
     <div className="mt-1.5 grid text-center" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>
       {data.map((point, index) => (
-        <span key={point.label} className={`text-[10px] font-data ${activeIndex === index ? 'text-[#5625B8] font-semibold' : 'text-[#85808D]'}`}>
+        <span key={point.label} className={`text-[length:var(--font-overline)] font-data ${activeIndex === index ? 'text-[var(--action-primary)] font-semibold' : 'text-[var(--text-tertiary)]'}`}>
           {point.label}
         </span>
       ))}
@@ -145,7 +145,7 @@ export function StripedBarChart({
         const id = `${patternBaseId}-${item.id}`;
         return <pattern key={id} id={id} width={item.pattern === 'hatch' ? 7 : 6} height={item.pattern === 'hatch' ? 7 : 6} patternUnits="userSpaceOnUse" patternTransform={item.pattern === 'solid' ? undefined : 'rotate(38)'}>
           <rect width="100%" height="100%" fill={item.color} />
-          {item.pattern !== 'solid' && <rect width={item.pattern === 'hatch' ? 2 : 1.5} height="100%" fill={index % 2 ? '#FFFFFF' : '#FFFFFF'} opacity={item.pattern === 'hatch' ? 0.65 : 0.45} />}
+          {item.pattern !== 'solid' && <rect width={item.pattern === 'hatch' ? 2 : 1.5} height="100%" fill={index % 2 ? 'var(--surface-page)' : 'var(--surface-page)'} opacity={item.pattern === 'hatch' ? 0.65 : 0.45} />}
         </pattern>;
       })}</defs>
       {[0, 0.5, 1].map((ratio) => <line key={ratio} x1="0" x2={width} y1={height * ratio} y2={height * ratio} stroke="var(--chart-grid)" strokeDasharray={ratio === 1 ? undefined : '4 6'} />)}
@@ -163,19 +163,19 @@ export function StripedBarChart({
             const barHeight = Math.max(0, (value / max) * (height - 8));
             const x = startX + seriesIndex * (barWidth + gap);
             const id = `${patternBaseId}-${item.id}`;
-            return <motion.rect key={item.id} x={x} width={barWidth} rx={Math.min(4, barWidth / 3)} fill={`url(#${id})`} initial={reduceMotion ? false : { y: height, height: 0, opacity: 0 }} animate={{ y: height - barHeight, height: barHeight, opacity: dim ? 0.28 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.025 + seriesIndex * 0.03 }} className="focus:stroke-[#18181B] focus:stroke-2" />;
+            return <motion.rect key={item.id} x={x} width={barWidth} rx={Math.min(4, barWidth / 3)} fill={`url(#${id})`} initial={reduceMotion ? false : { y: height, height: 0, opacity: 0 }} animate={{ y: height - barHeight, height: barHeight, opacity: dim ? 0.28 : 1 }} transition={{ duration: reduceMotion ? 0 : 0.55, delay: reduceMotion ? 0 : index * 0.025 + seriesIndex * 0.03 }} className="focus:stroke-[var(--text-primary)] focus:stroke-2" />;
           })}
           <rect x={index * cell} y="0" width={cell} height={height} fill="transparent" />
         </g>;
       })}
     </svg>
-    {showLabels && <div className="grid mt-1 text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[10px] cursor-pointer ${activeIndex === index ? 'bg-[#F1EDFF] text-[#6248D5] font-semibold' : 'text-[#62636D]'}`}>{label}</button>)}</div>}
-    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[10px] text-[#62636D]"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</span>)}</div>
+    {showLabels && <div className="grid mt-1 text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[length:var(--font-overline)] cursor-pointer ${activeIndex === index ? 'bg-[var(--surface-selected)] text-[var(--action-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>{label}</button>)}</div>}
+    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[length:var(--font-overline)] text-[var(--text-secondary)]"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</span>)}</div>
   </div>;
 }
 
 export function HatchedColumns(props: Omit<React.ComponentProps<typeof StripedBarChart>, 'series' | 'labels'> & { data: ChartPoint[]; color?: string }) {
-  const { data, color = '#4268D4', ...rest } = props;
+  const { data, color = 'var(--action-primary)', ...rest } = props;
   return <StripedBarChart {...rest} labels={data.map((point) => point.label)} series={[{ id: 'hatched', label: 'Emissions', color, values: data.map((point) => point.value), pattern: 'hatch', sources: data.map((point) => point.source), comparisons: data.map((point) => point.comparison) }]} />;
 }
 
@@ -193,7 +193,7 @@ export function CapsuleDivergingChart({ data, unit = 'tCO₂e' }: { data: ChartP
   return <div className="relative pt-8" onMouseLeave={() => setHovered(null)}>
     {activeIndex !== null && <ChartTooltip {...data[activeIndex]} value={`${data[activeIndex].value > 0 ? '+' : ''}${data[activeIndex].value.toLocaleString()}`} unit={data[activeIndex].unit ?? unit} />}
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible" role="group" aria-label="Diverging chart, values above zero increase and values below zero are reductions">
-      {[0, baseline, height].map((y) => <line key={y} x1="0" x2={width} y1={y} y2={y} stroke={y === baseline ? '#AAA6B0' : '#E7E8ED'} strokeDasharray={y === baseline ? undefined : '4 6'} />)}
+      {[0, baseline, height].map((y) => <line key={y} x1="0" x2={width} y1={y} y2={y} stroke={y === baseline ? 'var(--chart-axis)' : 'var(--border-subtle)'} strokeDasharray={y === baseline ? undefined : '4 6'} />)}
       {data.map((point, index) => {
         const capsuleHeight = Math.max(5, Math.abs(point.value) / max * (baseline - 14));
         const x = index * cell + cell / 2;
@@ -204,13 +204,13 @@ export function CapsuleDivergingChart({ data, unit = 'tCO₂e' }: { data: ChartP
           if (event.key === 'ArrowRight') focusNeighbor(event, 1);
           if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setSelected(selected === index ? null : index); }
         }} className="cursor-pointer outline-none focus-visible:outline-none">
-          <motion.rect x={x - Math.min(15, cell * 0.22)} width={Math.min(30, cell * 0.44)} rx={Math.min(15, cell * 0.22)} fill={point.value > 0 ? 'var(--chart-rose-500)' : point.value < 0 ? 'var(--chart-teal-700)' : '#A7A5AE'} initial={reduceMotion ? false : { opacity: 0.3, scaleY: 0.25 }} animate={{ y, height: capsuleHeight, opacity: dim ? 0.3 : 1, scaleY: 1 }} style={{ transformOrigin: point.value >= 0 ? 'center bottom' : 'center top' }} transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : index * 0.025 }} className="focus:stroke-[#18181B] focus:stroke-2" />
+          <motion.rect x={x - Math.min(15, cell * 0.22)} width={Math.min(30, cell * 0.44)} rx={Math.min(15, cell * 0.22)} fill={point.value > 0 ? 'var(--chart-rose-500)' : point.value < 0 ? 'var(--chart-teal-700)' : 'var(--text-tertiary)'} initial={reduceMotion ? false : { opacity: 0.3, scaleY: 0.25 }} animate={{ y, height: capsuleHeight, opacity: dim ? 0.3 : 1, scaleY: 1 }} style={{ transformOrigin: point.value >= 0 ? 'center bottom' : 'center top' }} transition={{ duration: reduceMotion ? 0 : 0.35, delay: reduceMotion ? 0 : index * 0.025 }} className="focus:stroke-[var(--text-primary)] focus:stroke-2" />
           <rect x={index * cell} y="0" width={cell} height={height} fill="transparent" />
         </g>;
       })}
     </svg>
-    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>{data.map((point, index) => <button key={point.label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[10px] cursor-pointer ${activeIndex === index ? 'bg-[#F1EDFF] text-[#6248D5] font-semibold' : 'text-[#62636D]'}`}>{point.label}</button>)}</div>
-    <div className="mt-2 flex items-center gap-3 text-[10px] text-[#667085]">
+    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>{data.map((point, index) => <button key={point.label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[length:var(--font-overline)] cursor-pointer ${activeIndex === index ? 'bg-[var(--surface-selected)] text-[var(--action-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>{point.label}</button>)}</div>
+    <div className="mt-2 flex items-center gap-3 text-[length:var(--font-overline)] text-[var(--text-secondary)]">
       <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[var(--chart-rose-500)]" />Increase</span>
       <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-full bg-[var(--chart-teal-700)]" />Reduction</span>
     </div>
@@ -231,8 +231,8 @@ export function SegmentedRadialGauge({ value, max = 100, segments = 36, color = 
         const active = index < activeCount;
         return <motion.path key={index} d={describeArc(cx, cy, radius, start, end)} fill="none" stroke={active ? color : 'var(--chart-inactive)'} strokeWidth="13" strokeLinecap="round" initial={reduceMotion ? false : { pathLength: 0, opacity: 0.25 }} animate={{ pathLength: 1, opacity: active ? 1 : 0.88 }} transition={{ duration: reduceMotion ? 0 : 0.45, delay: reduceMotion ? 0 : index * 0.012 }} />;
       })}
-      <text x={cx} y="126" textAnchor="middle" fill="#18181B" fontSize="33" fontWeight="650">{value}{unit === '%' ? '%' : ''}</text>
-      <text x={cx} y="145" textAnchor="middle" fill="#62636D" fontSize="11">{label}</text>
+      <text x={cx} y="126" textAnchor="middle" fill="var(--text-primary)" fontSize="var(--font-chart-value)" fontWeight="650">{value}{unit === '%' ? '%' : ''}</text>
+      <text x={cx} y="145" textAnchor="middle" fill="var(--text-secondary)" fontSize="var(--font-overline)">{label}</text>
     </svg>
   </div>;
 }
@@ -252,10 +252,10 @@ export function SegmentedDonut({ data, totalLabel, unit = '' }: { data: { label:
         position += angle;
         return <path key={point.label} d={path} fill="none" stroke={point.color} strokeWidth="28" strokeLinecap="round" opacity={active !== null && active !== index ? 0.28 : 1} tabIndex={0} role="button" aria-label={`${point.label}: ${point.value.toLocaleString()} ${unit}, ${Math.round(point.value / Math.max(total, 1) * 100)}%`} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} className="cursor-pointer transition-opacity duration-150 focus:stroke-[34]" />;
       })}
-      <text x="110" y="104" textAnchor="middle" fill="#18181B" fontSize="25" fontWeight="650">{total.toLocaleString()}</text>
-      {totalLabel && <text x="110" y="126" textAnchor="middle" fill="#62636D" fontSize="11">{totalLabel}</text>}
+      <text x="110" y="104" textAnchor="middle" fill="var(--text-primary)" fontSize="var(--font-chart-total)" fontWeight="650">{total.toLocaleString()}</text>
+      {totalLabel && <text x="110" y="126" textAnchor="middle" fill="var(--text-secondary)" fontSize="var(--font-overline)">{totalLabel}</text>}
     </svg>
-    <div className="mt-2 flex flex-wrap justify-center gap-2">{data.map((point, index) => <button key={point.label} type="button" onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/55 px-2 py-1 text-[10px] text-[#42434B]"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: point.color }} />{point.label} · {Math.round(point.value / Math.max(total, 1) * 100)}%</button>)}</div>
+    <div className="mt-2 flex flex-wrap justify-center gap-2">{data.map((point, index) => <button key={point.label} type="button" onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} className="inline-flex items-center gap-1 rounded-full border border-white/80 bg-white/55 px-2 py-1 text-[length:var(--font-overline)] text-[var(--text-secondary)]"><i className="h-2 w-2 rounded-full" style={{ backgroundColor: point.color }} />{point.label} · {Math.round(point.value / Math.max(total, 1) * 100)}%</button>)}</div>
   </div>;
 }
 
@@ -272,18 +272,18 @@ export function ConnectedStackedArea({ labels, series, unit = 'tCO₂e' }: { lab
   return <div className="relative pt-8" onMouseLeave={() => setActive(null)}>
     {active !== null && <ChartTooltip label={labels[active]} value={series.map((s) => `${s.label}: ${s.values[active].toLocaleString()} ${unit}`).join(' · ')} source={Array.from(new Set(series.map((s) => s.source).filter(Boolean))).join(', ') || undefined} comparison="Stacked scope totals" />}
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="group" aria-label="Connected stacked areas by reporting period">
-      {[0, 0.5, 1].map((ratio) => <line key={ratio} x1="0" x2={width} y1={height * ratio} y2={height * ratio} stroke="#E7E8ED" strokeDasharray="4 6"/>)}
+      {[0, 0.5, 1].map((ratio) => <line key={ratio} x1="0" x2={width} y1={height * ratio} y2={height * ratio} stroke="var(--border-subtle)" strokeDasharray="4 6"/>)}
       {bands.map(({ item, lower, upper }) => {
         const upperPoints = upper.map((value, index) => [xs[index], height - value / max * (height - 12)]);
         const lowerPoints = lower.map((value, index) => [xs[index], height - value / max * (height - 12)]).reverse();
         const path = `M ${upperPoints.map(([x, y]) => `${x} ${y}`).join(' L ')} L ${lowerPoints.map(([x, y]) => `${x} ${y}`).join(' L ')} Z`;
         return <path key={item.id} d={path} fill={item.color} fillOpacity=".72" stroke={item.color} strokeWidth="1.5" />;
       })}
-      {xs.map((x, index) => <line key={index} x1={x} x2={x} y1="0" y2={height} stroke={active === index ? '#6248D5' : 'transparent'} strokeDasharray="3 4" onMouseEnter={() => setActive(index)} />)}
+      {xs.map((x, index) => <line key={index} x1={x} x2={x} y1="0" y2={height} stroke={active === index ? 'var(--action-primary)' : 'transparent'} strokeDasharray="3 4" onMouseEnter={() => setActive(index)} />)}
       {xs.map((x, index) => <rect key={`hit-${index}`} x={x - width / labels.length / 2} y="0" width={width / labels.length} height={height} fill="transparent" tabIndex={0} role="button" aria-label={`${labels[index]}: ${series.map((s) => `${s.label} ${s.values[index].toLocaleString()} ${unit}`).join(', ')}`} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} />)}
     </svg>
-    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} className="text-[10px] text-[#62636D]">{label}</button>)}</div>
-    <div className="mt-2 flex flex-wrap gap-3">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[10px] text-[#62636D]"><i className="h-2 w-2 rounded-sm" style={{ background: item.color }}/>{item.label}</span>)}</div>
+    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} className="text-[length:var(--font-overline)] text-[var(--text-secondary)]">{label}</button>)}</div>
+    <div className="mt-2 flex flex-wrap gap-3">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[length:var(--font-overline)] text-[var(--text-secondary)]"><i className="h-2 w-2 rounded-sm" style={{ background: item.color }}/>{item.label}</span>)}</div>
   </div>;
 }
 
@@ -296,7 +296,7 @@ export function RoundedBubblePlot({ data, xLabel, yLabel }: { data: { label: str
   return <div className="relative pt-8" onMouseLeave={() => setActive(null)}>
     {active !== null && <ChartTooltip label={data[active].label} value={`${xLabel}: ${data[active].x.toLocaleString()} · ${yLabel}: ${data[active].y.toLocaleString()}`} source={data[active].source} comparison={`Bubble size: ${data[active].size.toLocaleString()} tCO₂e`} />}
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="group" aria-label={`Bubble plot comparing ${xLabel} and ${yLabel}`}>
-      {[0, 1, 2, 3].map((step) => <line key={step} x1={0} x2={width} y1={step * height / 3} y2={step * height / 3} stroke="#E7E8ED" strokeDasharray="4 6"/>)}
+      {[0, 1, 2, 3].map((step) => <line key={step} x1={0} x2={width} y1={step * height / 3} y2={step * height / 3} stroke="var(--border-subtle)" strokeDasharray="4 6"/>)}
       {data.map((point, index) => {
         const cx = pad + (point.x - xMin) / Math.max(xMax - xMin, 1) * (width - pad * 2);
         const cy = height - pad - (point.y - yMin) / Math.max(yMax - yMin, 1) * (height - pad * 2);
@@ -305,8 +305,8 @@ export function RoundedBubblePlot({ data, xLabel, yLabel }: { data: { label: str
           <circle cx={cx} cy={cy} r={radius} fill={point.color} fillOpacity={active === null || active === index ? 0.82 : 0.2} stroke={point.color} strokeOpacity=".9" strokeWidth={active === index ? 3 : 1.5} className="transition-all duration-150" />
         </g>;
       })}
-      <text x={width / 2} y={height - 4} textAnchor="middle" fill="#878891" fontSize="12">{xLabel} →</text>
-      <text x="14" y="16" fill="#878891" fontSize="12">↑ {yLabel}</text>
+      <text x={width / 2} y={height - 4} textAnchor="middle" fill="var(--text-tertiary)" fontSize="var(--font-caption)">{xLabel} →</text>
+      <text x="14" y="16" fill="var(--text-tertiary)" fontSize="var(--font-caption)">↑ {yLabel}</text>
     </svg>
   </div>;
 }
@@ -325,16 +325,16 @@ export function SmoothAreaChart({ data, color = 'var(--chart-violet-700)', unit 
     {active !== null && <ChartTooltip {...data[active]} value={data[active].value.toLocaleString()} unit={data[active].unit ?? unit} />}
     <svg viewBox={`0 0 ${width} ${height}`} className="w-full" role="group" aria-label="Smoothed monthly emissions trend">
       <defs><linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor={color} stopOpacity=".2"/><stop offset="100%" stopColor={color} stopOpacity=".015"/></linearGradient></defs>
-      {[0, 0.5, 1].map((ratio) => <line key={ratio} x1="0" x2={width} y1={height * ratio} y2={height * ratio} stroke="#E7E8ED" strokeDasharray="4 6"/>)}
+      {[0, 0.5, 1].map((ratio) => <line key={ratio} x1="0" x2={width} y1={height * ratio} y2={height * ratio} stroke="var(--border-subtle)" strokeDasharray="4 6"/>)}
       <motion.path d={area} fill={`url(#${gradientId})`} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: reduceMotion ? 0 : 0.55 }} />
       <motion.path d={line} fill="none" stroke={color} strokeWidth="3" strokeLinecap="round" initial={reduceMotion ? false : { pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: reduceMotion ? 0 : 0.75 }} />
       {points.map(({ x, y, point }, index) => <g key={point.label} data-chart-point tabIndex={0} role="button" aria-label={`${point.label}: ${point.value.toLocaleString()} ${point.unit ?? unit}`} onFocus={() => setHovered(index)} onBlur={() => setHovered(null)} onMouseEnter={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} onKeyDown={(event) => { if (event.key === 'ArrowLeft') focusNeighbor(event, -1); if (event.key === 'ArrowRight') focusNeighbor(event, 1); }} className="cursor-pointer outline-none">
         <line x1={x} x2={x} y1="0" y2={height} stroke={active === index ? color : 'transparent'} strokeDasharray="4 5" />
-        <circle cx={x} cy={y} r={active === index ? 6 : 4} fill={color} stroke="#FFFFFF" strokeWidth="2" />
+        <circle cx={x} cy={y} r={active === index ? 6 : 4} fill={color} stroke="var(--surface-page)" strokeWidth="2" />
         <rect x={x - width / data.length / 2} y="0" width={width / data.length} height={height} fill="transparent" />
       </g>)}
     </svg>
-    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>{data.map((point, index) => <button key={point.label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[10px] cursor-pointer ${active === index ? 'text-[#6248D5] font-semibold' : 'text-[#62636D]'}`}>{point.label}</button>)}</div>
+    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${data.length}, minmax(0, 1fr))` }}>{data.map((point, index) => <button key={point.label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[length:var(--font-overline)] cursor-pointer ${active === index ? 'text-[var(--action-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>{point.label}</button>)}</div>
   </div>;
 }
 
@@ -343,17 +343,17 @@ export function TargetBulletChart({ value, target, max, unit = 'tCO₂e', label 
   const valuePct = Math.max(0, Math.min(100, value / safeMax * 100));
   const targetPct = Math.max(0, Math.min(100, target / safeMax * 100));
   return <div className="space-y-3" role="img" aria-label={`${label}: actual ${value.toLocaleString()} ${unit}, target ${target.toLocaleString()} ${unit}`}>
-    <div className="flex items-baseline justify-between text-[11px]"><span className="text-[#62636D]">{label}</span><span className="font-data font-semibold text-[#18181B]">{value.toLocaleString()} <span className="font-sans font-normal text-[#62636D]">{unit}</span></span></div>
-    <div className="relative h-4 rounded-full bg-[#EDEDF2] overflow-visible"><div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[#D9CFFA] to-[#6248D5]" style={{ width: `${valuePct}%` }}/><div className="absolute -top-1 h-6 w-[3px] rounded-full bg-[#18181B] shadow-sm" style={{ left: `${targetPct}%` }} title={`Target ${target.toLocaleString()} ${unit}`}/></div>
-    <div className="flex justify-between text-[10px] text-[#878891]"><span>0</span><span>Target {target.toLocaleString()} {unit}</span><span>{safeMax.toLocaleString()}</span></div>
+    <div className="flex items-baseline justify-between text-[length:var(--font-overline)]"><span className="text-[var(--text-secondary)]">{label}</span><span className="font-data font-semibold text-[var(--text-primary)]">{value.toLocaleString()} <span className="font-sans font-normal text-[var(--text-secondary)]">{unit}</span></span></div>
+    <div className="relative h-4 rounded-full bg-[var(--surface-subtle)] overflow-visible"><div className="absolute inset-y-0 left-0 rounded-full bg-gradient-to-r from-[var(--surface-selected)] to-[var(--action-primary)]" style={{ width: `${valuePct}%` }}/><div className="absolute -top-1 h-6 w-[3px] rounded-full bg-[var(--text-primary)] shadow-sm" style={{ left: `${targetPct}%` }} title={`Target ${target.toLocaleString()} ${unit}`}/></div>
+    <div className="flex justify-between text-[length:var(--font-overline)] text-[var(--text-tertiary)]"><span>0</span><span>Target {target.toLocaleString()} {unit}</span><span>{safeMax.toLocaleString()}</span></div>
   </div>;
 }
 
 export function SegmentedProgress({ value, segments = 24, color = 'var(--chart-violet-700)', label = 'Progress' }: { value: number; segments?: number; color?: string; label?: string }) {
   const filled = Math.max(0, Math.min(segments, Math.round(value / 100 * segments)));
   return <div role="img" aria-label={`${label}: ${value}%`}>
-    <div className="mb-2 flex items-center justify-between text-[11px]"><span className="text-[#62636D]">{label}</span><span className="font-data font-semibold text-[#18181B]">{value}%</span></div>
-    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${segments}, minmax(0, 1fr))` }}>{Array.from({ length: segments }, (_, index) => <span key={index} className="h-2 rounded-full transition-colors duration-200" style={{ backgroundColor: index < filled ? color : '#EDEDF2' }}/>)}</div>
+    <div className="mb-2 flex items-center justify-between text-[length:var(--font-overline)]"><span className="text-[var(--text-secondary)]">{label}</span><span className="font-data font-semibold text-[var(--text-primary)]">{value}%</span></div>
+    <div className="grid gap-1" style={{ gridTemplateColumns: `repeat(${segments}, minmax(0, 1fr))` }}>{Array.from({ length: segments }, (_, index) => <span key={index} className="h-2 rounded-full transition-colors duration-200" style={{ backgroundColor: index < filled ? color : 'var(--surface-subtle)' }}/>)}</div>
   </div>;
 }
 
@@ -393,8 +393,8 @@ export function WaterfallBridgeChart({ data, unit = 'tCO₂e' }: { data: Waterfa
   const yFor = (val: number) => padTop + plotH - (val / maxVal) * plotH;
 
   const colorFor = (type: WaterfallItem['type']) => {
-    if (type === 'start') return '#8062E8';
-    if (type === 'end') return '#5625B8';
+    if (type === 'start') return 'var(--action-primary)';
+    if (type === 'end') return 'var(--action-primary)';
     if (type === 'increase') return 'var(--chart-rose-500)';
     return 'var(--chart-teal-700)';
   };
@@ -446,7 +446,7 @@ export function WaterfallBridgeChart({ data, unit = 'tCO₂e' }: { data: Waterfa
                   x2={(idx + 1) * cell + cell / 2 - barW / 2}
                   y1={connectorY}
                   y2={connectorY}
-                  stroke="#C7BED3"
+                  stroke="var(--border-subtle)"
                   strokeWidth="1.5"
                   strokeDasharray="3 4"
                 />
@@ -464,8 +464,8 @@ export function WaterfallBridgeChart({ data, unit = 'tCO₂e' }: { data: Waterfa
                 x={x + barW / 2}
                 y={yTop - 7}
                 textAnchor="middle"
-                fill={active === idx ? '#15131A' : '#667085'}
-                fontSize="13"
+                fill={active === idx ? 'var(--text-primary)' : 'var(--text-secondary)'}
+                fontSize="var(--font-metadata)"
                 fontWeight="600"
                 fontFamily="IBM Plex Mono, monospace"
               >
@@ -484,7 +484,7 @@ export function WaterfallBridgeChart({ data, unit = 'tCO₂e' }: { data: Waterfa
             onMouseEnter={() => setHovered(idx)}
             onFocus={() => setHovered(idx)}
             onClick={() => setSelected(selected === idx ? null : idx)}
-            className={`truncate rounded-md px-1 py-1 text-[10px] cursor-pointer ${active === idx ? 'bg-[#F1EDFF] text-[#5625B8] font-semibold' : 'text-[#667085]'}`}
+            className={`truncate rounded-md px-1 py-1 text-[length:var(--font-overline)] cursor-pointer ${active === idx ? 'bg-[var(--surface-selected)] text-[var(--action-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}
           >
             {item.label}
           </button>
@@ -572,32 +572,32 @@ export function NetZeroForecastChart({
       {hovered !== null && activePoint && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute top-1 z-20 min-w-[205px] -translate-x-1/2 rounded-xl border border-[#D8D2DF] bg-white/95 px-3 py-2 text-[11px] shadow-[0_8px_24px_rgba(21,19,26,0.12)] backdrop-blur-md"
+          className="pointer-events-none absolute top-1 z-20 min-w-[205px] -translate-x-1/2 rounded-xl border border-[var(--border-subtle)] bg-white/95 px-3 py-2 text-[length:var(--font-overline)] shadow-[0_8px_24px_rgba(21,19,26,0.12)] backdrop-blur-md"
           style={{ left: `${Math.max(16, Math.min(84, (xFor(hovered) / width) * 100))}%` }}
         >
-          <div className="flex items-center justify-between font-semibold text-[#15131A] mb-1">
+          <div className="flex items-center justify-between font-semibold text-[var(--text-primary)] mb-1">
             <span className="font-data">{activePoint.year}</span>
-            <span className="text-[10px] font-medium text-[#667085]">
+            <span className="text-[length:var(--font-overline)] font-medium text-[var(--text-secondary)]">
               {activePoint.actual !== undefined ? 'Measured' : 'Projected'}
             </span>
           </div>
           {activePoint.actual !== undefined && (
-            <div className="flex justify-between text-[#5625B8]">
+            <div className="flex justify-between text-[var(--action-primary)]">
               <span>Measured</span>
               <span className="font-data font-semibold">{activePoint.actual.toLocaleString()} t</span>
             </div>
           )}
-          <div className="flex justify-between text-[#D95917]">
+          <div className="flex justify-between text-[var(--brand-orange)]">
             <span>Current Pace</span>
             <span className="font-data font-semibold">{activePoint.forecast.toLocaleString()} t</span>
           </div>
-          <div className="flex justify-between text-[#238C78]">
+          <div className="flex justify-between text-[var(--chart-teal)]">
             <span>Goal Path ({targetYear})</span>
             <span className="font-data font-semibold">{activePoint.required.toLocaleString()} t</span>
           </div>
-          <div className="mt-1 pt-1 border-t border-[#EEEAF5] flex justify-between text-[#15131A]">
-            <span className="text-[#667085]">Emissions Gap</span>
-            <span className={`font-data font-semibold ${activePoint.forecast - activePoint.required > 0 ? 'text-[#B91C1C]' : 'text-[#15803D]'}`}>
+          <div className="mt-1 pt-1 border-t border-[var(--border-subtle)] flex justify-between text-[var(--text-primary)]">
+            <span className="text-[var(--text-secondary)]">Emissions Gap</span>
+            <span className={`font-data font-semibold ${activePoint.forecast - activePoint.required > 0 ? 'text-[var(--status-error)]' : 'text-[var(--status-success)]'}`}>
               {activePoint.forecast - activePoint.required > 0 ? '+' : ''}
               {(activePoint.forecast - activePoint.required).toLocaleString()} t
             </span>
@@ -608,12 +608,12 @@ export function NetZeroForecastChart({
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible" role="group" aria-label="Net-zero trajectory and forecast pathway">
         <defs>
           <linearGradient id={`${gradId}-area`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#5625B8" stopOpacity="0.2" />
-            <stop offset="100%" stopColor="#5625B8" stopOpacity="0.01" />
+            <stop offset="0%" stopColor="var(--action-primary)" stopOpacity="0.2" />
+            <stop offset="100%" stopColor="var(--action-primary)" stopOpacity="0.01" />
           </linearGradient>
           <linearGradient id={`${gradId}-gap`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={hasPositiveGap ? '#F46A1F' : '#238C78'} stopOpacity="0.22" />
-            <stop offset="100%" stopColor={hasPositiveGap ? '#F46A1F' : '#238C78'} stopOpacity="0.05" />
+            <stop offset="0%" stopColor={hasPositiveGap ? 'var(--chart-warm)' : 'var(--chart-teal)'} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={hasPositiveGap ? 'var(--chart-warm)' : 'var(--chart-teal)'} stopOpacity="0.05" />
           </linearGradient>
         </defs>
 
@@ -621,8 +621,8 @@ export function NetZeroForecastChart({
           const y = yFor(val);
           return (
             <g key={i}>
-              <line x1={padLeft} x2={width - padRight} y1={y} y2={y} stroke="#E7E5ED" strokeDasharray="4 6" />
-              <text x={padLeft - 10} y={y + 4} textAnchor="end" fill="#85808D" fontSize="11" fontFamily="IBM Plex Mono, monospace">
+              <line x1={padLeft} x2={width - padRight} y1={y} y2={y} stroke="var(--border-subtle)" strokeDasharray="4 6" />
+              <text x={padLeft - 10} y={y + 4} textAnchor="end" fill="var(--text-tertiary)" fontSize="var(--font-overline)" fontFamily="IBM Plex Mono, monospace">
                 {val >= 1000 ? `${Math.round(val / 1000)}k` : val}
               </text>
             </g>
@@ -630,8 +630,8 @@ export function NetZeroForecastChart({
         })}
 
         {/* 90% Reduction Threshold Line */}
-        <line x1={padLeft} x2={width - padRight} y1={thresholdY} y2={thresholdY} stroke="#238C78" strokeWidth="1.2" strokeDasharray="3 4" opacity="0.7" />
-        <text x={width - padRight} y={thresholdY - 6} textAnchor="end" fill="#238C78" fontSize="10" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
+        <line x1={padLeft} x2={width - padRight} y1={thresholdY} y2={thresholdY} stroke="var(--chart-teal)" strokeWidth="1.2" strokeDasharray="3 4" opacity="0.7" />
+        <text x={width - padRight} y={thresholdY - 6} textAnchor="end" fill="var(--chart-teal)" fontSize="var(--font-overline)" fontWeight="600" fontFamily="IBM Plex Mono, monospace">
           Net-Zero Goal ({(thresholdTonnes / 1000).toFixed(1)}k t)
         </text>
 
@@ -639,13 +639,13 @@ export function NetZeroForecastChart({
         {gapAreaPath && <path d={gapAreaPath} fill={`url(#${gradId}-gap)`} />}
 
         {/* Confidence uncertainty band */}
-        {bandPath && <path d={bandPath} fill="#F46A1F" fillOpacity="0.06" />}
+        {bandPath && <path d={bandPath} fill="var(--chart-warm)" fillOpacity="0.06" />}
 
         {/* Required pathway */}
         <motion.path
           d={requiredPath}
           fill="none"
-          stroke="#238C78"
+          stroke="var(--chart-teal)"
           strokeWidth="2.8"
           strokeDasharray="6 5"
           initial={reduceMotion ? false : { pathLength: 0 }}
@@ -657,7 +657,7 @@ export function NetZeroForecastChart({
         <motion.path
           d={forecastPath}
           fill="none"
-          stroke="#F46A1F"
+          stroke="var(--chart-warm)"
           strokeWidth="2.8"
           strokeDasharray="5 4"
           initial={reduceMotion ? false : { pathLength: 0 }}
@@ -671,7 +671,7 @@ export function NetZeroForecastChart({
           <motion.path
             d={actualPath}
             fill="none"
-            stroke="#5625B8"
+            stroke="var(--action-primary)"
             strokeWidth="3.4"
             strokeLinecap="round"
             initial={reduceMotion ? false : { pathLength: 0 }}
@@ -687,7 +687,7 @@ export function NetZeroForecastChart({
           const yReq = yFor(pt.required);
           return (
             <g key={`pin-${pt.year}`} className="pointer-events-none">
-              <circle cx={x} cy={yReq} r="5" fill="#238C78" stroke="#FFFFFF" strokeWidth="2" />
+              <circle cx={x} cy={yReq} r="5" fill="var(--chart-teal)" stroke="var(--surface-page)" strokeWidth="2" />
             </g>
           );
         })}
@@ -715,14 +715,14 @@ export function NetZeroForecastChart({
               }}
               className="cursor-pointer outline-none"
             >
-              {isHover && <line x1={x} x2={x} y1={padTop} y2={padTop + plotH} stroke="#5625B8" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.55" />}
+              {isHover && <line x1={x} x2={x} y1={padTop} y2={padTop + plotH} stroke="var(--action-primary)" strokeWidth="1.2" strokeDasharray="3 3" opacity="0.55" />}
               {pt.actual !== undefined && (
-                <circle cx={x} cy={yFor(pt.actual)} r={isHover ? 5.5 : 3.5} fill="#5625B8" stroke="#FFFFFF" strokeWidth="1.8" />
+                <circle cx={x} cy={yFor(pt.actual)} r={isHover ? 5.5 : 3.5} fill="var(--action-primary)" stroke="var(--surface-page)" strokeWidth="1.8" />
               )}
               {pt.actual === undefined && isHover && (
                 <>
-                  <circle cx={x} cy={yFor(pt.forecast)} r="5" fill="#F46A1F" stroke="#FFFFFF" strokeWidth="1.8" />
-                  <circle cx={x} cy={yFor(pt.required)} r="4.5" fill="#238C78" stroke="#FFFFFF" strokeWidth="1.8" />
+                  <circle cx={x} cy={yFor(pt.forecast)} r="5" fill="var(--chart-warm)" stroke="var(--surface-page)" strokeWidth="1.8" />
+                  <circle cx={x} cy={yFor(pt.required)} r="4.5" fill="var(--chart-teal)" stroke="var(--surface-page)" strokeWidth="1.8" />
                 </>
               )}
               {(isKeyYear || isHover) && (
@@ -730,8 +730,8 @@ export function NetZeroForecastChart({
                   x={x}
                   y={height - 8}
                   textAnchor="middle"
-                  fill={isHover ? '#5625B8' : '#667085'}
-                  fontSize="11"
+                  fill={isHover ? 'var(--action-primary)' : 'var(--text-secondary)'}
+                  fontSize="var(--font-overline)"
                   fontWeight={isHover || pt.year === targetYear ? '600' : '400'}
                   fontFamily="IBM Plex Mono, monospace"
                 >
@@ -749,7 +749,7 @@ export function NetZeroForecastChart({
 
 export function MicroDotMatrix({
   percent,
-  color = '#5625B8',
+  color = 'var(--action-primary)',
   cols = 10,
   rows = 4
 }: {
@@ -772,7 +772,7 @@ export function MicroDotMatrix({
             cx={col * 10 + 5}
             cy={row * 10 + 5}
             r={3.2}
-            fill={on ? color : '#E8E4F0'}
+            fill={on ? color : 'var(--surface-subtle)'}
             opacity={on ? 0.92 : 0.7}
           />
         );
@@ -825,15 +825,15 @@ export function MaccChart({ levers }: { levers: MaccLeverItem[] }) {
         />
       )}
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full overflow-visible" role="group" aria-label="Marginal abatement cost curve">
-        <line x1={padLeft} x2={width - padRight} y1={zeroY} y2={zeroY} stroke="#AAA6B0" strokeWidth="1.2" />
-        <text x={padLeft - 8} y={zeroY + 4} textAnchor="end" fill="#85808D" fontSize="11" fontFamily="IBM Plex Mono, monospace">$0</text>
-        <text x={padLeft - 8} y={24} textAnchor="end" fill="#85808D" fontSize="10" fontFamily="IBM Plex Mono, monospace">+${Math.round(maxAbsCost)}</text>
-        <text x={padLeft - 8} y={height - 14} textAnchor="end" fill="#238C78" fontSize="10" fontFamily="IBM Plex Mono, monospace">-${Math.round(maxAbsCost)}</text>
+        <line x1={padLeft} x2={width - padRight} y1={zeroY} y2={zeroY} stroke="var(--chart-axis)" strokeWidth="1.2" />
+        <text x={padLeft - 8} y={zeroY + 4} textAnchor="end" fill="var(--text-tertiary)" fontSize="var(--font-overline)" fontFamily="IBM Plex Mono, monospace">$0</text>
+        <text x={padLeft - 8} y={24} textAnchor="end" fill="var(--text-tertiary)" fontSize="var(--font-overline)" fontFamily="IBM Plex Mono, monospace">+${Math.round(maxAbsCost)}</text>
+        <text x={padLeft - 8} y={height - 14} textAnchor="end" fill="var(--chart-teal)" fontSize="var(--font-overline)" fontFamily="IBM Plex Mono, monospace">-${Math.round(maxAbsCost)}</text>
 
         {blocks.map((b, idx) => {
           const barH = Math.max(8, Math.abs(scaleY(b.costPerTonne)));
           const y = b.costPerTonne >= 0 ? zeroY - barH : zeroY;
-          const fill = b.costPerTonne < 0 ? '#238C78' : b.scope === 'Scope 1' ? '#5625B8' : b.scope === 'Scope 2' ? '#F46A1F' : '#2563EB';
+          const fill = b.costPerTonne < 0 ? 'var(--chart-teal)' : b.scope === 'Scope 1' ? 'var(--action-primary)' : b.scope === 'Scope 2' ? 'var(--chart-warm)' : 'var(--scope-3)';
           const dim = hovered !== null && hovered !== idx;
           return (
             <g
@@ -860,13 +860,13 @@ export function MaccChart({ levers }: { levers: MaccLeverItem[] }) {
           );
         })}
       </svg>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[10px] text-[#667085]">
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[length:var(--font-overline)] text-[var(--text-secondary)]">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[#238C78]" />Net Savings (&lt; $0/t)</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[#5625B8]" />Scope 1</span>
-          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[#2563EB]" />Scope 3</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[var(--chart-teal)]" />Net Savings (&lt; $0/t)</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[var(--action-primary)]" />Scope 1</span>
+          <span className="inline-flex items-center gap-1.5"><i className="h-2 w-2 rounded-sm bg-[var(--scope-3)]" />Scope 3</span>
         </div>
-        <span className="font-data font-medium text-[#15131A]">{(totalAbatement / 1000).toFixed(1)}k tCO₂e/yr</span>
+        <span className="font-data font-medium text-[var(--text-primary)]">{(totalAbatement / 1000).toFixed(1)}k tCO₂e/yr</span>
       </div>
     </div>
   );

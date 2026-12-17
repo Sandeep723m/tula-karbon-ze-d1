@@ -226,7 +226,7 @@ export function OrganisationSetup({ setup, onSave, onStart, canEdit, isNew = fal
     setDraft(current => ({ ...current, people: [...current.people, person] }));
     if (person.role === 'Data Entry') setSelectedPerson(person.id);
     setPersonDraft({ name: '', email: '', role: 'Data Entry' });
-    setNotice('Invitation draft added. This demo does not send email; sign-in is completed by the invited person.');
+    setNotice('Invitation details saved. The invited person must complete sign-in separately.');
   }
   function addSource(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -315,7 +315,7 @@ export function OrganisationSetup({ setup, onSave, onStart, canEdit, isNew = fal
   }
 
   return <div className="reporting-card organisation-setup setup-experience">
-    <header className="setup-experience-header"><div><h2 id="organisation-setup-title" tabIndex={-1}>{isNew ? 'Create an organisation' : 'Organisation setup'}</h2><p className="setup-demo-note">Demo setup is saved in this browser. It does not provision a live organisation or send invitations.</p></div>
+    <header className="setup-experience-header"><div><h2 id="organisation-setup-title" tabIndex={-1}>{isNew ? 'Create an organisation' : 'Organisation setup'}</h2><p className="setup-demo-note">Changes save in this browser. Invitations are not sent from this screen.</p></div>
       <Status tone={requiredReadyCount === 6 ? 'success' : 'warning'}>{requiredReadyCount} of 6 required steps ready</Status></header>
     {!canEdit && <Status tone="info">Read only · Tenant Admin manages organisation setup.</Status>}
     <div className="setup-experience-grid">

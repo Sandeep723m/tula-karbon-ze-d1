@@ -15,12 +15,12 @@ export function ReductionPortfolioCard({ year }: { year: number }) {
   return <article className="bento-card bento-share reduction-portfolio" aria-labelledby="reduction-portfolio-title">
     <header className="reduction-header">
       <h3 id="reduction-portfolio-title">Reduction Portfolio</h3>
-      <span className="metadata">FY {year} demo projects</span>
+      <span className="metadata">FY {year}</span>
     </header>
     <div className="reduction-summary">
       <div>
         <div className="reduction-total"><strong>{format(totalProjects)}</strong><span>Projects</span></div>
-        <span className="metadata">{current ? `${current.name} · ${format(current.tonnage)} tCO₂e` : 'Across the demo portfolio'}</span>
+        <span className="metadata">{current ? `${current.name} · ${format(current.tonnage)} tCO₂e` : 'Across the portfolio'}</span>
       </div>
       <div className="reduction-completion">
         <strong>{percentage(completedShare)}</strong><span className="metadata">Completed</span>

@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
 import { aggregateLedger, defaultLedgerFilters, filterLedger, filtersFromParams, ledgerSites, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
-import { type ApprovalScenario } from './data/approvalScenarios';
+import { missingFactorExample, type ApprovalScenario } from './data/approvalScenarios';
 import { REPORTING_YEARS } from './data/emissionsData';
-import { Button, SelectField } from './components/workspace/Controls';
+import { Button } from './components/workspace/Controls';
 import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery } from './components/workspace/WorkflowPages';
@@ -15,7 +15,7 @@ import { demoAuditEvent, loadDemoBackend, saveDemoBackend, type DemoCalculationR
 import { demoProfiles, pagesForProfile, type DemoRole } from './components/workspace/profiles';
 import { CommandPalette } from './components/workspace/CommandPalette';
 import { createOrganisationSetupDraft, defaultOrganisationSetup, restoreOrganisationSetup, type OrganisationSetupState } from './components/workspace/SetupPages';
-import { reviewerVerifierFixture, reviewerVerifierScenarios, reviewerScenarioNotes, verifierScenarioNotes, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
+import { reviewerVerifierFixture, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
 
 export default function App() {
   const [dark, setDark] = useState(() => {
@@ -30,11 +30,12 @@ export default function App() {
   const [ledger, setLedger] = useState(backend.ledger);
   const [workflowScenario, setWorkflowScenario] = useState<ReviewerVerifierScenario>('live');
   const workflowScenarioYear = useRef(filters.year);
-  // Alternate approval fixtures remain developer-only; customers see a stable demo workspace.
   const scenario: ApprovalScenario = 'standard';
   const [revisions, setRevisions] = useState<Record<number, number>>(backend.revisions);
   const [calculationRuns, setCalculationRuns] = useState<DemoCalculationRun[]>(backend.calculationRuns);
   const [factorRequested, setFactorRequested] = useState(backend.factorRequested);
+  const [factorRequestOpen, setFactorRequestOpen] = useState(false);
+  const factorRequestDialog = useRef<HTMLDialogElement>(null);
   const [factorAvailable, setFactorAvailable] = useState(backend.factorAvailable);
   const [confirmedWarnings, setConfirmedWarnings] = useState<string[]>([]);
   const [role, setRole] = useState<DemoRole>('Tenant Admin');
@@ -67,7 +68,9 @@ export default function App() {
   const profileMenu = useRef<HTMLDivElement>(null);
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const profileMenuItems = useRef<HTMLDivElement>(null);
-  const section = sections.find(group => group.pages.some(([id]) => id === page));
+  const section = role === 'Data Entry Admin (Hyderabad)' && page === 'documents'
+    ? sections.find(group => group.label === 'Measure')
+    : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
   const dashboardTitle = role === 'Reviewer' ? 'Review workspace' : role === 'Verifier' ? 'Verification workspace' : 'Emissions overview';
   const title = page === 'overview' ? dashboardTitle : page === 'queries' && role === 'Verifier' ? 'Verification tickets' :
@@ -92,11 +95,14 @@ export default function App() {
   const hiddenTenantNavPages = role === 'Tenant Admin'
     ? new Set<Page>(['sites', 'sources', 'quality', 'reconciliation', 'evidence'])
     : new Set<Page>();
-  const visibleSections = sections.map(group => ({
-    ...group,
-    pages: group.pages.filter(([id]) => accessiblePages.has(id) && !hiddenTenantNavPages.has(id))
-      .map(([id, label]) => [id, role === 'Verifier' && id === 'queries' ? 'Verification tickets' : label] as const),
-  })).filter(group => group.pages.length > 0);
+  const visibleSections = sections.map(group => {
+    const pages = group.pages.filter(([id]) => accessiblePages.has(id) && !hiddenTenantNavPages.has(id))
+      .map(([id, label]) => [id, role === 'Verifier' && id === 'queries' ? 'Verification tickets' : label] as const);
+    if (role === 'Data Entry Admin (Hyderabad)' && group.label === 'Measure' && accessiblePages.has('documents')) {
+      pages.push(['documents', 'Bills & documents']);
+    }
+    return { ...group, pages };
+  }).filter(group => group.pages.length > 0);
   useEffect(() => {
     function shortcuts(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
@@ -118,6 +124,12 @@ export default function App() {
       document.removeEventListener('pointerdown', dismissOutside);
     };
   }, [profileMenuOpen]);
+  useEffect(() => {
+    const dialog = factorRequestDialog.current;
+    if (!dialog) return;
+    if (factorRequestOpen && !dialog.open) dialog.showModal();
+    if (!factorRequestOpen && dialog.open) dialog.close();
+  }, [factorRequestOpen]);
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => setToast(''), 4000);
@@ -151,7 +163,7 @@ export default function App() {
     setFilings(current => current.filter(filing => filing.year !== year));
     setConfirmedWarnings([]);
     setWorkflowScenario(next);
-    setToast(`${reviewerVerifierScenarios.find(([id]) => id === next)?.[1] ?? 'Demo scenario'} loaded for FY ${year}.`);
+    setToast(`Workflow updated for FY ${year}.`);
   }
 
   function changeRole(next: DemoRole) {
@@ -173,9 +185,9 @@ export default function App() {
     setSignedOut(true);
   }
 
-  function returnToDemo() {
+  function returnToWorkspace() {
     try { sessionStorage.removeItem('tula-demo-signed-out'); }
-    catch { /* The page can still return to the demo without storage. */ }
+    catch { /* The page remains available if browser storage is disabled. */ }
     setSignedOut(false);
   }
 
@@ -229,7 +241,7 @@ export default function App() {
       role.startsWith('Data Entry') && ledgerSites.find(site => site.id === row.site)?.location !== 'Hyderabad')) return false;
     const added = batch.map(row => {
       const number = ++sequence.current;
-      return { ...row, id: `DEMO-NEW-${number}`, run: `DEMO-RUN-NEW-${number}` };
+      return { ...row, id: `ACT-${number}`, run: `CALC-${number}` };
     });
     setLedger(current => [...current, ...added]);
     setRevisions(current => added.reduce((next, row) => {
@@ -238,7 +250,7 @@ export default function App() {
       return next;
     }, { ...current }));
     setAudit(current => [...current, ...added.map((row, index) => demoAuditEvent(row.id, row.confirmation ? `${row.status} · Calorific value confirmed` : row.status, Number(row.date.slice(0, 4)), index))]);
-    setToast(`${added.length} demo record${added.length === 1 ? '' : 's'} added.`);
+    setToast(`${added.length} record${added.length === 1 ? '' : 's'} added.`);
     return true;
   }
 
@@ -283,7 +295,7 @@ export default function App() {
     setLedger(current => current.map(item => item.id === id ? { ...item, evidence: true, evidenceName: fileName } : item));
     setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
     setAudit(current => [...current, demoAuditEvent(id, action, year, sequence.current++)]);
-    setToast(`Evidence linked for ${id}. The demo stores the filename only.`);
+    setToast(`Evidence linked for ${id}. Only the filename is retained.`);
   }
 
   function closePeriod(year: number) {
@@ -295,14 +307,14 @@ export default function App() {
       !calculationFresh || periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
     setClosed(current => [...current, year]);
     setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Closed', year, sequence.current++)]);
-    setToast(`FY ${year} closed in this demo.`);
+    setToast(`FY ${year} closed.`);
   }
 
   function reopenPeriod(year: number) {
     if (role !== 'Tenant Admin' && role !== 'Reviewer') return;
     setClosed(current => current.filter(item => item !== year));
     setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Reopened', year, sequence.current++)]);
-    setToast(`FY ${year} reopened. You can now edit its demo records.`);
+    setToast(`FY ${year} reopened. You can now edit its records.`);
   }
 
   function addQuery(id: string, question: string) {
@@ -372,8 +384,8 @@ export default function App() {
     <section className="signed-out-card" aria-labelledby="signed-out-title">
       <img src={logo} alt="Tula Carbon" />
       <h1 id="signed-out-title">Signed out</h1>
-      <p>You have signed out of this demo workspace.</p>
-      <Button onClick={returnToDemo}>Return to demo</Button>
+      <p>You have signed out of your workspace.</p>
+      <Button onClick={returnToWorkspace}>Return to workspace</Button>
     </section>
   </main>;
 
@@ -436,16 +448,18 @@ export default function App() {
       {page !== 'documents' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
         <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
         {!isDashboard && <div className="page-heading-actions">
-          {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select">Reporting year<select aria-label="Reporting year" value={filters.year}
+          {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select"><span className="visually-hidden">Reporting year</span><select aria-label="Reporting year" value={filters.year}
             onChange={event => setFilters(current => ({ ...current, year: Number(event.target.value), from: '', to: '' }))}>
             {[...REPORTING_YEARS].reverse().map(year => <option key={year} value={year}>FY {year}</option>)}
           </select></label>}
-          <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
-            aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
-            <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
-          </Button>
-          {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && !factorAvailable && <Button variant="secondary" className="request-factor-header" disabled={factorRequested}
-            onClick={() => setFactorRequested(true)}>{factorRequested ? 'Factor requested' : 'Request a factor'}</Button>}
+          <div className="page-heading-tools">
+            <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
+              aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
+              <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
+            </Button>
+            {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && !factorAvailable && <Button variant="secondary" className="request-factor-header" disabled={factorRequested}
+              onClick={() => setFactorRequestOpen(true)}>{factorRequested ? 'Factor requested' : 'Request a factor'}</Button>}
+          </div>
         </div>}
       </div>}
       {!isDashboard && page !== 'documents' && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
@@ -453,13 +467,13 @@ export default function App() {
       </div>}
       {isDashboard && (role === 'Reviewer' || role === 'Verifier') ? <div className="page-content dashboard-content role-home-content">
         {role === 'Reviewer' ? <>
-          <header className="role-home-heading"><div><h2>Review work</h2><p>FY {filters.year}</p><p className="demo-scenario-hint">{reviewerScenarioNotes[workflowScenario]}</p></div><SelectField label="Demo scenario" value={workflowScenario} onChange={event => applyReviewerVerifierScenario(event.target.value as ReviewerVerifierScenario)}>{reviewerVerifierScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField></header>
+          <header className="role-home-heading"><div><h2>Review work</h2><p>FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--reviewer">
             <a className="reporting-card role-home-action" href="#review"><span className="role-home-count">{rows.filter(row => row.status === 'Awaiting review').length}</span><strong>Records awaiting review</strong><span>Approve complete records or return them with feedback.</span><b>Open review queue <span aria-hidden="true">→</span></b></a>
             <a className="reporting-card role-home-action" href="#filings"><span className="role-home-count">FY {filters.year}</span><strong>Annual report</strong><span>Prepare and export the period report as PDF.</span><b>Prepare report <span aria-hidden="true">→</span></b></a>
           </div>
         </> : <>
-          <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p><p className="demo-scenario-hint">{verifierScenarioNotes[workflowScenario]}</p></div><SelectField label="Demo scenario" value={workflowScenario} onChange={event => applyReviewerVerifierScenario(event.target.value as ReviewerVerifierScenario)}>{reviewerVerifierScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField></header>
+          <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--verifier">
             <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Shared records</strong><span>Inspect records and raise a ticket when something needs attention.</span><b>Open records <span aria-hidden="true">→</span></b></a>
             <a className="reporting-card role-home-action" href="#queries"><span className="role-home-count">{queries.filter(query => rows.some(row => row.id === query.record) && !query.response).length}</span><strong>Awaiting response</strong><span>Track feedback sent to the review team.</span><b>Open tickets <span aria-hidden="true">→</span></b></a>
@@ -480,7 +494,7 @@ export default function App() {
             const run: DemoCalculationRun = {
               id: `CALC-${filters.year}-${Date.now()}`, year: filters.year, revision: currentRevision,
               createdAt: new Date().toISOString(), createdBy: 'Sandeep · Reviewer', recordCount: reportable.length,
-              result: sumTonnes(reportable, filters.basis), factorLibrary: 'Tula demo factor library',
+              result: sumTonnes(reportable, filters.basis), factorLibrary: 'Tula factor library',
               factorVersion: factorAvailable ? 'v2 · verified' : 'v1 · pinned', gwpSet: 'AR6 GWP100',
             };
             setCalculationRuns(current => [...current, run]);
@@ -495,14 +509,24 @@ export default function App() {
               id: `SUB-${filters.year}-${Date.now()}`, year: filters.year, createdAt: new Date().toISOString(), state: 'Submitted',
               inventoryTotal: latestCalculation.result, runId: latestCalculation.id,
             }]);
-            setAudit(current => [...current, demoAuditEvent(`FY ${filters.year}`, 'Demo filing submitted', filters.year, sequence.current++)]);
-            setToast('Demo filing receipt saved.');
+            setAudit(current => [...current, demoAuditEvent(`FY ${filters.year}`, 'Filing submitted', filters.year, sequence.current++)]);
+            setToast('Filing receipt saved.');
           }} qaChecks={qaChecks} toggleQaCheck={id => setQaChecks(current => current.map(check => check.id === id ? { ...check, completed: !check.completed } : check))}
           organisationSetup={organisationSetup} saveOrganisationSetup={saveOrganisationSetup}
           newOrganisationSetup={newOrganisationSetup} saveNewOrganisationSetup={saveNewOrganisationSetup} startNewOrganisationSetup={startNewOrganisationSetup} /></div>}
     </main>
     </div>
     {role !== 'Reviewer' && role !== 'Verifier' && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={visibleLedger} />}
+    <dialog ref={factorRequestDialog} className="factor-request-dialog" aria-labelledby="factor-request-title" onClose={() => setFactorRequestOpen(false)} onClick={event => { if (event.target === event.currentTarget) setFactorRequestOpen(false); }}>
+      <header className="factor-request-heading"><div><span className="eyebrow">Emission factor</span><h2 id="factor-request-title">{factorRequested ? 'Request saved' : 'Request a factor'}</h2></div><button type="button" className="factor-request-close" aria-label="Close request dialog" onClick={() => setFactorRequestOpen(false)}>×</button></header>
+      {factorRequested ? <div className="factor-request-success" role="status"><span className="factor-request-check" aria-hidden="true">✓</span><div><strong>Request recorded</strong><p>A factor has not been added or verified yet.</p></div></div> : <>
+        <p className="factor-request-summary">Review the missing factor details before recording a request.</p>
+        <dl className="factor-request-details"><div><dt>Source</dt><dd>{missingFactorExample.source} · Stationary fuel</dd></div><div><dt>Factor library</dt><dd>{missingFactorExample.library}, pinned {missingFactorExample.pinned}</dd></div><div><dt>Reporting year</dt><dd>FY {filters.year}</dd></div><div><dt>Period without a factor</dt><dd>{missingFactorExample.period}</dd></div></dl>
+        <p className="factor-request-notice">Recording this request does not contact a factor provider or change calculation results.</p>
+        <form className="factor-request-actions" onSubmit={event => { event.preventDefault(); setFactorRequested(true); }}><Button type="submit">Record request</Button><Button variant="secondary" onClick={() => setFactorRequestOpen(false)}>Cancel</Button></form>
+      </>}
+      {factorRequested && <div className="factor-request-actions"><Button onClick={() => setFactorRequestOpen(false)}>Done</Button></div>}
+    </dialog>
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={accessiblePages} onNavigate={next => { window.location.hash = `#${next}`; }} />
     {toast && <div className="toast-banner" role="status">{toast}</div>}
   </>;
