@@ -30,6 +30,11 @@ export type DemoRecord = {
   periodEnd?: string;
   category?: string;
   sourceLabel?: string;
+  quantity?: number;
+  unit?: string;
+  enteredBy?: string;
+  enteredAt?: string;
+  revision?: number;
   site: typeof ledgerSites[number]['id'];
   source: typeof ledgerSources[number]['id'];
   location: number;

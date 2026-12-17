@@ -43,7 +43,7 @@ test('approval scenarios preserve the worked totals, coverage, exclusions and st
   const blocked = approvalFixture('blocked');
   assert.equal(approvalFixture('day-one').rows.length, 0);
   assert.equal(new Set(complete.rows.map(row => row.site)).size, ledgerSites.length);
-  assert.equal(new Set(partial.rows.map(row => row.site)).size, 11);
+  assert.equal(new Set(partial.rows.map(row => row.site)).size, ledgerSites.length);
   assert.equal(sumTonnes(complete.rows, 'location'), 2806.4);
   assert.equal(sumTonnes(partial.rows, 'location'), 1644.2);
   assert.equal(sumTonnes(reportingRows(blocked.rows, 'location'), 'location'), 2764.6);

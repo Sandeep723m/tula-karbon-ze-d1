@@ -25,6 +25,7 @@ type Props = {
   page: Page; rows: DemoRecord[]; allRows: DemoRecord[]; filters: LedgerFilters;
   role: DemoRole; setRole: (role: DemoRole) => void;
   append: (rows: Omit<DemoRecord, 'id' | 'run'>[]) => boolean;
+  reviseReturnedRecord: (id: string, entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean;
   changeStatus: (id: string, status: LedgerStatus, feedback?: string) => void;
   evidence: (id: string, fileName: string) => void;
   closed: number[]; closePeriod: (year: number) => void; reopenPeriod: (year: number) => void; audit: DemoAudit[];
@@ -122,10 +123,10 @@ function recordTone(status: LedgerStatus) {
 }
 
 const canEnterRecords = (role: DemoRole) => role === 'Tenant Admin' || role.startsWith('Data Entry');
-const canReviewRecords = (role: DemoRole) => role === 'Tenant Admin';
+const canReviewRecords = (role: DemoRole) => role === 'Tenant Admin' || role === 'Reviewer';
 const isReadOnlyProfile = (role: DemoRole) => role === 'Verifier';
 
-function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audit, queries, answerQuery, toolbarActions }: Pick<Props, 'rows' | 'filters' | 'role' | 'closed' | 'changeStatus' | 'evidence' | 'audit' | 'queries' | 'answerQuery'> & { toolbarActions?: ReactNode }) {
+function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audit, queries, answerQuery, reviseReturnedRecord, toolbarActions }: Pick<Props, 'rows' | 'filters' | 'role' | 'closed' | 'changeStatus' | 'evidence' | 'audit' | 'queries' | 'answerQuery' | 'reviseReturnedRecord'> & { toolbarActions?: ReactNode }) {
   const [shown, setShown] = useState(25);
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<string[]>([]);
@@ -176,19 +177,23 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
         const tonnes = tonnesFor(activeRecord, filters.basis);
         const canEnterThisRow = canEnterRecords(role) && (role === 'Tenant Admin' || activeSite.location === 'Hyderabad');
         const canEditEvidence = canEnterThisRow && !activeRecord.evidence && activeRecord.status !== 'Approved' && !closed.includes(Number(activeRecord.date.slice(0, 4)));
-        const canSubmitThisRow = canEnterThisRow && activeRecord.evidence && ['Draft', 'Estimated', 'Returned'].includes(activeRecord.status) && !closed.includes(Number(activeRecord.date.slice(0, 4)));
+        const canSubmitThisRow = canEnterThisRow && activeRecord.evidence && ['Draft', 'Estimated'].includes(activeRecord.status) && !closed.includes(Number(activeRecord.date.slice(0, 4)));
         const canReviewThisRow = canReviewRecords(role) && !closed.includes(Number(activeRecord.date.slice(0, 4)));
         return <>
           <header className="record-detail-header"><h2 id="record-detail-title">{activeRecord.id}</h2><Status tone={recordTone(activeRecord.status)}>{activeRecord.status}</Status></header>
           <dl className="record-detail-summary">
             <div><dt>Date</dt><dd>{activeRecord.date}</dd></div><div><dt>Facility</dt><dd>{activeSite.name}</dd></div>
             <div><dt>Source</dt><dd>{activeRecord.sourceLabel ?? source.name}</dd></div><div><dt>Category</dt><dd>{activeRecord.category ?? source.category ?? '—'}</dd></div>
-            <div><dt>Scope</dt><dd>{scopeName(source.scope)}</dd></div><div><dt>Quantity</dt><dd>{tonnes === undefined ? 'Unavailable' : `${ledgerNumber(tonnes)} tCO₂e`}</dd></div>
+            <div><dt>Scope</dt><dd>{scopeName(source.scope)}</dd></div><div><dt>Activity quantity</dt><dd>{activeRecord.quantity === undefined ? 'Not recorded' : `${ledgerNumber(activeRecord.quantity)} ${activeRecord.unit ?? ''}`}</dd></div>
+            <div><dt>Calculated emissions</dt><dd>{tonnes === undefined ? 'Unavailable' : `${ledgerNumber(tonnes)} tCO₂e`}</dd></div>
             <div><dt>Evidence</dt><dd>{activeRecord.evidence ? activeRecord.evidenceName ?? 'Attached' : 'Missing'}</dd></div>
             {activeRecord.reviewFeedback && <div className="record-detail-wide"><dt>Reviewer feedback</dt><dd>{activeRecord.reviewFeedback}</dd></div>}
           </dl>
           {(role !== 'Verifier' || activeRecord.confirmation || activeRecord.reviewFeedback) && <details className="record-detail-more"><summary>Calculation and audit details</summary>
             <dl className="reporting-record-detail"><div><dt>Calculation run</dt><dd>{activeRecord.run}</dd></div><div><dt>Emission factor</dt><dd>{source.factor} · v1</dd></div><div><dt>Calculation method</dt><dd>{activeRecord.method}</dd></div>
+              {activeRecord.enteredBy && <div><dt>Entered by</dt><dd>{activeRecord.enteredBy}</dd></div>}
+              {activeRecord.enteredAt && <div><dt>Entered at</dt><dd>{new Date(activeRecord.enteredAt).toLocaleString()}</dd></div>}
+              {activeRecord.revision !== undefined && <div><dt>Record revision</dt><dd>{activeRecord.revision}</dd></div>}
               {activeRecord.confirmation?.calorific && <div><dt>Calorific value</dt><dd>{activeRecord.confirmation.calorific}</dd></div>}
               {activeRecord.confirmation && <div><dt>Value confirmation</dt><dd>{activeRecord.confirmation.source} · {activeRecord.confirmation.confirmedBy} · {activeRecord.confirmation.confirmedAt}</dd></div>}
               {role !== 'Verifier' && activeRecord.biogenicMemo !== undefined && <div><dt>Biogenic memo · tCO₂</dt><dd>{ledgerNumber(activeRecord.biogenicMemo)}</dd></div>}
@@ -205,6 +210,7 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
             {canReviewThisRow && activeRecord.status === 'Awaiting review' && activeRecord.evidence && <Button variant="secondary" onClick={() => changeStatus(activeRecord.id, 'Approved')}>Approve record</Button>}
             {canReviewThisRow && activeRecord.status === 'Awaiting review' && <form className="record-feedback-form" onSubmit={event => { event.preventDefault(); const feedback = String(new FormData(event.currentTarget).get('feedback') ?? '').trim(); if (feedback) changeStatus(activeRecord.id, 'Returned', feedback); }}><label className="control">Feedback for Data Entry<textarea name="feedback" rows={2} maxLength={600} required placeholder="Explain what needs to be corrected" /></label><Button type="submit" variant="tertiary">Send feedback &amp; return</Button></form>}
           </div>}
+          {role.startsWith('Data Entry') && activeRecord.status === 'Returned' && !closed.includes(Number(activeRecord.date.slice(0, 4))) && <div className="record-detail-actions"><ActionLink variant="primary" href={`${ledgerLink('add-record', { ...filters, status: '' })}&correct=${encodeURIComponent(activeRecord.id)}`}>Correct and resubmit</ActionLink></div>}
           <footer className="record-detail-footer"><Button variant="secondary" onClick={() => detailDialog.current?.close()}>Close</Button></footer>
         </>;
       })()}
@@ -346,17 +352,22 @@ export function WorkflowPages(props: Props) {
     case 'sites': return <><FacilityDirectory rows={rows} filters={filters} role={role} />
       <InventoryBreakdown rows={rows} filters={filters} mode="site" /></>;
     case 'sources': return <InventoryBreakdown rows={rows} filters={filters} mode="source" />;
-    case 'add-record': return !canEnterRecords(role) || closed.includes(filters.year) ?
+    case 'add-record': {
+      const correctionId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('correct');
+      const correction = correctionId ? allRows.find(row => row.id === correctionId && row.status === 'Returned') : undefined;
+      return !canEnterRecords(role) || closed.includes(filters.year) ?
         <section className="reporting-card"><Status tone="info">{closed.includes(filters.year) ? 'This reporting period is closed.' : 'Record entry is not available in this profile.'}</Status>
           <ActionLink href={ledgerLink('records', filters)}>View activity records</ActionLink></section> :
         <AddRecord key={`${role}-${filters.year}`} draftOwner={role} year={filters.year} factorAvailable={props.factorAvailable}
+          correction={correction}
           facilities={role === 'Data Entry Admin (Hyderabad)' ? standardLedgerSites.filter(site => site.location === 'Hyderabad').map(site => site.id) : standardLedgerSites.map(site => site.id)}
           sources={organisationSetup.sources} periods={organisationSetup.periods}
-          sourceEnabled={role !== 'Data Entry Admin (Hyderabad)' || organisationSetup.enabledSourceIds.includes('fuel')} onSubmit={entry => append([{ date: entry.date, reportingYear: entry.reportingYear, periodStart: entry.from, periodEnd: entry.to, category: entry.category, sourceLabel: entry.sourceName, site: entry.site, source: entry.source,
-          location: Math.round(entry.tonnes * 1000) / 1000, confirmation: entry.confirmation, status: 'Awaiting review', evidence: true, evidenceName: entry.evidenceName, method: 'Activity-based' }])} />;
-    case 'records': return <section className="reporting-card records-page">
+          sourceEnabled={role !== 'Data Entry Admin (Hyderabad)' || organisationSetup.enabledSourceIds.includes('fuel')} onSubmit={entry => correction ? props.reviseReturnedRecord(correction.id, entry) : append([{ date: entry.date, reportingYear: entry.reportingYear, periodStart: entry.from, periodEnd: entry.to, category: entry.category, sourceLabel: entry.sourceName, site: entry.site, source: entry.source,
+          location: Math.round(entry.tonnes * 1000) / 1000, quantity: entry.quantity, unit: entry.unit, enteredBy: role, enteredAt: new Date().toISOString(), revision: 1, confirmation: entry.confirmation, status: 'Awaiting review', evidence: true, evidenceName: entry.evidenceName, method: 'Activity-based' }])} />;
+    }
+    case 'records': if (role === 'Verifier') return <ReviewerWorkspace page="records" rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />; return <section className="reporting-card records-page">
       {rows.length ? ledger(rows, <>
-        {role !== 'Verifier' && <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered CSV</Button>}
+        <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered CSV</Button>
         {!readonly && canEnterRecords(role) && <ActionLink variant="primary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink>}
       </>) : empty}
     </section>;
@@ -369,8 +380,8 @@ export function WorkflowPages(props: Props) {
       {props.scenario === 'partial' && <Status tone="warning">Partial results</Status>}
     </section>;
     case 'review': {
-      if (role === 'Verifier') return <VerifierWorkspace rows={rows} filters={filters} onChangeStatus={props.changeStatus} />;
-      if (role === 'Reviewer') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Reviewer') return <VerifierWorkspace rows={rows} filters={filters} onChangeStatus={props.changeStatus} />;
+      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       return <div className="review-queue-page">
         <header className="review-queue-header"><strong>{pending.length}</strong><div><h2>Records awaiting review</h2></div></header>
         <section className="reporting-card review-queue-list">
@@ -379,7 +390,7 @@ export function WorkflowPages(props: Props) {
       </div>;
     }
     case 'documents': return <BillsDocumentsPage role={role} />;
-    case 'evidence': if (role === 'Reviewer') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+    case 'evidence': if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       return rows.some(row => row.evidence) ? <section className="reporting-card">
       <h2>{rows.length - missing.length} records with linked evidence</h2>
       {!!missing.length && <p>{missing.length} missing evidence · <a href={ledgerLink('records', { ...filters, evidence: 'missing' })}>Review</a></p>}
@@ -413,7 +424,7 @@ export function WorkflowPages(props: Props) {
     }
     case 'factors': return <FactorLibrary factorAvailable={props.factorAvailable} factorRequested={props.factorRequested}
       restoreFactor={props.restoreFactor} scenario={props.scenario} canPublish={canReviewRecords(role)} />;
-    case 'queries': return role === 'Reviewer' ? <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} /> : <>{role === 'Tenant Admin' && <ReviewerWorkspace page="queries" actor="Tenant Admin" rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />}<VerifierQueries {...props} key={JSON.stringify(filters)} /></>;
+    case 'queries': return role === 'Verifier' ? <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} /> : <>{role === 'Tenant Admin' && <ReviewerWorkspace page="queries" actor="Tenant Admin" rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />}<VerifierQueries {...props} key={JSON.stringify(filters)} /></>;
     case 'close': {
       const isClosed = closed.includes(filters.year);
       const draftCount = yearRows.filter(row => row.status === 'Draft').length;
@@ -439,7 +450,7 @@ export function WorkflowPages(props: Props) {
       </div>;
     }
     case 'filings': {
-      if (role === 'Reviewer') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       const drafts = rows.filter(row => row.status === 'Draft').length;
       const waiting = rows.filter(row => row.status === 'Awaiting review' || row.status === 'Estimated').length;
       const returned = rows.filter(row => row.status === 'Returned').length;

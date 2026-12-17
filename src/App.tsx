@@ -18,6 +18,7 @@ import { createOrganisationSetupDraft, defaultOrganisationSetup, restoreOrganisa
 import { reviewerVerifierFixture, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
 import { ReviewerHome } from './components/workspace/ReviewerWorkspace';
 import { VerifierHome } from './components/workspace/VerifierWorkspace';
+import { DataEntryHome } from './components/workspace/DataEntryWorkspace';
 
 export default function App() {
   const [dark, setDark] = useState(() => {
@@ -74,8 +75,9 @@ export default function App() {
     ? sections.find(group => group.label === 'Measure')
     : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
-  const dashboardTitle = role === 'Reviewer' ? 'Review engagements' : role === 'Verifier' ? 'Verification workspace' : 'Emissions overview';
-  const title = page === 'overview' ? dashboardTitle : role === 'Verifier' && page === 'review' ? 'Verification queue' : role === 'Reviewer' && page === 'review' ? 'Review engagements' : role === 'Reviewer' && page === 'evidence' ? 'Evidence & calculations' : role === 'Reviewer' && page === 'queries' ? 'Review findings' : role === 'Reviewer' && page === 'filings' ? 'Assurance documents' : page === 'queries' && role === 'Verifier' ? 'Verification tickets' :
+  const dashboardTitle = role === 'Reviewer' ? 'Internal review' : role === 'Verifier' ? 'External verification' : 'Emissions overview';
+  const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External authorised provider' : profile;
+  const title = page === 'overview' ? dashboardTitle : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
   const closedView = closed.includes(filters.year) &&
     (!filters.from || filters.from.startsWith(String(filters.year))) &&
@@ -99,7 +101,7 @@ export default function App() {
     : new Set<Page>();
   const visibleSections = sections.map(group => {
     const pages = group.pages.filter(([id]) => accessiblePages.has(id) && !hiddenTenantNavPages.has(id))
-      .map(([id, label]) => [id, role === 'Verifier' && id === 'review' ? 'Verification queue' : role === 'Verifier' && id === 'queries' ? 'Verification tickets' : role === 'Reviewer' && id === 'review' ? 'Review engagements' : role === 'Reviewer' && id === 'records' ? 'Submitted inventories' : role === 'Reviewer' && id === 'evidence' ? 'Evidence & calculations' : role === 'Reviewer' && id === 'queries' ? 'Review findings' : role === 'Reviewer' && id === 'filings' ? 'Assurance documents' : label] as const);
+      .map(([id, label]) => [id, role === 'Reviewer' && id === 'review' ? 'Review queue' : role === 'Reviewer' && id === 'filings' ? 'Period reports' : role === 'Verifier' && id === 'review' ? 'Verification engagement' : role === 'Verifier' && id === 'records' ? 'Submitted records' : role === 'Verifier' && id === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && id === 'queries' ? 'Verification findings' : role === 'Verifier' && id === 'filings' ? 'Verification PDF' : label] as const);
     if (role === 'Data Entry Admin (Hyderabad)' && group.label === 'Measure' && accessiblePages.has('documents')) {
       pages.push(['documents', 'Bills & documents']);
     }
@@ -259,7 +261,7 @@ export default function App() {
   function updateRecord(id: string, update: (row: DemoRecord) => DemoRecord, action: string) {
     const row = ledger.find(item => item.id === id);
     const year = Number(row?.date.slice(0, 4));
-    if ((role !== 'Tenant Admin' && role !== 'Verifier') || !row || closed.includes(year)) return;
+    if ((role !== 'Tenant Admin' && role !== 'Reviewer') || !row || closed.includes(year)) return;
     const updated = update(row);
     if (updated === row) return;
     setLedger(current => current.map(item => item.id === id ? updated : item));
@@ -283,8 +285,26 @@ export default function App() {
       setToast(`Record submitted for review · ${id}`);
       return;
     }
-    if ((role !== 'Tenant Admin' && role !== 'Verifier' && !dataEntrySubmit) || !(canSubmit || canReview) || role === 'Verifier' && !canReview) return;
+    if ((role !== 'Tenant Admin' && role !== 'Reviewer' && !dataEntrySubmit) || !(canSubmit || canReview) || role === 'Reviewer' && !canReview) return;
     updateRecord(id, () => ({ ...row, status, ...(status === 'Returned' ? { reviewFeedback: feedback?.trim() } : {}) }), status);
+  }
+
+  function reviseReturnedRecord(id: string, entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) {
+    const row = ledger.find(item => item.id === id);
+    const year = Number(row?.date.slice(0, 4));
+    const revisedEmissions = Math.round(entry.tonnes * 1000) / 1000;
+    if (role !== 'Data Entry Admin (Hyderabad)' || !row || row.status !== 'Returned' || closed.includes(year) ||
+      ledgerSites.find(site => site.id === entry.site)?.location !== 'Hyderabad' || !entry.evidenceName || !Number.isFinite(entry.quantity) || entry.quantity <= 0 || revisedEmissions <= 0) return false;
+    const updated = { ...row, date: entry.from, periodStart: entry.from, periodEnd: entry.to, reportingYear: entry.reportingYear, site: entry.site,
+      source: entry.source, sourceLabel: entry.sourceName, category: entry.category, quantity: entry.quantity, unit: entry.unit,
+      location: revisedEmissions, status: 'Awaiting review' as const, evidence: true, evidenceName: entry.evidenceName,
+      reviewFeedback: undefined, enteredBy: role, enteredAt: new Date().toISOString(), revision: (row.revision ?? 1) + 1,
+      confirmation: entry.confirmation, method: 'Activity-based' as const };
+    setLedger(current => current.map(item => item.id === id ? updated : item));
+    setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
+    setAudit(current => [...current, demoAuditEvent(id, `Revision ${updated.revision} corrected and resubmitted`, year, sequence.current++)]);
+    setToast(`Record ${id} corrected and resubmitted for verification.`);
+    return true;
   }
 
   function attachEvidence(id: string, fileName: string) {
@@ -412,14 +432,14 @@ export default function App() {
             <button ref={profileTrigger} type="button" className="action action--secondary profile-menu-trigger" aria-haspopup="menu"
               aria-expanded={profileMenuOpen} aria-controls="profile-role-menu" onClick={() => setProfileMenuOpen(open => !open)}>
               <span className="profile-menu-avatar" aria-hidden="true">{role.split(/\s|\(/).filter(Boolean).slice(0, 2).map(word => word[0]).join('').toUpperCase()}</span>
-              <span className="profile-menu-current">{role}</span><ChevronDown size={17} aria-hidden="true" />
+              <span className="profile-menu-current">{roleLabel(role)}</span><ChevronDown size={17} aria-hidden="true" />
             </button>
             {profileMenuOpen && <div id="profile-role-menu" ref={profileMenuItems} className="profile-role-menu" role="menu"
               aria-label="Profile and role actions" onKeyDown={handleProfileMenuKeyDown}>
               <div className="profile-role-menu-heading">Switch profile</div>
               {demoProfiles.map(profile => <button key={profile} type="button" role="menuitemradio" aria-checked={role === profile}
                 className="profile-role-option" onClick={() => changeRole(profile)}>
-                <span>{profile}</span>{role === profile && <Check size={17} aria-hidden="true" />}
+                <span>{roleLabel(profile)}</span>{role === profile && <Check size={17} aria-hidden="true" />}
               </button>)}
               <div className="profile-role-menu-divider" role="separator" />
               <button type="button" role="menuitem" className="profile-role-option profile-signout"
@@ -467,8 +487,8 @@ export default function App() {
       {!isDashboard && page !== 'documents' && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
         <ReportingFilters filters={filters} onChange={setFilters} page={page} />
       </div>}
-      {isDashboard && (role === 'Reviewer' || role === 'Verifier') ? <div className="page-content dashboard-content role-home-content">
-        {role === 'Reviewer' ? <ReviewerHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role === 'Verifier' ? <VerifierHome rows={rows} filters={filters} /> : <>
+      {isDashboard && (role === 'Reviewer' || role === 'Verifier' || role.startsWith('Data Entry')) ? <div className="page-content dashboard-content role-home-content">
+        {role === 'Reviewer' ? <VerifierHome rows={rows} filters={filters} /> : role === 'Verifier' ? <ReviewerHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role.startsWith('Data Entry') ? <DataEntryHome rows={rows} filters={filters} /> : <>
           <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--verifier">
             <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Shared records</strong><span>Inspect records and raise a ticket when something needs attention.</span><b>Open records <span aria-hidden="true">→</span></b></a>
@@ -497,7 +517,7 @@ export default function App() {
             setAudit(current => [...current, demoAuditEvent(run.id, 'Calculation run completed', filters.year, sequence.current++)]);
             setToast('Calculation run saved.');
           }} page={page} rows={rows} allRows={visibleLedger} filters={filters} role={role} setRole={changeRole} append={append}
-          changeStatus={changeStatus} evidence={attachEvidence}
+          changeStatus={changeStatus} reviseReturnedRecord={reviseReturnedRecord} evidence={attachEvidence}
           closed={closed} closePeriod={closePeriod} reopenPeriod={reopenPeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery}
           filings={filings} submitFiling={() => {
             if (role !== 'Tenant Admin' || !latestCalculation || stale || !closed.includes(filters.year)) return;

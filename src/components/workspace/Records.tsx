@@ -95,28 +95,29 @@ const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId:
   return [...configured, ...demo];
 };
 
-export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, draftOwner = 'Workspace', facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [] }: {
+export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, draftOwner = 'Workspace', facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [], correction }: {
   year: number; factorAvailable: boolean;
   sourceEnabled?: boolean;
   draftOwner?: string;
   facilities?: DemoRecord['site'][];
-  sources?: RecordSource[]; periods?: RecordPeriod[];
-  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
+  sources?: RecordSource[]; periods?: RecordPeriod[]; correction?: DemoRecord;
+  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
   const [signed, setSigned] = useState(false);
   const blocked = !factorAvailable || !sourceEnabled;
   const draftKey = `tula-approval-draft-${encodeURIComponent(draftOwner)}-${year}`;
-  const [facility, setFacility] = useState<DemoRecord['site']>(facilities.includes('south') ? 'south' : facilities[0] ?? 'south');
-  const [categoryId, setCategoryId] = useState('');
+  const correctionCategory = correction ? activityCategories.find(category => category.scope === (correction.source === 'grid' || correction.source === 'heat' ? 'scope2' : ['freight', 'materials', 'travel', 'waste'].includes(correction.source) ? 'scope3' : 'scope1') && category.aliases.some(alias => `${correction.category ?? ''} ${correction.sourceLabel ?? ''}`.toLowerCase().includes(alias)))?.id ?? '' : '';
+  const [facility, setFacility] = useState<DemoRecord['site']>(correction?.site ?? (facilities.includes('south') ? 'south' : facilities[0] ?? 'south'));
+  const [categoryId, setCategoryId] = useState(correctionCategory);
   const [sourceId, setSourceId] = useState('');
-  const [periodId, setPeriodId] = useState(() => periods.find(period => period.end.slice(0, 4) === String(year) && period.status === 'Open')?.id ?? periods.find(period => period.status === 'Open')?.id ?? '');
+  const [periodId, setPeriodId] = useState(() => periods.find(period => period.status === 'Open' && correction && period.start <= (correction.periodStart ?? correction.date) && period.end >= (correction.periodEnd ?? correction.date))?.id ?? periods.find(period => period.end.slice(0, 4) === String(year) && period.status === 'Open')?.id ?? periods.find(period => period.status === 'Open')?.id ?? '');
   const selectedPeriod = periods.find(period => period.id === periodId);
-  const [from, setFrom] = useState('');
-  const [to, setTo] = useState('');
-  const [quantity, setQuantity] = useState('');
+  const [from, setFrom] = useState(correction?.periodStart ?? correction?.date ?? '');
+  const [to, setTo] = useState(correction?.periodEnd ?? correction?.date ?? '');
+  const [quantity, setQuantity] = useState(correction?.quantity === undefined ? '' : String(correction.quantity));
   const [calorific, setCalorific] = useState('');
   const [notice, setNotice] = useState('');
   const [valueSource, setValueSource] = useState('');
-  const [evidenceName, setEvidenceName] = useState('');
+  const [evidenceName, setEvidenceName] = useState(correction?.evidenceName ?? '');
   const [draft, setDraft] = useState<{ from: string; to: string; periodId: string; facility: DemoRecord['site']; categoryId: string; sourceId: string; quantity: string; calorific: string; valueSource: string } | null>(() => {
     try {
       const saved = JSON.parse(localStorage.getItem(draftKey) ?? 'null');
@@ -133,7 +134,7 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   const quantityInput = useRef<HTMLInputElement>(null);
   const evidenceInput = useRef<HTMLInputElement>(null);
   const sourceOptions = sourcesForCategory(sources, facility, categoryId);
-  const selectedSource = sourceOptions.find(source => source.id === sourceId);
+  const selectedSource = sourceOptions.find(source => source.id === sourceId) ?? (correction ? sourceOptions.find(source => source.name === correction.sourceLabel) : undefined);
   const selectedCategory = activityCategories.find(category => category.id === categoryId);
   const rangeValid = !!selectedPeriod && !!from && !!to && from <= to && from >= selectedPeriod.start && to <= selectedPeriod.end;
   const quantityValid = Number.isFinite(Number(quantity)) && Number(quantity) > 0;
@@ -149,10 +150,10 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   return <section className="workspace-section record-entry" aria-label="Activity record entry">
       <form className="record-form record-layout" onSubmit={event => {
         event.preventDefault();
-        if (!valid || sourceRequired || !evidenceName || !selectedSource || !selectedCategory) return;
+        if (!valid || sourceRequired || (!evidenceName && !correction?.evidence) || !selectedSource || !selectedCategory) return;
         const confirmation = calorificChanged ? { calorific: Number(effectiveCalorific), source: valueSource.trim(), confirmedBy: 'Record submitter', confirmedAt: new Date().toISOString() } : undefined;
         const sourceKey: DemoRecord['source'] = selectedSource.scope === 'scope1' ? (categoryId === 'mobile' ? 'fleet' : 'fuel') : selectedSource.scope === 'scope2' ? (categoryId === 'heat' ? 'heat' : 'grid') : categoryId === 'cat4' ? 'freight' : categoryId === 'cat5' ? 'waste' : categoryId === 'cat6' ? 'travel' : 'materials';
-        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, sourceName: selectedSource.name, category: selectedCategory.name, tonnes: total, confirmation, evidence: true, evidenceName })) { setNotice('This quantity could not be added.'); return; }
+        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, sourceName: selectedSource.name, category: selectedCategory.name, quantity: Number(quantity), unit: selectedSource.unit, tonnes: total, confirmation, evidence: true, evidenceName: evidenceName || correction?.evidenceName || '' })) { setNotice('This quantity could not be added.'); return; }
         setFrom(''); setTo(''); setCategoryId(''); setSourceId('');
         setDraft(null);
         try { localStorage.removeItem(draftKey); } catch { /* The record is already submitted. */ }
@@ -161,10 +162,10 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
         setValueSource('');
         setEvidenceName('');
         if (evidenceInput.current) evidenceInput.current.value = '';
-        setNotice('Record submitted for review.');
+        setNotice(correction ? `${correction.id} corrected and resubmitted for verification.` : 'Record submitted for review.');
         quantityInput.current?.focus();
       }}>
-        <header className="record-form-heading"><div><h2>Activity details</h2></div>{!blocked && <Status tone={valid && evidenceName && !sourceRequired ? 'success' : sourceRequired ? 'warning' : 'info'}>{valid && evidenceName && !sourceRequired ? 'Ready to submit' : sourceRequired ? 'Confirm changed value' : 'In progress'}</Status>}</header>
+        <header className="record-form-heading"><div><h2>{correction ? `Correct returned record · ${correction.id}` : 'Activity details'}</h2></div>{!blocked && <Status tone={valid && (evidenceName || correction?.evidence) && !sourceRequired ? 'success' : sourceRequired ? 'warning' : 'info'}>{valid && (evidenceName || correction?.evidence) && !sourceRequired ? correction ? 'Ready to resubmit' : 'Ready to submit' : sourceRequired ? 'Confirm changed value' : 'In progress'}</Status>}</header>
         <div className="record-fields">
         <fieldset>
           <legend>Where and when</legend>
@@ -217,14 +218,14 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
           I confirm the entered value and its source.
         </label>}
         {calorificChanged && <p className="record-calorific-note">Changed value: provide its source and confirm before submitting.</p>}
-        <label className="control">Supporting evidence * <input ref={evidenceInput} type="file" required accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx"
+        <label className="control">Supporting evidence {correction?.evidence ? '(replace if needed)' : '*'} <input ref={evidenceInput} type="file" required={!correction?.evidence} accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx"
           onChange={event => { const file = event.currentTarget.files?.[0]; setEvidenceName(file?.name ?? ''); }} /></label>
         </div>
       {!blocked && <div className="record-estimate-inline" aria-live="polite"><div><span>Estimated emissions</span><strong>{valid ? recordTonnes(total) : '—'}</strong><small>tCO₂e · {selectedCategory ? selectedCategory.scope.replace('scope', 'Scope ') : 'Scope —'}</small></div>{valid && <p>Submitted records go to review.</p>}</div>}
         <div className="record-actions">
           <div className="record-action-buttons">
-            <Button type="submit" disabled={!valid || sourceRequired || !evidenceName}>
-              {calorificChanged ? 'Confirm and submit record' : 'Submit for review'}
+            <Button type="submit" disabled={!valid || sourceRequired || (!evidenceName && !correction?.evidence)}>
+              {correction ? 'Save correction & resubmit' : calorificChanged ? 'Confirm and submit record' : 'Submit for review'}
             </Button>
             <Button variant="secondary" onClick={() => {
               const snapshot = { from, to, periodId, facility, categoryId, sourceId, quantity, calorific, valueSource };

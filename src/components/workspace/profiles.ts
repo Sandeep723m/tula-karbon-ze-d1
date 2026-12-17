@@ -47,25 +47,25 @@ export const profileGuidance: Record<DemoRole, {
     },
   },
   Reviewer: {
-    summary: 'Review submitted activity records, approve complete entries, or send correction feedback to Data Entry. Tenant Admins can review the same queue.',
-    next: available(sectionPages.Maintain, 'Open the review queue', 'Start with submitted records waiting for approval.'),
+    summary: 'Internal organisation reviewer: check submitted activity records, return corrections, and prepare period reports for download.',
+    next: available(sectionPages.Maintain, 'Open the review queue', 'Start with submitted records waiting for internal review.'),
     sections: {
-      Map: unavailable(sectionPages.Map, 'Map access is restricted', 'Reviewer access is limited to activity records and the review queue.'),
+      Map: unavailable(sectionPages.Map, 'Map access is restricted', 'Reviewer access is focused on submitted records and reporting.'),
       Measure: available(sectionPages.Measure, 'Review activity records', 'Check submitted entries and their supporting evidence.'),
-      Mitigate: unavailable(sectionPages.Mitigate, 'Analytics access is restricted', 'Reviewer access is limited to activity records and the review queue.'),
+      Mitigate: unavailable(sectionPages.Mitigate, 'Analytics access is restricted', 'Reviewer access is focused on submitted records and reporting.'),
       Maintain: available(sectionPages.Maintain, 'Review pending records', 'Approve complete records or return them with feedback for Data Entry.'),
-      Report: available(sectionPages.Report, 'Export the year report', 'Export a PDF for the selected reporting year, organisation, and facility after period close.'),
+      Report: available(sectionPages.Report, 'Download period reports', 'Prepare a PDF by reporting year and organisation or site.'),
     },
   },
   Verifier: {
-    summary: 'Inspect activity records shared for verification. Raise a ticket with feedback when a record needs clarification, then track the review team’s response.',
-    next: available('records', 'Review shared activity records', 'Check submitted records and their evidence before sending feedback.'),
+    summary: 'Government-authorised third-party verifier: assess the submitted inventory, send findings, and provide a signed verification PDF.',
+    next: available('review', 'Open assigned verification', 'Review the submitted package, resolve findings, and provide the signed PDF report.'),
     sections: {
-      Map: unavailable(sectionPages.Map, 'Map access is not needed', 'Use shared activity records and verification tickets for this role.'),
-      Measure: available(sectionPages.Measure, 'Inspect shared activity records', 'Review the submitted values and evidence without changing records.'),
-      Mitigate: unavailable(sectionPages.Mitigate, 'Analytics access is not needed', 'Use shared activity records and verification tickets for this role.'),
-      Maintain: available('queries', 'Raise or track tickets', 'Send feedback against a record and follow the review team’s response.'),
-      Report: unavailable(sectionPages.Report, 'Report access is not needed', 'Use shared activity records and verification tickets for this role.'),
+      Map: unavailable(sectionPages.Map, 'Map access is restricted', 'Use the assigned submission package and its included facilities.'),
+      Measure: available('records', 'Inspect submitted records', 'Review values, evidence and calculation details without editing source records.'),
+      Mitigate: unavailable(sectionPages.Mitigate, 'Analytics access is restricted', 'Use the assigned submission package for verification.'),
+      Maintain: available('queries', 'Send verification findings', 'Request clarification or corrections and track the organisation response.'),
+      Report: available('filings', 'Provide verification PDF', 'Upload the authorised, signed PDF for the submitted reporting package.'),
     },
   },
 
@@ -76,8 +76,8 @@ export const workflowSections = ['Map', 'Measure', 'Mitigate', 'Maintain', 'Repo
 const pagesByProfile: Record<DemoRole, Page[]> = {
   'Tenant Admin': ['overview', 'setup', 'sites', 'sources', 'documents', 'add-record', 'records', 'quality', 'reconciliation', 'calculations', 'factors', 'trends', 'review', 'queries', 'evidence', 'close', 'filings', 'organisation', 'periods', 'people'],
   'Data Entry Admin (Hyderabad)': ['overview', 'add-record', 'records', 'calculations', 'factors', 'trends', 'documents'],
-  Reviewer: ['overview', 'records', 'review', 'evidence', 'queries', 'filings'],
-  Verifier: ['overview', 'review', 'records', 'queries'],
+  Reviewer: ['overview', 'records', 'review', 'filings'],
+  Verifier: ['overview', 'review', 'records', 'evidence', 'queries', 'filings'],
 };
 
 export function pagesForProfile(role: DemoRole) {
