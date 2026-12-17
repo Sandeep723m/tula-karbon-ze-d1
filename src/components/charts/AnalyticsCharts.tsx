@@ -169,8 +169,8 @@ export function StripedBarChart({
         </g>;
       })}
     </svg>
-    {showLabels && <div className="grid mt-1 text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onClick={() => setSelected(selected === index ? null : index)} className={`rounded-md py-1 text-[length:var(--font-overline)] cursor-pointer ${activeIndex === index ? 'bg-[var(--surface-selected)] text-[var(--action-primary)] font-semibold' : 'text-[var(--text-secondary)]'}`}>{label}</button>)}</div>}
-    <div className="mt-3 flex flex-wrap gap-x-3 gap-y-1">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[length:var(--font-overline)] text-[var(--text-secondary)]"><i className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: item.color }} />{item.label}</span>)}</div>
+    {showLabels && <div className="chart-month-axis" role="group" aria-label="Months" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" aria-pressed={selected === index} onMouseEnter={() => setHovered(index)} onFocus={() => setHovered(index)} onBlur={() => setHovered(null)} onClick={() => setSelected(selected === index ? null : index)} className={activeIndex === index ? 'is-active' : undefined}>{label}</button>)}</div>}
+    <div className="chart-series-legend" aria-label="Chart series">{series.map((item) => <span key={item.id}><i style={{ backgroundColor: item.color }} />{item.label}</span>)}</div>
   </div>;
 }
 
@@ -262,7 +262,8 @@ export function SegmentedDonut({ data, totalLabel, unit = '' }: { data: { label:
 export function ConnectedStackedArea({ labels, series, unit = 'tCO₂e' }: { labels: string[]; series: ChartSeries[]; unit?: string }) {
   const [active, setActive] = useState<number | null>(null);
   const width = 1000; const height = 220; const max = Math.max(...labels.map((_, i) => series.reduce((sum, s) => sum + (s.values[i] ?? 0), 0)), 1) * 1.08;
-  const xs = labels.map((_, i) => 30 + i * (width - 60) / Math.max(labels.length - 1, 1));
+  const cellWidth = width / Math.max(labels.length, 1);
+  const xs = labels.map((_, i) => (i + 0.5) * cellWidth);
   const cumulative = labels.map(() => 0);
   const bands = series.map((item) => {
     const lower = cumulative.slice();
@@ -280,10 +281,10 @@ export function ConnectedStackedArea({ labels, series, unit = 'tCO₂e' }: { lab
         return <path key={item.id} d={path} fill={item.color} fillOpacity=".72" stroke={item.color} strokeWidth="1.5" />;
       })}
       {xs.map((x, index) => <line key={index} x1={x} x2={x} y1="0" y2={height} stroke={active === index ? 'var(--action-primary)' : 'transparent'} strokeDasharray="3 4" onMouseEnter={() => setActive(index)} />)}
-      {xs.map((x, index) => <rect key={`hit-${index}`} x={x - width / labels.length / 2} y="0" width={width / labels.length} height={height} fill="transparent" tabIndex={0} role="button" aria-label={`${labels[index]}: ${series.map((s) => `${s.label} ${s.values[index].toLocaleString()} ${unit}`).join(', ')}`} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} />)}
+      {xs.map((x, index) => <rect key={`hit-${index}`} x={x - cellWidth / 2} y="0" width={cellWidth} height={height} fill="transparent" tabIndex={0} role="button" aria-label={`${labels[index]}: ${series.map((s) => `${s.label} ${s.values[index].toLocaleString()} ${unit}`).join(', ')}`} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onMouseEnter={() => setActive(index)} onClick={() => setActive(active === index ? null : index)} />)}
     </svg>
-    <div className="grid text-center" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} className="text-[length:var(--font-overline)] text-[var(--text-secondary)]">{label}</button>)}</div>
-    <div className="mt-2 flex flex-wrap gap-3">{series.map((item) => <span key={item.id} className="inline-flex items-center gap-1.5 text-[length:var(--font-overline)] text-[var(--text-secondary)]"><i className="h-2 w-2 rounded-sm" style={{ background: item.color }}/>{item.label}</span>)}</div>
+    <div className="chart-month-axis chart-month-axis--area" role="group" aria-label="Months" style={{ gridTemplateColumns: `repeat(${labels.length}, minmax(0, 1fr))` }}>{labels.map((label, index) => <button key={label} type="button" aria-pressed={active === index} onMouseEnter={() => setActive(index)} onFocus={() => setActive(index)} onBlur={() => setActive(null)} onClick={() => setActive(active === index ? null : index)} className={active === index ? 'is-active' : undefined}>{label}</button>)}</div>
+    <div className="chart-series-legend" aria-label="Chart series">{series.map((item) => <span key={item.id}><i style={{ backgroundColor: item.color }}/>{item.label}</span>)}</div>
   </div>;
 }
 
