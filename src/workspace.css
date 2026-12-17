@@ -2640,3 +2640,13 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .dashboard-content .overview-record-actions { flex: 1 1 auto; }
   .dashboard-content .overview-controls > .action { flex: 1 1 100%; }
 }
+
+.page-heading--dashboard { min-height: 0; margin: 0; }
+
+/* Keep the overview hero close to the navigation after its visible page title is removed. */
+.workspace-layout:has(.workspace-main[data-dashboard]) .workspace-main { padding-top: 0; }
+.page-heading--dashboard { margin: 0; }
+.dashboard-content .inventory-hero { padding-top: 8px; }
+@media (max-width: 760px) {
+  .dashboard-content .inventory-hero { padding-top: 4px; }
+}

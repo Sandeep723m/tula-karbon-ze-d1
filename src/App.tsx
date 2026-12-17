@@ -433,8 +433,8 @@ export default function App() {
     <div className="workspace-layout">
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}>
-      {page !== 'documents' && <div className={`page-heading${isDashboard ? '' : ' page-heading--with-filter'}`}>
-        <h1 tabIndex={-1} ref={heading}>{title}</h1>
+      {page !== 'documents' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
+        <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
         {!isDashboard && <div className="page-heading-actions">
           {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select">Reporting year<select aria-label="Reporting year" value={filters.year}
             onChange={event => setFilters(current => ({ ...current, year: Number(event.target.value), from: '', to: '' }))}>
