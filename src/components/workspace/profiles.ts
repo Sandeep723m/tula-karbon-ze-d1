@@ -3,8 +3,8 @@ import type { Page } from './navigation';
 export const demoProfiles = [
   'Tenant Admin',
   'Data Entry Admin (Hyderabad)',
-  'Verifier',
   'Reviewer',
+  'Verifier',
 ] as const;
 
 export type DemoRole = typeof demoProfiles[number];
@@ -47,14 +47,14 @@ export const profileGuidance: Record<DemoRole, {
     },
   },
   Reviewer: {
-    summary: 'Internal organisation reviewer: check submitted activity records, return corrections, and prepare period reports for download.',
+    summary: 'Internal organisation reviewer: check submitted activity records and return corrections. The external verifier issues the signed verification PDF.',
     next: available(sectionPages.Maintain, 'Open the review queue', 'Start with submitted records waiting for internal review.'),
     sections: {
       Map: unavailable(sectionPages.Map, 'Map access is restricted', 'Reviewer access is focused on submitted records and reporting.'),
       Measure: available(sectionPages.Measure, 'Review activity records', 'Check submitted entries and their supporting evidence.'),
       Mitigate: unavailable(sectionPages.Mitigate, 'Analytics access is restricted', 'Reviewer access is focused on submitted records and reporting.'),
       Maintain: available(sectionPages.Maintain, 'Review pending records', 'Approve complete records or return them with feedback for Data Entry.'),
-      Report: available(sectionPages.Report, 'Download period reports', 'Prepare a PDF by reporting year and organisation or site.'),
+      Report: unavailable(sectionPages.Report, 'Verification report is issued externally', 'The authorised third-party Verifier provides the signed verification PDF.'),
     },
   },
   Verifier: {
@@ -76,7 +76,7 @@ export const workflowSections = ['Map', 'Measure', 'Mitigate', 'Maintain', 'Repo
 const pagesByProfile: Record<DemoRole, Page[]> = {
   'Tenant Admin': ['overview', 'setup', 'sites', 'sources', 'documents', 'add-record', 'records', 'quality', 'reconciliation', 'calculations', 'factors', 'trends', 'review', 'queries', 'evidence', 'close', 'filings', 'organisation', 'periods', 'people'],
   'Data Entry Admin (Hyderabad)': ['overview', 'add-record', 'records', 'calculations', 'factors', 'trends', 'documents'],
-  Reviewer: ['overview', 'records', 'review', 'filings'],
+  Reviewer: ['overview', 'records', 'review'],
   Verifier: ['overview', 'review', 'records', 'evidence', 'queries', 'filings'],
 };
 
