@@ -2604,3 +2604,39 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .setup-field-grid--organisation { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .setup-field-grid--organisation > .control:nth-child(5) { grid-column: auto; }
 }
+
+/* The overview hero should sit directly on the dashboard canvas, with its metric and actions balanced as one row. */
+.dashboard-content .inventory-hero {
+  padding: clamp(18px, 2.5vw, 32px) clamp(4px, 1vw, 14px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.dashboard-content .hero-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px clamp(24px, 4vw, 56px);
+}
+.dashboard-content .hero-label { margin: 0; font-size: clamp(20px, 2vw, 28px); line-height: 1.25; }
+.dashboard-content .dashboard-hero-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.dashboard-content .year-comparison { margin: 0; }
+.dashboard-content .hero-value { font-size: clamp(52px, 6vw, 88px); line-height: 1; }
+.dashboard-content .hero-reading { align-items: baseline; gap: 8px 16px; }
+.dashboard-content .hero-context { padding-bottom: 8px; }
+.dashboard-content .overview-controls { align-items: center; justify-content: flex-end; gap: 12px; }
+.dashboard-content .overview-record-actions { gap: 10px; }
+@media (max-width: 760px) {
+  .dashboard-content .inventory-hero { padding: 8px 0 18px; }
+  .dashboard-content .hero-layout { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .dashboard-content .hero-value { font-size: clamp(46px, 11vw, 68px); }
+  .dashboard-content .overview-controls { justify-content: flex-start; }
+}
+@media (max-width: 520px) {
+  .dashboard-content .dashboard-hero-caption { align-items: flex-start; gap: 6px 14px; }
+  .dashboard-content .hero-reading { align-items: flex-end; }
+  .dashboard-content .hero-context { padding-bottom: 6px; }
+  .dashboard-content .overview-controls { width: 100%; align-items: stretch; }
+  .dashboard-content .overview-record-actions { flex: 1 1 auto; }
+  .dashboard-content .overview-controls > .action { flex: 1 1 100%; }
+}
