@@ -1,11 +1,11 @@
 import { ArrowRight, ClipboardList, FilePlus2, RotateCcw } from 'lucide-react';
-import { ledgerLink, ledgerSites, scopeName, siteFor, sourceFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
+import { demoDataEntrySiteIds, ledgerLink, ledgerSites, scopeName, siteFor, sourceFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
 import { Button, Status } from './Controls';
 
 const draftKey = (year: number) => `tula-approval-draft-${encodeURIComponent('Data Entry Admin (Hyderabad)')}-${year}`;
 
 export function DataEntryHome({ rows, filters }: { rows: DemoRecord[]; filters: LedgerFilters }) {
-  const site = ledgerSites.find(item => item.location === 'Hyderabad' && item.status === 'Active');
+  const site = ledgerSites.find(item => demoDataEntrySiteIds.includes(item.id as typeof demoDataEntrySiteIds[number]) && item.status === 'Active');
   const returned = rows.filter(row => row.status === 'Returned');
   const pending = rows.filter(row => row.status === 'Awaiting review');
   const verified = rows.filter(row => row.status === 'Approved');

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import {
-  downloadLedger, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, standardLedgerSites, ledgerSources, scopeName,
+  downloadLedger, demoDataEntrySiteIds, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, standardLedgerSites, ledgerSources, scopeName,
   siteFor, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters, type LedgerStatus,
 } from '../../data/demoLedger';
 import { type ApprovalScenario } from '../../data/approvalScenarios';
@@ -170,7 +170,7 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
       <tbody>{ordered.slice(0, shown).map(row => {
         const source = sourceFor(row);
         const tonnes = tonnesFor(row, filters.basis);
-        const canEnterThisRow = canEnterRecords(role) && (role === 'Tenant Admin' || siteFor(row).location === 'Hyderabad');
+        const canEnterThisRow = canEnterRecords(role) && (role === 'Tenant Admin' || demoDataEntrySiteIds.includes(row.site as typeof demoDataEntrySiteIds[number]));
         const canEditEvidence = canEnterThisRow && !row.evidence && row.status !== 'Approved' && !closed.includes(reportingYearFor(row));
         const canSubmitThisRow = canEnterThisRow && row.evidence && ['Draft', 'Estimated', 'Returned'].includes(row.status) && !closed.includes(reportingYearFor(row));
         const canReviewThisRow = canReviewRecords(role) && !closed.includes(reportingYearFor(row));
@@ -190,10 +190,10 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
         const source = sourceFor(activeRecord);
         const activeSite = siteFor(activeRecord);
         const tonnes = tonnesFor(activeRecord, filters.basis);
-        const canEnterThisRow = canEnterRecords(role) && (role === 'Tenant Admin' || activeSite.location === 'Hyderabad');
-        const canEditEvidence = canEnterThisRow && !activeRecord.evidence && activeRecord.status !== 'Approved' && !closed.includes(Number(activeRecord.date.slice(0, 4)));
-        const canSubmitThisRow = canEnterThisRow && activeRecord.evidence && ['Draft', 'Estimated'].includes(activeRecord.status) && !closed.includes(Number(activeRecord.date.slice(0, 4)));
-        const canReviewThisRow = canReviewRecords(role) && !closed.includes(Number(activeRecord.date.slice(0, 4)));
+        const canEnterThisRow = canEnterRecords(role) && (role === 'Tenant Admin' || demoDataEntrySiteIds.includes(activeSite.id as typeof demoDataEntrySiteIds[number]));
+        const canEditEvidence = canEnterThisRow && !activeRecord.evidence && activeRecord.status !== 'Approved' && !closed.includes(reportingYearFor(activeRecord));
+        const canSubmitThisRow = canEnterThisRow && activeRecord.evidence && ['Draft', 'Estimated'].includes(activeRecord.status) && !closed.includes(reportingYearFor(activeRecord));
+        const canReviewThisRow = canReviewRecords(role) && !closed.includes(reportingYearFor(activeRecord));
         return <>
           <header className="record-detail-header"><h2 id="record-detail-title">{activeRecord.id}</h2><Status tone={recordTone(activeRecord.status)}>{activeRecord.status}</Status></header>
           <dl className="record-detail-summary">
@@ -214,18 +214,13 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
               {role !== 'Verifier' && activeRecord.biogenicMemo !== undefined && <div><dt>Biogenic memo · tCO₂</dt><dd>{ledgerNumber(activeRecord.biogenicMemo)}</dd></div>}
             </dl>{audit.filter(event => event.record === activeRecord.id).map((event, index) => <p key={index}>{event.action}</p>)}
           </details>}
-          {queries.filter(query => query.record === activeRecord.id).map(query => <div className="record-ticket-thread" key={query.id}>
-            <div className="record-ticket-thread-heading"><strong>Verifier ticket #{query.id}</strong><Status tone={query.response ? 'success' : 'warning'}>{query.response ? 'Answered' : 'Open'}</Status></div>
-            <div><strong>Verifier feedback</strong><p>{query.question}</p></div>
-            {query.response ? <div><strong>Review team response</strong><p>{query.response}</p></div> : canReviewThisRow && <form className="record-ticket-reply" onSubmit={event => { event.preventDefault(); const response = String(new FormData(event.currentTarget).get('ticket-response') ?? '').trim(); if (response) answerQuery(query.id, response); }}><label className="control">Reply to verifier<textarea name="ticket-response" rows={2} maxLength={600} required placeholder="Add a clarification or next step" /></label><Button type="submit" variant="secondary">Send response</Button></form>}
-          </div>)}
           {(canEditEvidence || canSubmitThisRow || canReviewThisRow) && <div className="record-detail-actions">
             {canEditEvidence && <label className="control">Attach evidence<input type="file" accept=".pdf,.png,.jpg,.jpeg,.csv,.xlsx" onChange={event => { const file = event.currentTarget.files?.[0]; if (file) evidence(activeRecord.id, file.name); }} /></label>}
             {canSubmitThisRow && <Button variant="secondary" onClick={() => changeStatus(activeRecord.id, 'Awaiting review')}>Submit for review</Button>}
             {canReviewThisRow && activeRecord.status === 'Awaiting review' && activeRecord.evidence && <Button variant="secondary" onClick={() => changeStatus(activeRecord.id, 'Approved')}>Approve record</Button>}
             {canReviewThisRow && activeRecord.status === 'Awaiting review' && <form className="record-feedback-form" onSubmit={event => { event.preventDefault(); const feedback = String(new FormData(event.currentTarget).get('feedback') ?? '').trim(); if (feedback) changeStatus(activeRecord.id, 'Returned', feedback); }}><label className="control">Feedback for Data Entry<textarea name="feedback" rows={2} maxLength={600} required placeholder="Explain what needs to be corrected" /></label><Button type="submit" variant="tertiary">Send feedback &amp; return</Button></form>}
           </div>}
-          {role.startsWith('Data Entry') && activeRecord.status === 'Returned' && !closed.includes(Number(activeRecord.date.slice(0, 4))) && <div className="record-detail-actions"><ActionLink variant="primary" href={`${ledgerLink('add-record', { ...filters, status: '' })}&correct=${encodeURIComponent(activeRecord.id)}`}>Correct and resubmit</ActionLink></div>}
+          {role.startsWith('Data Entry') && activeRecord.status === 'Returned' && !closed.includes(reportingYearFor(activeRecord)) && <div className="record-detail-actions"><ActionLink variant="primary" href={`${ledgerLink('add-record', { ...filters, status: '' })}&correct=${encodeURIComponent(activeRecord.id)}`}>Correct and resubmit</ActionLink></div>}
           <footer className="record-detail-footer"><Button variant="secondary" onClick={() => detailDialog.current?.close()}>Close</Button></footer>
         </>;
       })()}
@@ -237,62 +232,15 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
   </>;
 }
 
-function VerifierQueries({ rows, filters, role, queries, addQuery, answerQuery }: Pick<Props, 'rows' | 'filters' | 'role' | 'queries' | 'addQuery' | 'answerQuery'>) {
-  const [record, setRecord] = useState('');
-  const [question, setQuestion] = useState('');
-  const [tab, setTab] = useState<'All' | 'Open' | 'Answered'>('All');
-  const visible = queries.filter(query => rows.some(row => row.id === query.record));
-  const shown = visible.filter(query => tab === 'All' ? true : tab === 'Answered' ? !!query.response : !query.response);
-
-  const openCount = visible.filter(query => !query.response).length;
-  const answeredCount = visible.length - openCount;
-  return <div className={`queries-page${role === 'Verifier' ? ' verifier-tickets-page' : ''}`}>
-    {role === 'Verifier' && <details className="reporting-card ticket-compose-card">
-      <summary>Send feedback about a record</summary>
-      {rows.length === 0 ? <EmptyState heading="No shared records in this period"
-        description="Choose another reporting period or ask the Tenant Admin to share records for verification."
-        action={{ href: ledgerLink('records', filters), label: 'View activity records' }} /> : <form className="ticket-compose-form" onSubmit={event => {
-      event.preventDefault();
-      if (!rows.some(row => row.id === record) || !question.trim()) return;
-      addQuery(record, question.trim());
-      setQuestion('');
-      setRecord('');
-    }}>
-      <SelectField label="Record to discuss" value={record} required onChange={event => setRecord(event.target.value)}>
-        <option value="">Select a record</option>
-        {rows.map(row => <option key={row.id} value={row.id}>{row.id} · {row.date} · {siteFor(row).name} · {row.sourceLabel ?? sourceFor(row).name}</option>)}
-      </SelectField>
-      <label className="control">What should the review team check?<textarea value={question} rows={4} maxLength={600} required onChange={event => setQuestion(event.target.value)} placeholder="For example: please confirm the quantity or attach the missing invoice." /></label>
-      <div className="ticket-compose-actions"><Button type="submit">Send ticket</Button></div>
-      </form>}
-    </details>}
-    <section className="reporting-card queries-list-card">
-      <div className="ticket-inbox-heading"><div><h2>{role === 'Verifier' ? 'Tickets' : 'Verifier tickets'}</h2></div><p className="ticket-inbox-counts">{openCount} open · {answeredCount} answered</p></div>
-      <div className="queries-tabs" role="group" aria-label="Filter verification tickets">{(['All', 'Open', 'Answered'] as const).map(label => <button key={label} type="button" aria-pressed={tab === label} onClick={() => setTab(label)}>{label}<span>{label === 'All' ? visible.length : label === 'Open' ? openCount : answeredCount}</span></button>)}</div>
-    {shown.length ? shown.map(query => <article className="query-card" key={query.id}>
-      <div className="query-card-heading"><div><strong>Record {query.record}</strong><span>{(() => { const row = rows.find(item => item.id === query.record); return row ? `${row.date} · ${siteFor(row).name} · ${row.sourceLabel ?? sourceFor(row).name}` : 'Activity record'; })()}</span></div><span className="query-ticket-state">{query.response ? 'Answered' : 'Awaiting response'}</span></div>
-      <div className="ticket-message"><strong>{role === 'Verifier' ? 'Your feedback' : 'Verifier feedback'}</strong><p className="query-question">{query.question}</p></div>
-      {query.response && <div className="query-response"><strong>Response</strong><p>{query.response}</p></div>}
-      {!query.response && canReviewRecords(role) && <form className="reporting-import-content" onSubmit={event => {
-        event.preventDefault();
-        const response = String(new FormData(event.currentTarget).get('response') ?? '').trim();
-        if (response) answerQuery(query.id, response);
-      }}>
-        <label className="control">Reply to verifier<textarea name="response" rows={3} maxLength={600} required placeholder="Add the clarification or next step" /></label>
-        <Button type="submit" variant="secondary">Send response</Button>
-      </form>}
-    </article>) : <div className="queries-empty"><strong>{tab === 'Open' ? 'No open tickets' : 'No tickets in this view'}</strong><span>{tab === 'Open' ? 'New tickets appear here until the review team responds.' : 'Tickets you create or receive will appear in this inbox.'}</span></div>}
-    </section>
-  </div>;
-}
 
 type BillDocument = { id: string; name: string; kind: string; uploadedBy: string; uploadedAt: string; state: 'Ready for record' | 'Manual entry needed' | 'Upload issue'; amount?: string; period?: string; reference?: string; note?: string };
-const billsStorageKey = 'tula-bill-documents-v3';
+const billsStorageKey = (organisation: string) => `tula-bill-documents-v3:${encodeURIComponent(organisation.trim().toLowerCase())}`;
 
-function BillsDocumentsPage({ role }: { role: DemoRole }) {
+function BillsDocumentsPage({ role, organisation }: { role: DemoRole; organisation: string }) {
+  const storageKey = billsStorageKey(organisation);
   const [documents, setDocuments] = useState<BillDocument[]>(() => {
     try {
-      const stored = localStorage.getItem(billsStorageKey);
+      const stored = localStorage.getItem(storageKey);
       if (stored) {
         const parsed: unknown = JSON.parse(stored);
         if (Array.isArray(parsed) && parsed.every(item => item && typeof item.id === 'string' && typeof item.name === 'string' && ['Ready for record', 'Manual entry needed', 'Upload issue'].includes(item.state))) return parsed as BillDocument[];
@@ -301,8 +249,8 @@ function BillsDocumentsPage({ role }: { role: DemoRole }) {
     return [];
   });
   useEffect(() => {
-    try { localStorage.setItem(billsStorageKey, JSON.stringify(documents)); } catch { /* Storage can be disabled or full. */ }
-  }, [documents]);
+    try { localStorage.setItem(storageKey, JSON.stringify(documents)); } catch { /* Storage can be disabled or full. */ }
+  }, [documents, storageKey]);
   const [filter, setFilter] = useState<'All' | 'Ready for record' | 'Manual entry needed' | 'Upload issue'>('All');
   const [selectedId, setSelectedId] = useState('');
   const [notice, setNotice] = useState('');
@@ -354,8 +302,8 @@ export function WorkflowPages(props: Props) {
   const missing = rows.filter(row => !row.evidence);
   const estimated = rows.filter(row => row.status === 'Estimated');
   const yearRows = allRows.filter(row => reportingYearFor(row) === filters.year);
-  const openQueryRecords = new Set(props.queries.filter(query => !query.response).map(query => query.record));
-  const blockers = yearRows.filter(row => row.status !== 'Approved' || !row.evidence || openQueryRecords.has(row.id));
+  const engagementRows = yearRows;
+  const blockers = yearRows.filter(row => row.status !== 'Approved' || !row.evidence);
   const calculationBlocker = !props.calculationRun || props.stale;
   const readonly = isReadOnlyProfile(role) || closedYear;
   const empty = <EmptyInventory allRows={allRows} filters={filters} page={page} />;
@@ -375,12 +323,12 @@ export function WorkflowPages(props: Props) {
           <ActionLink href={ledgerLink('records', filters)}>View activity records</ActionLink></section> :
         <AddRecord key={`${role}-${filters.year}`} draftOwner={role} year={filters.year} factorAvailable={props.factorAvailable}
           correction={correction}
-          facilities={role === 'Data Entry Admin (Hyderabad)' ? standardLedgerSites.filter(site => site.location === 'Hyderabad').map(site => site.id) : standardLedgerSites.map(site => site.id)}
+          facilities={role === 'Data Entry Admin (Hyderabad)' ? [...demoDataEntrySiteIds] : standardLedgerSites.map(site => site.id)}
           sources={organisationSetup.sources} periods={organisationSetup.periods}
           sourceEnabled={role !== 'Data Entry Admin (Hyderabad)' || organisationSetup.enabledSourceIds.includes('fuel')} onSubmit={entry => correction ? props.reviseReturnedRecord(correction.id, entry) : append([{ date: entry.date, reportingYear: entry.reportingYear, periodStart: entry.from, periodEnd: entry.to, category: entry.category, sourceLabel: entry.sourceName, site: entry.site, source: entry.source,
           location: Math.round(entry.tonnes * 1000) / 1000, quantity: entry.quantity, unit: entry.unit, enteredBy: role, enteredAt: new Date().toISOString(), revision: 1, confirmation: entry.confirmation, status: 'Awaiting review', evidence: true, evidenceName: entry.evidenceName, method: 'Activity-based' }])} />;
     }
-    case 'records': if (role === 'Verifier') return <ReviewerWorkspace page="records" rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />; return <section className="reporting-card records-page">
+    case 'records': if (role === 'Verifier') return <ReviewerWorkspace page="records" rows={engagementRows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />; return <section className="reporting-card records-page">
       {rows.length ? ledger(rows, <>
         <Button variant="secondary" onClick={() => downloadLedger(rows, filters)}>Export filtered CSV</Button>
         {!readonly && canEnterRecords(role) && <ActionLink variant="primary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink>}
@@ -396,7 +344,7 @@ export function WorkflowPages(props: Props) {
     </section>;
     case 'review': {
       if (role === 'Reviewer') return <VerifierWorkspace rows={rows} filters={filters} onChangeStatus={props.changeStatus} />;
-      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={engagementRows} filters={{ ...filters, site: '', source: '', scope: '', category: '', status: '', evidence: '' }} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       return <div className="review-queue-page">
         <header className="review-queue-header"><strong>{pending.length}</strong><div><h2>Records awaiting review</h2></div></header>
         <section className="reporting-card review-queue-list">
@@ -404,8 +352,8 @@ export function WorkflowPages(props: Props) {
         </section>
       </div>;
     }
-    case 'documents': return <BillsDocumentsPage role={role} />;
-    case 'evidence': if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+    case 'documents': return <BillsDocumentsPage key={organisationSetup.name} role={role} organisation={organisationSetup.name} />;
+    case 'evidence': if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={engagementRows} filters={{ ...filters, site: '', source: '', scope: '', category: '', status: '', evidence: '' }} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       return rows.some(row => row.evidence) ? <section className="reporting-card">
       <h2>{rows.length - missing.length} records with linked evidence</h2>
       {!!missing.length && <p>{missing.length} missing evidence · <a href={ledgerLink('records', { ...filters, evidence: 'missing' })}>Review</a></p>}
@@ -424,22 +372,22 @@ export function WorkflowPages(props: Props) {
       </table></div>
     </section>;
     case 'calculations': {
-      const approvedForRun = yearRows.filter(row => row.status === 'Approved' && row.evidence && !openQueryRecords.has(row.id));
+      const approvedForRun = yearRows.filter(row => row.status === 'Approved' && row.evidence);
       const calculationSources = ledgerSources.map(source => ({ source, approved: approvedForRun.filter(row => row.source === source.id), all: yearRows.filter(row => row.source === source.id) })).filter(item => item.all.length);
       const stepState = [true, approvedForRun.length > 0, !!props.runExists, unconfirmed.length === 0, closedYear];
       const stepLabels = ['Choose the year', 'Check what is ready', 'Run the calculation', 'Confirm warnings', 'Lock & report'];
       return <div className="calculation-page">
         <section className="reporting-card calculation-workflow"><div className="section-card-heading"><h2>Calculation workflow</h2><Status tone="info">Auditable run history</Status></div><ol>{stepLabels.map((label, index) => <li key={label} data-current={index === stepState.findIndex(done => !done)} data-complete={stepState[index]}><span>{stepState[index] ? '✓' : index + 1}</span><div><strong>{label}</strong></div></li>)}</ol></section>
         <section className="reporting-card calculation-config"><div className="section-card-heading"><h2>Calculation configuration</h2><Status tone={closedYear ? 'success' : 'info'}>{closedYear ? 'Final period' : 'Provisional period'}</Status></div><div className="calculation-config-fields"><SelectField label="Reporting period" value={filters.year} onChange={event => { window.location.hash = ledgerLink('calculations', { ...filters, year: Number(event.target.value), from: '', to: '' }); }}>{[...new Set(allRows.map(row => Number(row.date.slice(0, 4))))].sort((a, b) => b - a).map(year => <option key={year} value={year}>FY {year}</option>)}</SelectField><div className="calculation-standard"><span>GWP 100-year standard</span><strong>{props.calculationRun?.gwpSet ?? 'IPCC AR6 · default'}</strong></div><div className="calculation-config-summary"><strong>{yearRows.length}</strong><span>records in period</span><strong>{approvedForRun.length}</strong><span>approved and eligible</span></div></div>
-          <div className="calculation-run-bar"><span>{approvedForRun.length ? `${approvedForRun.length} approved record(s) are ready to calculate.` : 'No approved records in this period yet.'}</span><Button disabled={!canReviewRecords(role) || closedYear || !yearRows.length || !!unconfirmed.length || !!unresolvedReturns.length || yearRows.some(row => row.status !== 'Approved' || !row.evidence || openQueryRecords.has(row.id))} onClick={props.runCalculation}>Run calculation for FY {filters.year}</Button></div>
+          <div className="calculation-run-bar"><span>{approvedForRun.length ? `${approvedForRun.length} approved record(s) are ready to calculate.` : 'No approved records in this period yet.'}</span><Button disabled={!canReviewRecords(role) || closedYear || !yearRows.length || !!unconfirmed.length || !!unresolvedReturns.length || yearRows.some(row => row.status !== 'Approved' || !row.evidence)} onClick={props.runCalculation}>Run calculation for FY {filters.year}</Button></div>
         </section>
-        <section className="reporting-card calculation-breakdown"><div className="section-card-heading"><h2>What will be calculated</h2></div><div className="calculation-source-grid">{calculationSources.map(({ source, approved: eligible, all }) => <article key={source.id}><div className="calculation-source-icon">{source.scope === 'scope1' ? '01' : source.scope === 'scope2' ? '02' : '03'}</div><div><strong>{source.name}</strong><small>{scopeName(source.scope)} · {source.category || source.origin}</small></div><Status tone={eligible.length ? 'success' : 'inactive'}>{eligible.length} approved</Status>{all.length !== eligible.length && <small className="calculation-excluded">{all.length - eligible.length} record(s) excluded until approved with evidence and no open query.</small>}</article>)}</div>{!!unconfirmed.length && <div className="calculation-warning"><div><strong>{unconfirmed.length} warning(s) need confirmation</strong><span>Confirm with a reason before running the calculation.</span></div><Button variant="secondary" disabled={!canReviewRecords(role) || closedYear} onClick={() => props.confirmWarnings(warnings.map(row => `${row.id}:${row.status}`))}>Confirm warnings</Button></div>}{!!unresolvedReturns.length && <div className="calculation-warning is-error">{unresolvedReturns.length} returned record(s) must be corrected and resubmitted.</div>}</section>
+        <section className="reporting-card calculation-breakdown"><div className="section-card-heading"><h2>What will be calculated</h2></div><div className="calculation-source-grid">{calculationSources.map(({ source, approved: eligible, all }) => <article key={source.id}><div className="calculation-source-icon">{source.scope === 'scope1' ? '01' : source.scope === 'scope2' ? '02' : '03'}</div><div><strong>{source.name}</strong><small>{scopeName(source.scope)} · {source.category || source.origin}</small></div><Status tone={eligible.length ? 'success' : 'inactive'}>{eligible.length} approved</Status>{all.length !== eligible.length && <small className="calculation-excluded">{all.length - eligible.length} record(s) excluded until approved with evidence.</small>}</article>)}</div>{!!unconfirmed.length && <div className="calculation-warning"><div><strong>{unconfirmed.length} warning(s) need confirmation</strong><span>Confirm with a reason before running the calculation.</span></div><Button variant="secondary" disabled={!canReviewRecords(role) || closedYear} onClick={() => props.confirmWarnings(warnings.map(row => `${row.id}:${row.status}`))}>Confirm warnings</Button></div>}{!!unresolvedReturns.length && <div className="calculation-warning is-error">{unresolvedReturns.length} returned record(s) must be corrected and resubmitted.</div>}</section>
         {props.runExists && <section className="reporting-card calculation-latest"><div className="section-card-heading"><div><h2>Latest calculation</h2><p>{props.calculationRun?.id} · {props.calculationRun ? new Date(props.calculationRun.createdAt).toLocaleString() : ''}</p></div><Status tone={props.stale ? 'warning' : closedYear ? 'success' : 'info'}>{props.stale ? 'Stale' : closedYear ? 'Final' : 'Provisional'}</Status></div>{props.previousCalculation !== undefined && <p className="headline-value">{ledgerNumber(props.previousCalculation)} <span>tCO₂e</span></p>}{props.calculationRun && <dl className="reporting-record-detail"><div><dt>Revision</dt><dd>{props.calculationRun.revision}</dd></div><div><dt>Records</dt><dd>{props.calculationRun.recordCount}</dd></div><div><dt>Factor library</dt><dd>{props.calculationRun.factorLibrary} · {props.calculationRun.factorVersion}</dd></div><div><dt>GWP set</dt><dd>{props.calculationRun.gwpSet}</dd></div></dl>}<CompletenessLine state={props.stale ? 'Stale' : closedYear ? 'Final' : 'Provisional'} coverage={props.stale ? 'Records changed since this calculation revision' : 'Run matches the current reporting revision'} excluded={unresolvedReturns.length} action={recordsAction} /></section>}
       </div>;
     }
     case 'factors': return <FactorLibrary factorAvailable={props.factorAvailable} factorRequested={props.factorRequested}
       restoreFactor={props.restoreFactor} scenario={props.scenario} canPublish={canReviewRecords(role)} />;
-    case 'queries': return role === 'Verifier' ? <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} /> : <>{role === 'Tenant Admin' && <ReviewerWorkspace page="queries" actor="Tenant Admin" rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />}<VerifierQueries {...props} key={JSON.stringify(filters)} /></>;
+    case 'queries': return <ReviewerWorkspace page={page} actor={role === 'Verifier' ? 'Verifier' : role === 'Reviewer' ? 'Reviewer' : 'Tenant Admin'} rows={engagementRows} filters={{ ...filters, site: '', source: '', scope: '', category: '', status: '', evidence: '' }} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
     case 'close': {
       const isClosed = closed.includes(filters.year);
       const draftCount = yearRows.filter(row => row.status === 'Draft').length;
@@ -465,7 +413,7 @@ export function WorkflowPages(props: Props) {
       </div>;
     }
     case 'filings': {
-      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={rows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={engagementRows} filters={{ ...filters, site: '', source: '', scope: '', category: '', status: '', evidence: '' }} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
       if (role === 'Reviewer') return <ReviewerPeriodReport rows={rows} filters={filters} organisation={organisationSetup.name} closed={closed.includes(filters.year)} />;
       const drafts = rows.filter(row => row.status === 'Draft').length;
       const waiting = rows.filter(row => row.status === 'Awaiting review' || row.status === 'Estimated').length;

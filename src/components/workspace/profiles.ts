@@ -36,12 +36,12 @@ export const profileGuidance: Record<DemoRole, {
     },
   },
   'Data Entry Admin (Hyderabad)': {
-    summary: 'Enter activity records for the Hyderabad workspace and submit them for review.',
+    summary: 'Record activity for the assigned Hyderabad facility, track returned items, and review site trends.',
     next: available('add-record', 'Add a record', 'Enter activity details and submit the record for review.'),
     sections: {
-      Map: available(sectionPages.Map, 'Check assigned facilities', 'Review facility coverage for the workspace.'),
+      Map: unavailable(sectionPages.Map, 'Facility setup is managed by Tenant Admin', 'Use the facility assigned to your profile.'),
       Measure: available('add-record', 'Add a record', 'Enter activity details and submit the record for review.'),
-      Mitigate: unavailable(sectionPages.Mitigate, 'View reduction trends', 'This profile focuses on data collection.'),
+      Mitigate: available(sectionPages.Mitigate, 'View site trends', 'Review emissions trends for the assigned facility.'),
       Maintain: unavailable(sectionPages.Maintain, 'Track review status', 'Review and approval are handled by the Reviewer.'),
       Report: unavailable(sectionPages.Report, 'Reporting is restricted', 'The Reviewer prepares the approved period report.'),
     },
@@ -75,7 +75,7 @@ export const workflowSections = ['Map', 'Measure', 'Mitigate', 'Maintain', 'Repo
 
 const pagesByProfile: Record<DemoRole, Page[]> = {
   'Tenant Admin': ['overview', 'setup', 'sites', 'sources', 'documents', 'add-record', 'records', 'quality', 'reconciliation', 'calculations', 'factors', 'trends', 'review', 'queries', 'evidence', 'close', 'filings', 'organisation', 'periods', 'people'],
-  'Data Entry Admin (Hyderabad)': ['overview', 'add-record', 'records', 'calculations', 'factors', 'trends', 'documents'],
+  'Data Entry Admin (Hyderabad)': ['overview', 'add-record', 'records', 'trends', 'documents'],
   Reviewer: ['overview', 'records', 'review'],
   Verifier: ['overview', 'review', 'records', 'evidence', 'queries', 'filings'],
 };

@@ -11,6 +11,8 @@ export const standardLedgerSites = [
   { id: 'test-bw', name: 'TEST', code: 'BW', location: 'Hyderabad', organisation: 'Zenith Testing', status: 'Active' },
 ] as const;
 export const ledgerSites = standardLedgerSites;
+// The demo Data Entry profile is assigned to one facility; this is sample UI scope, not authorization.
+export const demoDataEntrySiteIds = ['west'] as const;
 export const ledgerSources = [
   { id: 'fuel', name: 'Stationary fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'TC-FUEL-01' },
   { id: 'fleet', name: 'Owned fleet fuel', scope: 'scope1', category: '', origin: 'Fossil', factor: 'TC-FLEET-01' },
@@ -71,6 +73,14 @@ export const defaultLedgerFilters: LedgerFilters = {
   category: '', status: '', evidence: '', method: '', basis: 'location', comparison: 'prior', baselineYear: 2023,
 };
 export const scopeName = (scope: LedgerScope) => scope === 'scope1' ? 'Scope 1' : scope === 'scope2' ? 'Scope 2' : 'Scope 3';
+/** Fiscal reporting year begins on 1 April. */
+export function reportingYearForDate(date: string) {
+  const [year, month] = date.split('-').map(Number);
+  return month >= 4 ? year : year - 1;
+}
+export function reportingYearForRecord(row: Pick<DemoRecord, 'date'> & Partial<Pick<DemoRecord, 'periodStart' | 'reportingYear'>>) {
+  return row.reportingYear ?? reportingYearForDate(row.periodStart ?? row.date);
+}
 export const sourceFor = (row: DemoRecord) => ledgerSources.find(source => source.id === row.source)!;
 export const siteFor = (row: DemoRecord) => ledgerSites.find(site => site.id === row.site)!;
 export const tonnesFor = (row: DemoRecord, basis: LedgerFilters['basis']) =>
@@ -107,6 +117,7 @@ export const seedDemoLedger: DemoRecord[] = [2022, ...REPORTING_YEARS].flatMap(y
         return {
           id: `ACT-${year}-${monthCode}-${sourceIndex + 1}${siteIndex + 1}`,
           date: `${year}-${monthCode}-${siteIndex ? '21' : '08'}`,
+          reportingYear: index + 1 >= 4 ? year : year - 1,
           site: site.id, source: source.id, location: asTonnes(split(amount, siteIndex)),
           market: source.scope === 'scope2' ? asTonnes(split(market, siteIndex)) : undefined,
           biogenicMemo: source.scope === 'scope1' ? asTonnes(split(memo, siteIndex)) : undefined,
@@ -119,10 +130,10 @@ export const seedDemoLedger: DemoRecord[] = [2022, ...REPORTING_YEARS].flatMap(y
 });
 
 export function filterLedger(rows: DemoRecord[], filters: LedgerFilters) {
-  const from = filters.from || `${filters.year}-01-01`;
-  const to = filters.to || `${filters.year}-12-31`;
+  const from = filters.from || `${filters.year}-04-01`;
+  const to = filters.to || `${filters.year + 1}-03-31`;
   return rows.filter(row => {
-    if (row.reportingYear !== undefined && row.reportingYear !== filters.year) return false;
+    if (reportingYearForRecord(row) !== filters.year) return false;
     const recordFrom = row.periodStart ?? row.date;
     const recordTo = row.periodEnd ?? row.date;
     if (recordFrom > to || recordTo < from) return false;
@@ -211,7 +222,7 @@ export function filtersFromParams(params: URLSearchParams): LedgerFilters {
     if (isDemoDate(value)) filters[key] = value;
   }
   if (filters.from && filters.to && filters.from <= filters.to) {
-    filters.year = Number(filters.to.slice(0, 4));
+    filters.year = reportingYearForDate(filters.to);
   } else {
     filters.from = '';
     filters.to = '';

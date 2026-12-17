@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
-import { aggregateLedger, defaultLedgerFilters, filterLedger, filtersFromParams, ledgerSites, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { aggregateLedger, defaultLedgerFilters, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { missingFactorExample, type ApprovalScenario } from './data/approvalScenarios';
 import { REPORTING_YEARS } from './data/emissionsData';
 import { Button } from './components/workspace/Controls';
@@ -76,14 +76,16 @@ export default function App() {
     : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
   const dashboardTitle = role === 'Reviewer' ? 'Internal review' : role === 'Verifier' ? 'External verification' : 'Emissions overview';
-  const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External authorised provider' : profile;
+  const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External (demo)' : profile;
   const title = page === 'overview' ? dashboardTitle : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
+  const periodStart = `${filters.year}-04-01`;
+  const periodEnd = `${filters.year + 1}-03-31`;
   const closedView = closed.includes(filters.year) &&
-    (!filters.from || filters.from.startsWith(String(filters.year))) &&
-    (!filters.to || filters.to.startsWith(String(filters.year)));
-  const visibleLedger = useMemo(() => role === 'Data Entry Admin (Hyderabad)' ?
-    ledger.filter(row => siteFor(row).location === 'Hyderabad') : ledger, [ledger, role]);
+    (!filters.from || filters.from >= periodStart && filters.from <= periodEnd) &&
+    (!filters.to || filters.to >= periodStart && filters.to <= periodEnd);
+  const visibleLedger = useMemo(() => role.startsWith('Data Entry') ?
+    ledger.filter(row => demoDataEntrySiteIds.includes(row.site as typeof demoDataEntrySiteIds[number])) : ledger, [ledger, role]);
   const rows = useMemo(() => filterLedger(visibleLedger, filters), [visibleLedger, filters]);
   const data = useMemo(() => aggregateLedger(reportingRows(rows, filters.basis), filters), [rows, filters]);
   const latestCalculation = calculationRuns.filter(run => run.year === filters.year).at(-1);
@@ -96,6 +98,8 @@ export default function App() {
     return filters[key as keyof typeof filters] !== value;
   }).length;
   const accessiblePages = pagesForProfile(role);
+  const isDateInSetupPeriod = (date: string, year: number) => organisationSetup.periods.some(period =>
+    period.start <= date && period.end >= date && Number(period.start.slice(0, 4)) === year);
   const hiddenTenantNavPages = role === 'Tenant Admin'
     ? new Set<Page>(['sites', 'sources', 'quality', 'reconciliation', 'evidence'])
     : new Set<Page>();
@@ -241,26 +245,29 @@ export default function App() {
 
   function append(batch: Omit<DemoRecord, 'id' | 'run'>[]) {
     if (!(role === 'Tenant Admin' || role.startsWith('Data Entry')) || !batch.length || batch.some(row =>
-      closed.includes(Number(row.date.slice(0, 4))) || !Number.isSafeInteger(Math.round(row.location * 1000)) || row.location <= 0 ||
-      role.startsWith('Data Entry') && ledgerSites.find(site => site.id === row.site)?.location !== 'Hyderabad')) return false;
+      closed.includes(row.reportingYear ?? reportingYearForRecord(row)) || !Number.isSafeInteger(Math.round(row.location * 1000)) || row.location <= 0 ||
+      !ledgerSites.some(site => site.id === row.site) || !ledgerSources.some(source => source.id === row.source) ||
+      !isDateInSetupPeriod(row.periodStart ?? row.date, row.reportingYear ?? reportingYearForRecord(row)) ||
+      row.periodEnd != null && (!isDateInSetupPeriod(row.periodEnd, row.reportingYear ?? reportingYearForRecord(row)) || row.periodEnd < (row.periodStart ?? row.date)) ||
+      role.startsWith('Data Entry') && !demoDataEntrySiteIds.includes(row.site as typeof demoDataEntrySiteIds[number]))) return false;
     const added = batch.map(row => {
       const number = ++sequence.current;
       return { ...row, id: `ACT-${number}`, run: `CALC-${number}` };
     });
     setLedger(current => [...current, ...added]);
     setRevisions(current => added.reduce((next, row) => {
-      const year = Number(row.date.slice(0, 4));
+      const year = row.reportingYear ?? reportingYearForRecord(row);
       next[year] = (next[year] ?? 0) + 1;
       return next;
     }, { ...current }));
-    setAudit(current => [...current, ...added.map((row, index) => demoAuditEvent(row.id, row.confirmation ? `${row.status} · Calorific value confirmed` : row.status, Number(row.date.slice(0, 4)), index))]);
+    setAudit(current => [...current, ...added.map((row, index) => demoAuditEvent(row.id, row.confirmation ? `${row.status} · Calorific value confirmed` : row.status, reportingYearForRecord(row), index))]);
     setToast(`${added.length} record${added.length === 1 ? '' : 's'} added.`);
     return true;
   }
 
   function updateRecord(id: string, update: (row: DemoRecord) => DemoRecord, action: string) {
     const row = ledger.find(item => item.id === id);
-    const year = Number(row?.date.slice(0, 4));
+    const year = row ? reportingYearForRecord(row) : 0;
     if ((role !== 'Tenant Admin' && role !== 'Reviewer') || !row || closed.includes(year)) return;
     const updated = update(row);
     if (updated === row) return;
@@ -275,9 +282,9 @@ export default function App() {
     if (!row) return;
     const canSubmit = ['Draft', 'Estimated', 'Returned'].includes(row.status) && status === 'Awaiting review' && row.evidence;
     const canReview = row.status === 'Awaiting review' && (status === 'Returned' || status === 'Approved' && row.evidence);
-    const dataEntrySubmit = role.startsWith('Data Entry') && siteFor(row).location === 'Hyderabad' && canSubmit;
+    const dataEntrySubmit = role.startsWith('Data Entry') && demoDataEntrySiteIds.includes(row.site as typeof demoDataEntrySiteIds[number]) && canSubmit;
     if (dataEntrySubmit) {
-      const year = Number(row.date.slice(0, 4));
+      const year = reportingYearForRecord(row);
       if (closed.includes(year)) return;
       setLedger(current => current.map(item => item.id === id ? { ...item, status } : item));
       setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
@@ -291,10 +298,12 @@ export default function App() {
 
   function reviseReturnedRecord(id: string, entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) {
     const row = ledger.find(item => item.id === id);
-    const year = Number(row?.date.slice(0, 4));
+    const year = row ? reportingYearForRecord(row) : 0;
     const revisedEmissions = Math.round(entry.tonnes * 1000) / 1000;
-    if (role !== 'Data Entry Admin (Hyderabad)' || !row || row.status !== 'Returned' || closed.includes(year) ||
-      ledgerSites.find(site => site.id === entry.site)?.location !== 'Hyderabad' || !entry.evidenceName || !Number.isFinite(entry.quantity) || entry.quantity <= 0 || revisedEmissions <= 0) return false;
+    if (!role.startsWith('Data Entry') || !row || row.status !== 'Returned' || closed.includes(year) ||
+      !demoDataEntrySiteIds.includes(entry.site as typeof demoDataEntrySiteIds[number]) || !entry.evidenceName || !Number.isFinite(entry.quantity) || entry.quantity <= 0 || revisedEmissions <= 0 ||
+      !entry.from || !entry.to || entry.from > entry.to || !isDateInSetupPeriod(entry.from, entry.reportingYear) || !isDateInSetupPeriod(entry.to, entry.reportingYear) ||
+      !ledgerSources.some(source => source.id === entry.source)) return false;
     const updated = { ...row, date: entry.from, periodStart: entry.from, periodEnd: entry.to, reportingYear: entry.reportingYear, site: entry.site,
       source: entry.source, sourceLabel: entry.sourceName, category: entry.category, quantity: entry.quantity, unit: entry.unit,
       location: revisedEmissions, status: 'Awaiting review' as const, evidence: true, evidenceName: entry.evidenceName,
@@ -310,23 +319,22 @@ export default function App() {
   function attachEvidence(id: string, fileName: string) {
     const row = ledger.find(item => item.id === id);
     if (!row || !fileName || row.evidence || row.status === 'Approved') return;
-    const canAttach = role === 'Tenant Admin' || role.startsWith('Data Entry') && siteFor(row).location === 'Hyderabad';
-    const year = Number(row.date.slice(0, 4));
+    const canAttach = role === 'Tenant Admin' || role.startsWith('Data Entry') && demoDataEntrySiteIds.includes(row.site as typeof demoDataEntrySiteIds[number]);
+    const year = reportingYearForRecord(row);
     if (!canAttach || closed.includes(year)) return;
     const action = `Evidence linked · ${fileName}`;
     setLedger(current => current.map(item => item.id === id ? { ...item, evidence: true, evidenceName: fileName } : item));
     setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
     setAudit(current => [...current, demoAuditEvent(id, action, year, sequence.current++)]);
-    setToast(`Evidence linked for ${id}. Only the filename is retained.`);
+    setToast(`Demo evidence reference saved for ${id}. The file itself was not uploaded.`);
   }
 
   function closePeriod(year: number) {
-    const periodRows = ledger.filter(row => row.date.startsWith(String(year)));
-    const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
+    const periodRows = ledger.filter(row => reportingYearForRecord(row) === year);
     const calculation = calculationRuns.filter(run => run.year === year).at(-1);
     const calculationFresh = !!calculation && calculation.revision === (revisions[year] ?? 0);
     if (role !== 'Tenant Admin' || closed.includes(year) || !periodRows.length ||
-      !calculationFresh || periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
+      !calculationFresh || periodRows.some(row => row.status !== 'Approved' || !row.evidence)) return;
     setClosed(current => [...current, year]);
     setAudit(current => [...current, demoAuditEvent(`FY ${year}`, 'Closed', year, sequence.current++)]);
     setToast(`FY ${year} closed.`);
@@ -341,20 +349,20 @@ export default function App() {
 
   function addQuery(id: string, question: string) {
     const row = rows.find(record => record.id === id);
-    if (role !== 'Verifier' || !row || closed.includes(Number(row.date.slice(0, 4)))) return;
-    const year = Number(row.date.slice(0, 4));
+    if (role !== 'Verifier' || !row || closed.includes(reportingYearForRecord(row))) return;
+    const year = reportingYearForRecord(row);
     setQueries(current => [...current, { id: (current.at(-1)?.id ?? 0) + 1, record: id, question }]);
     setAudit(current => [...current, demoAuditEvent(id, 'Verifier query raised', year, sequence.current++)]);
     setToast(`Query raised for ${id}.`);
   }
 
   function answerQuery(id: number, response: string) {
-    if (role !== 'Tenant Admin') return;
+    if (role !== 'Tenant Admin' && role !== 'Reviewer') return;
     const target = queries.find(query => query.id === id);
     const row = ledger.find(record => record.id === target?.record);
-    if (!target || !row || target.response || closed.includes(Number(row.date.slice(0, 4)))) return;
+    if (!target || !row || target.response || closed.includes(reportingYearForRecord(row))) return;
     setQueries(current => current.map(query => query.id === id ? { ...query, response } : query));
-    setAudit(current => [...current, demoAuditEvent(row.id, 'Verifier query answered', Number(row.date.slice(0, 4)), sequence.current++)]);
+    setAudit(current => [...current, demoAuditEvent(row.id, 'Verifier query answered', reportingYearForRecord(row), sequence.current++)]);
     setToast(`Query answered for ${row.id}.`);
   }
 
@@ -405,9 +413,9 @@ export default function App() {
   if (signedOut) return <main className="signed-out-screen">
     <section className="signed-out-card" aria-labelledby="signed-out-title">
       <img src={logo} alt="Tula Carbon" />
-      <h1 id="signed-out-title">Signed out</h1>
-      <p>You have signed out of your workspace.</p>
-      <Button onClick={returnToWorkspace}>Return to workspace</Button>
+      <h1 id="signed-out-title">Demo session paused</h1>
+      <p>This prototype does not authenticate or revoke access. Return to the browser demo to continue.</p>
+      <Button onClick={returnToWorkspace}>Return to demo</Button>
     </section>
   </main>;
 
@@ -436,7 +444,7 @@ export default function App() {
             </button>
             {profileMenuOpen && <div id="profile-role-menu" ref={profileMenuItems} className="profile-role-menu" role="menu"
               aria-label="Profile and role actions" onKeyDown={handleProfileMenuKeyDown}>
-              <div className="profile-role-menu-heading">Switch profile</div>
+              <div className="profile-role-menu-heading">Demo role preview</div>
               {demoProfiles.map(profile => <button key={profile} type="button" role="menuitemradio" aria-checked={role === profile}
                 className="profile-role-option" onClick={() => changeRole(profile)}>
                 <span>{roleLabel(profile)}</span>{role === profile && <Check size={17} aria-hidden="true" />}
@@ -491,8 +499,8 @@ export default function App() {
         {role === 'Reviewer' ? <VerifierHome rows={rows} filters={filters} /> : role === 'Verifier' ? <ReviewerHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role.startsWith('Data Entry') ? <DataEntryHome rows={rows} filters={filters} /> : <>
           <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--verifier">
-            <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Shared records</strong><span>Inspect records and raise a ticket when something needs attention.</span><b>Open records <span aria-hidden="true">→</span></b></a>
-            <a className="reporting-card role-home-action" href="#queries"><span className="role-home-count">{queries.filter(query => rows.some(row => row.id === query.record) && !query.response).length}</span><strong>Awaiting response</strong><span>Track feedback sent to the review team.</span><b>Open tickets <span aria-hidden="true">→</span></b></a>
+            <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Submitted records</strong><span>Inspect submitted activity, evidence references and calculations.</span><b>Open records <span aria-hidden="true">→</span></b></a>
+            <a className="reporting-card role-home-action" href="#queries"><span className="role-home-count">{queries.filter(query => rows.some(row => row.id === query.record) && !query.response).length}</span><strong>Open findings</strong><span>Track structured findings and organisation responses.</span><b>Open findings <span aria-hidden="true">→</span></b></a>
           </div>
         </>}
       </div> : isDashboard ? <div className="page-content dashboard-content"><Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} /></div> :
@@ -502,10 +510,9 @@ export default function App() {
           factorRequested={factorRequested} factorAvailable={factorAvailable} requestFactor={() => setFactorRequested(true)}
           restoreFactor={() => setFactorAvailable(true)} confirmedWarnings={confirmedWarnings}
           confirmWarnings={setConfirmedWarnings} runCalculation={() => {
-            const periodRows = ledger.filter(row => row.date.startsWith(String(filters.year)));
-            const unresolved = new Set(queries.filter(query => !query.response).map(query => query.record));
+            const periodRows = ledger.filter(row => reportingYearForRecord(row) === filters.year);
             if (role !== 'Tenant Admin' || closed.includes(filters.year) || !periodRows.length ||
-              periodRows.some(row => row.status !== 'Approved' || !row.evidence || unresolved.has(row.id))) return;
+              periodRows.some(row => row.status !== 'Approved' || !row.evidence)) return;
             const reportable = reportingRows(periodRows, filters.basis);
             const run: DemoCalculationRun = {
               id: `CALC-${filters.year}-${Date.now()}`, year: filters.year, revision: currentRevision,
