@@ -109,10 +109,10 @@ export function saveDemoBackend(state: DemoBackendState) {
   try { localStorage.setItem(storageKey, JSON.stringify(state)); } catch { /* A private browser session can still run the demo. */ }
 }
 
-export function demoAuditEvent(record: string, action: string, year: number, sequence: number): DemoAuditEvent {
+export function demoAuditEvent(record: string, action: string, year: number, sequence: number, actor = 'Sandeep · Reviewer'): DemoAuditEvent {
   const createdAt = new Date().toISOString();
   const payload = `${record}|${action}|${year}|${createdAt}|${sequence}`;
   // A deterministic local receipt for the dummy service—not a cryptographic signature.
   const signature = `DEMO-${Array.from(payload).reduce((hash, char) => (hash * 31 + char.charCodeAt(0)) >>> 0, 17).toString(16).toUpperCase()}`;
-  return { id: `AUD-${Date.now()}-${sequence}`, record, action, year, createdAt, actor: 'Sandeep · Reviewer', signature };
+  return { id: `AUD-${Date.now()}-${sequence}`, record, action, year, createdAt, actor, signature };
 }

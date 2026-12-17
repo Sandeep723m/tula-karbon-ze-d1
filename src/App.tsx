@@ -3,7 +3,8 @@ import { Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react'
 import logo from './assets/Untitled Design (2).png';
 import { aggregateLedger, defaultLedgerFilters, filterLedger, filtersFromParams, ledgerSites, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { type ApprovalScenario } from './data/approvalScenarios';
-import { Button } from './components/workspace/Controls';
+import { REPORTING_YEARS } from './data/emissionsData';
+import { Button, SelectField } from './components/workspace/Controls';
 import { Overview, Trends } from './components/workspace/Inventory';
 import { ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery } from './components/workspace/WorkflowPages';
@@ -13,7 +14,8 @@ import { dashboardPages, type Page, pageFromLocation, sections } from './compone
 import { demoAuditEvent, loadDemoBackend, saveDemoBackend, type DemoCalculationRun, type DemoFilingSubmission, type DemoQaCheck } from './data/demoBackend';
 import { demoProfiles, pagesForProfile, type DemoRole } from './components/workspace/profiles';
 import { CommandPalette } from './components/workspace/CommandPalette';
-import { defaultOrganisationSetup, restoreOrganisationSetup, type OrganisationSetupState } from './components/workspace/SetupPages';
+import { createOrganisationSetupDraft, defaultOrganisationSetup, restoreOrganisationSetup, type OrganisationSetupState } from './components/workspace/SetupPages';
+import { reviewerVerifierFixture, reviewerVerifierScenarios, reviewerScenarioNotes, verifierScenarioNotes, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
 
 export default function App() {
   const [dark, setDark] = useState(() => {
@@ -24,7 +26,10 @@ export default function App() {
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [backend] = useState(loadDemoBackend);
+  const liveBackend = useRef(backend);
   const [ledger, setLedger] = useState(backend.ledger);
+  const [workflowScenario, setWorkflowScenario] = useState<ReviewerVerifierScenario>('live');
+  const workflowScenarioYear = useRef(filters.year);
   // Alternate approval fixtures remain developer-only; customers see a stable demo workspace.
   const scenario: ApprovalScenario = 'standard';
   const [revisions, setRevisions] = useState<Record<number, number>>(backend.revisions);
@@ -48,6 +53,12 @@ export default function App() {
       return restoreOrganisationSetup(JSON.parse(sessionStorage.getItem('tula-demo-organisation-setup') ?? 'null'));
     } catch { return defaultOrganisationSetup; }
   });
+  const [newOrganisationSetup, setNewOrganisationSetup] = useState<OrganisationSetupState>(() => {
+    try {
+      const saved = sessionStorage.getItem('tula-demo-new-organisation-setup');
+      return saved ? restoreOrganisationSetup(JSON.parse(saved)) : createOrganisationSetupDraft();
+    } catch { return createOrganisationSetupDraft(); }
+  });
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [toast, setToast] = useState('');
   const sequence = useRef(0);
@@ -58,12 +69,13 @@ export default function App() {
   const profileMenuItems = useRef<HTMLDivElement>(null);
   const section = sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
-  const title = page === 'queries' && role === 'Verifier' ? 'Verification tickets' : dashboardPages.find(([id]) => id === page)?.[1] ??
+  const dashboardTitle = role === 'Reviewer' ? 'Review workspace' : role === 'Verifier' ? 'Verification workspace' : 'Emissions overview';
+  const title = page === 'overview' ? dashboardTitle : page === 'queries' && role === 'Verifier' ? 'Verification tickets' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
   const closedView = closed.includes(filters.year) &&
     (!filters.from || filters.from.startsWith(String(filters.year))) &&
     (!filters.to || filters.to.startsWith(String(filters.year)));
-  const visibleLedger = useMemo(() => role === 'Data Entry (Hyderabad)' ?
+  const visibleLedger = useMemo(() => role === 'Data Entry Admin (Hyderabad)' ?
     ledger.filter(row => siteFor(row).location === 'Hyderabad') : ledger, [ledger, role]);
   const rows = useMemo(() => filterLedger(visibleLedger, filters), [visibleLedger, filters]);
   const data = useMemo(() => aggregateLedger(reportingRows(rows, filters.basis), filters), [rows, filters]);
@@ -71,6 +83,7 @@ export default function App() {
   const currentRevision = revisions[filters.year] ?? 0;
   const stale = !!latestCalculation && latestCalculation.revision !== currentRevision;
   const activeFilterCount = Object.entries(defaultLedgerFilters).filter(([key, value]) => {
+    if (key === 'year' && page === 'add-record') return false;
     if (key === 'from' || key === 'year' && filters.from) return false;
     if (key === 'baselineYear' && filters.comparison !== 'baseline') return false;
     return filters[key as keyof typeof filters] !== value;
@@ -111,7 +124,40 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
+  function applyReviewerVerifierScenario(next: ReviewerVerifierScenario) {
+    if (next === 'live') {
+      workflowScenarioYear.current = filters.year;
+      const saved = liveBackend.current;
+      setLedger(saved.ledger); setRevisions(saved.revisions); setClosed(saved.closed); setAudit(saved.audit);
+      setCalculationRuns(saved.calculationRuns); setFilings(saved.filings); setQueries(saved.queries);
+      setFactorAvailable(saved.factorAvailable); setFactorRequested(saved.factorRequested); setQaChecks(saved.qaChecks);
+      setConfirmedWarnings([]); setWorkflowScenario('live'); setToast('Live workspace data restored.');
+      return;
+    }
+    const year = filters.year;
+    workflowScenarioYear.current = year;
+    const fixture = reviewerVerifierFixture(next, year);
+    const otherYearRows = ledger.filter(row => !row.date.startsWith(String(year)));
+    const otherYearQueries = queries.filter(query => {
+      const record = ledger.find(row => row.id === query.record);
+      return record && !record.date.startsWith(String(year));
+    });
+    setLedger([...otherYearRows, ...fixture.rows]);
+    setQueries([...otherYearQueries, ...fixture.queries]);
+    setClosed(current => [...current.filter(item => item !== year), ...fixture.closed]);
+    setRevisions(current => ({ ...current, [year]: fixture.revision }));
+    setCalculationRuns(current => [...current.filter(run => run.year !== year), ...fixture.runs]);
+    setAudit(current => current.filter(event => event.year !== year));
+    setFilings(current => current.filter(filing => filing.year !== year));
+    setConfirmedWarnings([]);
+    setWorkflowScenario(next);
+    setToast(`${reviewerVerifierScenarios.find(([id]) => id === next)?.[1] ?? 'Demo scenario'} loaded for FY ${year}.`);
+  }
+
   function changeRole(next: DemoRole) {
+    const roleUsesReviewScenarios = next === 'Reviewer' || next === 'Verifier';
+    const currentRoleUsesReviewScenarios = role === 'Reviewer' || role === 'Verifier';
+    if (roleUsesReviewScenarios && !currentRoleUsesReviewScenarios && workflowScenario === 'live') applyReviewerVerifierScenario('mixed');
     setRole(next);
     setProfileMenuOpen(false);
     requestAnimationFrame(() => profileTrigger.current?.focus());
@@ -137,6 +183,26 @@ export default function App() {
     setOrganisationSetup(next);
     try { sessionStorage.setItem('tula-demo-organisation-setup', JSON.stringify(next)); }
     catch { /* Settings remain active for this page when browser storage is unavailable. */ }
+  }
+
+  function saveNewOrganisationSetup(next: OrganisationSetupState) {
+    setNewOrganisationSetup(next);
+    try { sessionStorage.setItem('tula-demo-new-organisation-setup', JSON.stringify(next)); }
+    catch { /* The draft remains available for this page view when storage is unavailable. */ }
+  }
+
+  function startNewOrganisationSetup(next: OrganisationSetupState) {
+    try {
+      const archiveKey = 'tula-demo-organisation-archive-v1';
+      const previous = JSON.parse(sessionStorage.getItem(archiveKey) ?? '[]');
+      const archive = Array.isArray(previous) ? previous : [];
+      sessionStorage.setItem(archiveKey, JSON.stringify([...archive, { archivedAt: new Date().toISOString(), setup: organisationSetup }].slice(-10)));
+      sessionStorage.removeItem('tula-demo-new-organisation-setup');
+    } catch { /* Keep the active workspace transition available for this session. */ }
+    saveOrganisationSetup(next);
+    setNewOrganisationSetup(createOrganisationSetupDraft());
+    setToast('New organisation created and set as the active workspace.');
+    window.location.hash = '#overview';
   }
 
   function handleProfileMenuKeyDown(event: React.KeyboardEvent<HTMLDivElement>) {
@@ -286,8 +352,17 @@ export default function App() {
   }, [dark]);
 
   useEffect(() => {
-    saveDemoBackend({ ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries });
-  }, [ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries]);
+    if (workflowScenario !== 'live' && workflowScenarioYear.current !== filters.year) {
+      applyReviewerVerifierScenario(workflowScenario);
+    }
+  }, [filters.year, workflowScenario]);
+
+  useEffect(() => {
+    if (workflowScenario !== 'live') return;
+    const current = { ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries };
+    liveBackend.current = current;
+    saveDemoBackend(current);
+  }, [ledger, revisions, closed, audit, calculationRuns, factorAvailable, factorRequested, filings, qaChecks, queries, workflowScenario]);
 
   useEffect(() => {
     document.title = signedOut ? 'Signed out · Tula Carbon' : `${title} · Tula Carbon`;
@@ -313,11 +388,12 @@ export default function App() {
           <img src={logo} alt="" />
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
-          {dashboardPages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{label}</a>)}
+          {dashboardPages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{id === 'overview' && role === 'Reviewer' ? 'Review home' : id === 'overview' && role === 'Verifier' ? 'Verification home' : label}</a>)}
           {visibleSections.map(group => <a key={group.label} href={`#${group.pages[0][0]}`}
             aria-current={section?.label === group.label ? 'true' : undefined}>{group.label}</a>)}
         </nav>
         <div className="header-actions">
+          <span className="active-organisation-name" title="Active organisation">{organisationSetup.name || 'Organisation setup'}</span>
           <div className="profile-menu" ref={profileMenu}>
             <button ref={profileTrigger} type="button" className="action action--secondary profile-menu-trigger" aria-haspopup="menu"
               aria-expanded={profileMenuOpen} aria-controls="profile-role-menu" onClick={() => setProfileMenuOpen(open => !open)}>
@@ -358,19 +434,38 @@ export default function App() {
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}>
       {page !== 'documents' && <div className={`page-heading${isDashboard ? '' : ' page-heading--with-filter'}`}>
-        <h1 tabIndex={-1} ref={heading}>{isDashboard ? 'Emissions overview' : title}</h1>
-        {!isDashboard && <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
-          aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
-          <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
-        </Button>}
+        <h1 tabIndex={-1} ref={heading}>{title}</h1>
+        {!isDashboard && <div className="page-heading-actions">
+          {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select">Reporting year<select aria-label="Reporting year" value={filters.year}
+            onChange={event => setFilters(current => ({ ...current, year: Number(event.target.value), from: '', to: '' }))}>
+            {[...REPORTING_YEARS].reverse().map(year => <option key={year} value={year}>FY {year}</option>)}
+          </select></label>}
+          <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
+            aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
+            <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
+          </Button>
+          {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && !factorAvailable && <Button variant="secondary" className="request-factor-header" disabled={factorRequested}
+            onClick={() => setFactorRequested(true)}>{factorRequested ? 'Factor requested' : 'Request a factor'}</Button>}
+        </div>}
       </div>}
       {!isDashboard && page !== 'documents' && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
         <ReportingFilters filters={filters} onChange={setFilters} page={page} />
       </div>}
-      {isDashboard && role === 'Super Admin' ? <section className="reporting-card profile-platform-note">
-        <h2>Platform administration</h2>
-        <p>Tenant emissions are hidden in this profile.</p>
-      </section> : isDashboard ? <div className="page-content dashboard-content"><Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} /></div> :
+      {isDashboard && (role === 'Reviewer' || role === 'Verifier') ? <div className="page-content dashboard-content role-home-content">
+        {role === 'Reviewer' ? <>
+          <header className="role-home-heading"><div><h2>Review work</h2><p>FY {filters.year}</p><p className="demo-scenario-hint">{reviewerScenarioNotes[workflowScenario]}</p></div><SelectField label="Demo scenario" value={workflowScenario} onChange={event => applyReviewerVerifierScenario(event.target.value as ReviewerVerifierScenario)}>{reviewerVerifierScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField></header>
+          <div className="role-home-grid role-home-grid--reviewer">
+            <a className="reporting-card role-home-action" href="#review"><span className="role-home-count">{rows.filter(row => row.status === 'Awaiting review').length}</span><strong>Records awaiting review</strong><span>Approve complete records or return them with feedback.</span><b>Open review queue <span aria-hidden="true">→</span></b></a>
+            <a className="reporting-card role-home-action" href="#filings"><span className="role-home-count">FY {filters.year}</span><strong>Annual report</strong><span>Prepare and export the period report as PDF.</span><b>Prepare report <span aria-hidden="true">→</span></b></a>
+          </div>
+        </> : <>
+          <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p><p className="demo-scenario-hint">{verifierScenarioNotes[workflowScenario]}</p></div><SelectField label="Demo scenario" value={workflowScenario} onChange={event => applyReviewerVerifierScenario(event.target.value as ReviewerVerifierScenario)}>{reviewerVerifierScenarios.map(([id, label]) => <option key={id} value={id}>{label}</option>)}</SelectField></header>
+          <div className="role-home-grid role-home-grid--verifier">
+            <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Shared records</strong><span>Inspect records and raise a ticket when something needs attention.</span><b>Open records <span aria-hidden="true">→</span></b></a>
+            <a className="reporting-card role-home-action" href="#queries"><span className="role-home-count">{queries.filter(query => rows.some(row => row.id === query.record) && !query.response).length}</span><strong>Awaiting response</strong><span>Track feedback sent to the review team.</span><b>Open tickets <span aria-hidden="true">→</span></b></a>
+          </div>
+        </>}
+      </div> : isDashboard ? <div className="page-content dashboard-content"><Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} /></div> :
         page === 'trends' ? <div className="page-content"><Trends scenario={scenario} data={data} closed={closedView} stale={stale} rows={rows} allRows={visibleLedger} filters={filters} /></div> :
         <div className={`page-content${page === 'documents' ? ' page-content--documents' : ''}`}><WorkflowPages key={`${page}-${scenario}`} scenario={scenario} stale={stale} previousCalculation={latestCalculation?.result}
           calculationRun={latestCalculation} runExists={!!latestCalculation}
@@ -403,10 +498,11 @@ export default function App() {
             setAudit(current => [...current, demoAuditEvent(`FY ${filters.year}`, 'Demo filing submitted', filters.year, sequence.current++)]);
             setToast('Demo filing receipt saved.');
           }} qaChecks={qaChecks} toggleQaCheck={id => setQaChecks(current => current.map(check => check.id === id ? { ...check, completed: !check.completed } : check))}
-          organisationSetup={organisationSetup} saveOrganisationSetup={saveOrganisationSetup} /></div>}
+          organisationSetup={organisationSetup} saveOrganisationSetup={saveOrganisationSetup}
+          newOrganisationSetup={newOrganisationSetup} saveNewOrganisationSetup={saveNewOrganisationSetup} startNewOrganisationSetup={startNewOrganisationSetup} /></div>}
     </main>
     </div>
-    {role !== 'Super Admin' && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={visibleLedger} />}
+    {role !== 'Reviewer' && role !== 'Verifier' && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={visibleLedger} />}
     <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} pages={accessiblePages} onNavigate={next => { window.location.hash = `#${next}`; }} />
     {toast && <div className="toast-banner" role="status">{toast}</div>}
   </>;

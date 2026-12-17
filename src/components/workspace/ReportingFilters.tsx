@@ -85,13 +85,12 @@ export function ReportingFilters({ filters, onChange, page }: ReportingFiltersPr
     const value = field.values.find(option => option.value === filters[field.key]);
     return value ? [value.label] : [];
   });
-
   return <section className="reporting-filters" aria-label="Reporting filters">
     <div className="reporting-filter-row">
-      <SelectField label="Reporting year" aria-label="Reporting year" value={filters.year} onChange={event => {
+      {page !== 'add-record' && <SelectField label="Reporting year" aria-label="Reporting year" value={filters.year} onChange={event => {
         setNotice('');
         onChange({ ...filters, year: Number(event.target.value), from: '', to: '' });
-      }}>{[...REPORTING_YEARS].reverse().map(year => <option key={year}>{year}</option>)}</SelectField>
+      }}>{[...REPORTING_YEARS].reverse().map(year => <option key={year}>{year}</option>)}</SelectField>}
       <SelectField label="Scope" aria-label="Scope" value={filters.scope} onChange={event => update('scope', event.target.value)}>
         <option value="">All scopes</option>{ledgerScopes.map(scope => <option key={scope} value={scope}>{scopeName(scope)}</option>)}
       </SelectField>
@@ -160,11 +159,6 @@ export function ReportingFilters({ filters, onChange, page }: ReportingFiltersPr
         catch { setNotice(url); }
       }}>Copy view link</Button>
     </div>
-    <p className="reporting-context metadata">
-      {filters.from && filters.to ? `${filters.from} to ${filters.to}${filters.from === `${filters.year}-01-01` && filters.to === `${filters.year}-12-31` ? '' : ' · Partial period'}` : `FY ${filters.year}`}
-      {filters.scope && ` · ${scopeName(filters.scope as typeof ledgerScopes[number])}`}
-      {active.length > 0 && ` · ${active.join(' · ')}`}
-    </p>
     <p className="reporting-notice metadata" role="status">{notice}</p>
   </section>;
 }

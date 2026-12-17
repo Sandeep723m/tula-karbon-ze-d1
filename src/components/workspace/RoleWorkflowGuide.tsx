@@ -17,10 +17,7 @@ export function RoleWorkflowGuide({ role, filters, allRows, setup, calculation, 
   role: DemoRole; filters: LedgerFilters; allRows: DemoRecord[]; setup: OrganisationSetupState;
   calculation?: DemoCalculationRun; stale: boolean; closed: boolean; queries: DemoVerifierQuery[];
 }) {
-  if (role === 'Super Admin') return <section className="role-workflow" aria-labelledby="role-workflow-title">
-    <div className="role-workflow-heading"><div><p className="role-workflow-kicker">Workspace workflow</p><h2 id="role-workflow-title">Tenant workspace access</h2></div></div>
-    <p className="role-workflow-super-admin">This profile is for platform-level access. Switch to a tenant role from the profile menu to work with its emissions data.</p>
-  </section>;
+
 
   const rows = allRows.filter(row => row.date.startsWith(String(filters.year)));
   const awaiting = rows.filter(row => row.status === 'Awaiting review').length;
@@ -48,7 +45,7 @@ export function RoleWorkflowGuide({ role, filters, allRows, setup, calculation, 
       { page: 'close', title: 'Close the reporting period', detail: periodReady ? `FY ${filters.year} is closed.` : 'Close after approvals, evidence, queries, and calculations are ready.', state: periodReady ? 'done' : calcReady && approved && !openQueries ? 'next' : 'blocked' },
       { page: 'filings', title: 'Prepare the final report', detail: periodReady ? 'Export the approved period results.' : 'Final reporting unlocks after period close.', state: periodReady ? 'next' : 'blocked' },
     ];
-  } else if (role === 'Data Entry (Hyderabad)') {
+  } else if (role === 'Data Entry Admin (Hyderabad)') {
     steps = [
       { page: 'sites', title: 'Confirm your facility', detail: 'Use the Hyderabad facilities and the source configured for your workspace.', state: 'done' },
       { page: 'add-record', title: 'Enter activity data', detail: rows.length ? `${rows.length} records in the current view.` : 'Add a bill, meter reading, or activity log.', state: rows.length ? 'done' : sourcesReady ? 'next' : 'blocked' },

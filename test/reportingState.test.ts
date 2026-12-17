@@ -37,12 +37,12 @@ test('completeness communicates each state in text with its exclusion count and 
 
 test('approval scenarios preserve the worked totals, coverage, exclusions and stale revision', async () => {
   const { approvalFixture, sampleReportingRange } = await import('../src/data/approvalScenarios');
-  const { sumTonnes } = await import('../src/data/demoLedger');
+  const { sumTonnes, ledgerSites } = await import('../src/data/demoLedger');
   const complete = approvalFixture('complete');
   const partial = approvalFixture('partial');
   const blocked = approvalFixture('blocked');
   assert.equal(approvalFixture('day-one').rows.length, 0);
-  assert.equal(new Set(complete.rows.map(row => row.site)).size, 19);
+  assert.equal(new Set(complete.rows.map(row => row.site)).size, ledgerSites.length);
   assert.equal(new Set(partial.rows.map(row => row.site)).size, 11);
   assert.equal(sumTonnes(complete.rows, 'location'), 2806.4);
   assert.equal(sumTonnes(partial.rows, 'location'), 1644.2);

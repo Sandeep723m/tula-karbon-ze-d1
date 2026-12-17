@@ -36,16 +36,16 @@ export function LedgerCompleteness({ rows, included, filters, closed, stale = fa
 type StateAction = { href: string; label: string };
 
 export function EmptyState({ heading, description, action, secondary, progress }: {
-  heading: string; description: string; action: StateAction; secondary?: StateAction; progress?: ReactNode;
+  heading: string; description: string; action?: StateAction; secondary?: StateAction; progress?: ReactNode;
 }) {
   return <section className="reporting-empty">
     <h2>{heading}</h2>
     <p>{description}</p>
     {progress && <p className="metadata">{progress}</p>}
-    <div className="reporting-action-row">
-      <ActionLink variant="primary" href={action.href}>{action.label}</ActionLink>
+    {(action || secondary) && <div className="reporting-action-row">
+      {action && <ActionLink variant="primary" href={action.href}>{action.label}</ActionLink>}
       {secondary && <ActionLink variant="secondary" href={secondary.href}>{secondary.label}</ActionLink>}
-    </div>
+    </div>}
   </section>;
 }
 
