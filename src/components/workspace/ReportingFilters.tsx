@@ -1,36 +1,75 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { ListFilter, X } from 'lucide-react';
 import { REPORTING_YEARS } from '../../data/emissionsData';
-import { defaultLedgerFilters, filtersFromParams, isDemoDate, ledgerLink, ledgerScopes, ledgerSites, ledgerSources, ledgerStatuses, scopeName, type LedgerFilters } from '../../data/demoLedger';
+import { defaultLedgerFilters, isDemoDate, ledgerScopes, ledgerSites, ledgerSources, ledgerStatuses, scopeName, type LedgerFilters } from '../../data/demoLedger';
 import { Button, SelectField } from './Controls';
 import type { Page } from './navigation';
+import type { DemoRole } from './profiles';
 
-type Option = { value: string; label: string };
-const options = (values: readonly string[]): Option[] => values.map(value => ({ value, label: value }));
-const storageKey = 'tula-demo-saved-views-v1';
-type SavedView = { name: string; params: string };
-function readViews(): SavedView[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
-    return Array.isArray(value) ? value.filter(item => item && typeof item.name === 'string' && typeof item.params === 'string') : [];
-  } catch { return []; }
-}
-
+type FilterKey = keyof LedgerFilters;
 type ReportingFiltersProps = {
-  filters: LedgerFilters; onChange: (value: LedgerFilters) => void; page: Page;
+  filters: LedgerFilters;
+  onChange: (value: LedgerFilters) => void;
+  page: Page;
+  role?: DemoRole;
+  onApplied?: () => void;
 };
 
+const rolePageFields: Partial<Record<DemoRole, Partial<Record<Page, FilterKey[]>>>> = {
+  'Tenant Admin': {
+    overview: ['year', 'site', 'scope', 'basis', 'comparison', 'baselineYear'],
+    records: ['year', 'site', 'scope', 'source', 'category', 'status', 'evidence', 'from', 'to'],
+    trends: ['year', 'site', 'scope', 'basis', 'comparison', 'baselineYear'],
+    review: ['year', 'site', 'scope', 'source', 'status', 'evidence', 'from', 'to'],
+    evidence: ['year', 'site', 'source', 'evidence', 'from', 'to'],
+    quality: ['year', 'site', 'scope', 'status', 'evidence', 'method'],
+    reconciliation: ['year', 'site', 'scope', 'source', 'status'],
+  },
+  'Data Entry Admin (Hyderabad)': {
+    records: ['year', 'scope', 'source', 'category', 'status', 'evidence', 'from', 'to'],
+    trends: ['year', 'scope', 'basis', 'comparison', 'baselineYear'],
+  },
+  Verifier: {
+    records: ['year', 'site', 'scope', 'source', 'category', 'status', 'evidence', 'from', 'to'],
+    evidence: ['year', 'site', 'source', 'evidence'],
+    queries: ['year', 'site', 'status'],
+  },
+};
+
+export function reportingFilterFields(role: DemoRole, page: Page): FilterKey[] {
+  return rolePageFields[role]?.[page] ?? [];
+}
+
+export function hasReportingFilters(role: DemoRole, page: Page) {
+  return reportingFilterFields(role, page).length > 0;
+}
+
+export function countReportingFilters(filters: LedgerFilters, role: DemoRole, page: Page) {
+  return reportingFilterFields(role, page).filter(key => {
+    if (key === 'to') return false;
+    if (key === 'from') return Boolean(filters.from || filters.to);
+    if (key === 'baselineYear' && filters.comparison !== 'baseline') return false;
+    return filters[key] !== defaultLedgerFilters[key];
+  }).length;
+}
+
+function resetFields(filters: LedgerFilters, fields: FilterKey[]): LedgerFilters {
+  const next = { ...filters };
+  fields.forEach(key => { next[key] = defaultLedgerFilters[key] as never; });
+  if (fields.includes('from') || fields.includes('to')) {
+    next.from = '';
+    next.to = '';
+  }
+  return next;
+}
+
 export function ReportingFilterDialog(props: ReportingFiltersProps) {
-  const { filters } = props;
+  const { filters, role = 'Tenant Admin' } = props;
   const dialog = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [open, setOpen] = useState(false);
-  const activeCount = Object.entries(defaultLedgerFilters).filter(([key, value]) => {
-    if (key === 'from' || key === 'year' && filters.from) return false;
-    if (key === 'baselineYear' && filters.comparison !== 'baseline') return false;
-    return filters[key as keyof LedgerFilters] !== value;
-  }).length;
-  const label = activeCount ? `Filters (${activeCount} active)` : 'Filters';
+  const activeCount = countReportingFilters(filters, role, props.page);
+  const label = activeCount ? `Filters, ${activeCount} active` : 'Filters';
 
   return <>
     <Button variant="secondary" className="reporting-filter-trigger" aria-label={label} title={label}
@@ -43,122 +82,107 @@ export function ReportingFilterDialog(props: ReportingFiltersProps) {
     </Button>
     <dialog id={id} ref={dialog} className="reporting-filter-dialog" aria-labelledby={`${id}-title`} onClose={() => setOpen(false)}>
       <header className="reporting-dialog-header">
-        <h2 id={`${id}-title`}>Reporting filters</h2>
+        <h2 id={`${id}-title`}>Filters</h2>
         <Button variant="secondary" className="reporting-filter-trigger" aria-label="Close filters" onClick={() => dialog.current?.close()}>
           <X size={20} aria-hidden="true" />
         </Button>
       </header>
-      <ReportingFilters {...props} />
-      <footer className="reporting-dialog-footer">
-        <Button onClick={() => dialog.current?.close()}>Done</Button>
-      </footer>
+      <ReportingFilters {...props} onApplied={() => dialog.current?.close()} />
     </dialog>
   </>;
 }
 
-export function ReportingFilters({ filters, onChange, page }: ReportingFiltersProps) {
+export function ReportingFilters({ filters, onChange, page, role = 'Tenant Admin', onApplied }: ReportingFiltersProps) {
+  const fields = reportingFilterFields(role, page);
+  const [draft, setDraft] = useState(filters);
   const [from, setFrom] = useState(filters.from);
   const [to, setTo] = useState(filters.to);
   const [notice, setNotice] = useState('');
-  const [name, setName] = useState('');
-  const [views, setViews] = useState(readViews);
-  useEffect(() => { setFrom(filters.from); setTo(filters.to); }, [filters.from, filters.to]);
 
-  function update<K extends keyof LedgerFilters>(key: K, value: LedgerFilters[K]) {
+  useEffect(() => {
+    setDraft(filters);
+    setFrom(filters.from);
+    setTo(filters.to);
+  }, [filters]);
+
+  function update<K extends FilterKey>(key: K, value: LedgerFilters[K]) {
     setNotice('');
-    onChange({ ...filters, [key]: value });
+    setDraft(current => ({ ...current, [key]: value }));
   }
 
-  const moreFields = [
-    { key: 'organisation', label: 'Organisation', values: options([...new Set(ledgerSites.map(site => site.organisation))]) },
-    { key: 'site', label: 'Facility', values: ledgerSites.map(site => ({ value: site.id, label: site.name })) },
-    { key: 'source', label: 'Emission source', values: ledgerSources.map(source => ({ value: source.id, label: source.name })) },
-    { key: 'category', label: 'Scope 3 category', values: [
-      { value: 'Category 1', label: 'Category 1 · Purchased goods and services' },
-      { value: 'Category 4', label: 'Category 4 · Upstream transport' },
-    ] },
-    { key: 'status', label: 'Record status', values: options(ledgerStatuses) },
-    { key: 'evidence', label: 'Evidence', values: [{ value: 'present', label: 'Available' }, { value: 'missing', label: 'Missing' }] },
-    { key: 'method', label: 'Calculation method', values: options(['Activity-based', 'Spend-based']) },
-  ] as const;
-  const active = moreFields.flatMap(field => {
-    const value = field.values.find(option => option.value === filters[field.key]);
-    return value ? [value.label] : [];
-  });
-  return <section className="reporting-filters" aria-label="Reporting filters">
-    <div className="reporting-filter-row">
-      {page !== 'add-record' && <SelectField label="Reporting year" aria-label="Reporting year" value={filters.year} onChange={event => {
-        setNotice('');
-        onChange({ ...filters, year: Number(event.target.value), from: '', to: '' });
-      }}>{[...REPORTING_YEARS].reverse().map(year => <option key={year}>{year}</option>)}</SelectField>}
-      <SelectField label="Scope" aria-label="Scope" value={filters.scope} onChange={event => update('scope', event.target.value)}>
-        <option value="">All scopes</option>{ledgerScopes.map(scope => <option key={scope} value={scope}>{scopeName(scope)}</option>)}
-      </SelectField>
-      <SelectField label="Scope 2 basis" aria-label="Scope 2 basis" value={filters.basis} onChange={event => update('basis', event.target.value as LedgerFilters['basis'])}>
-        <option value="location">Location-based</option><option value="market">Market-based</option>
-      </SelectField>
-      <SelectField label="Comparison" aria-label="Comparison" value={filters.comparison} onChange={event => update('comparison', event.target.value as LedgerFilters['comparison'])}>
-        <option value="prior">Prior equivalent period</option><option value="baseline">Baseline year</option><option value="target">Configured target</option>
-      </SelectField>
-      {filters.comparison === 'baseline' && <SelectField label="Baseline year" aria-label="Baseline year" value={filters.baselineYear}
-        onChange={event => update('baselineYear', Number(event.target.value))}>
-        {REPORTING_YEARS.map(year => <option key={year}>{year}</option>)}
-      </SelectField>}
-      <Button variant="tertiary" onClick={() => { onChange(defaultLedgerFilters); setFrom(''); setTo(''); setNotice('Filters cleared.'); }}>Clear all</Button>
+  const availableSites = ledgerSites;
+  const wants = (key: FilterKey) => fields.includes(key);
+  const visibleKeys = fields.filter(key => key !== 'baselineYear' || draft.comparison === 'baseline');
+  const draftCount = countReportingFilters(draft, role, page);
+
+  function apply() {
+    if ((wants('from') || wants('to')) && (from || to)) {
+      if (!isDemoDate(from) || !isDemoDate(to) || from > to) {
+        setNotice('Choose a valid start and end date.');
+        return;
+      }
+    }
+    const next = { ...draft, ...(wants('from') ? { from, to } : {}) };
+    onChange(next);
+    setNotice('Filters applied.');
+    onApplied?.();
+  }
+
+  function clear() {
+    const next = resetFields(draft, fields);
+    setDraft(next);
+    setFrom('');
+    setTo('');
+    setNotice('');
+  }
+
+  return <section className="reporting-filters" aria-label="Filters">
+    {visibleKeys.some(key => ['year', 'site', 'scope', 'source', 'category', 'status', 'evidence', 'method', 'basis', 'comparison', 'baselineYear'].includes(key)) &&
+      <div className="reporting-filter-grid">
+        {wants('year') && <SelectField label="Reporting year" aria-label="Reporting year" value={draft.year} onChange={event => update('year', Number(event.target.value))}>
+          {[...REPORTING_YEARS].reverse().map(year => <option key={year} value={year}>FY {year}</option>)}
+        </SelectField>}
+        {wants('site') && <SelectField label={role === 'Verifier' ? 'Assigned site' : 'Site / facility'} aria-label="Site / facility" value={draft.site} onChange={event => update('site', event.target.value)}>
+          <option value="">All {role === 'Verifier' ? 'assigned ' : ''}sites</option>{availableSites.map(site => <option key={site.id} value={site.id}>{site.name}</option>)}
+        </SelectField>}
+        {wants('scope') && <SelectField label="Scope" aria-label="Scope" value={draft.scope} onChange={event => update('scope', event.target.value)}>
+          <option value="">All scopes</option>{ledgerScopes.map(scope => <option key={scope} value={scope}>{scopeName(scope)}</option>)}
+        </SelectField>}
+        {wants('source') && <SelectField label="Emission source" aria-label="Emission source" value={draft.source} onChange={event => update('source', event.target.value)}>
+          <option value="">All sources</option>{ledgerSources.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
+        </SelectField>}
+        {wants('category') && <SelectField label="Category" aria-label="Category" value={draft.category} onChange={event => update('category', event.target.value)}>
+          <option value="">All categories</option><option value="Category 1">Category 1 · Purchased goods and services</option><option value="Category 4">Category 4 · Upstream transport</option><option value="Category 5">Category 5 · Waste</option><option value="Category 6">Category 6 · Business travel</option>
+        </SelectField>}
+        {wants('status') && <SelectField label={role === 'Reviewer' ? 'Review status' : 'Record status'} aria-label="Record status" value={draft.status} onChange={event => update('status', event.target.value)}>
+          <option value="">All statuses</option>{ledgerStatuses.map(status => <option key={status}>{status}</option>)}
+        </SelectField>}
+        {wants('evidence') && <SelectField label="Evidence" aria-label="Evidence" value={draft.evidence} onChange={event => update('evidence', event.target.value)}>
+          <option value="">All evidence</option><option value="present">Evidence attached</option><option value="missing">Missing evidence</option>
+        </SelectField>}
+        {wants('method') && <SelectField label="Calculation method" aria-label="Calculation method" value={draft.method} onChange={event => update('method', event.target.value)}>
+          <option value="">All methods</option><option>Activity-based</option><option>Spend-based</option>
+        </SelectField>}
+        {wants('basis') && <SelectField label="Scope 2 basis" aria-label="Scope 2 basis" value={draft.basis} onChange={event => update('basis', event.target.value as LedgerFilters['basis'])}>
+          <option value="location">Location-based</option><option value="market">Market-based</option>
+        </SelectField>}
+        {wants('comparison') && <SelectField label="Compare with" aria-label="Compare with" value={draft.comparison} onChange={event => update('comparison', event.target.value as LedgerFilters['comparison'])}>
+          <option value="prior">Prior equivalent period</option><option value="baseline">Baseline year</option><option value="target">Configured target</option>
+        </SelectField>}
+        {wants('baselineYear') && draft.comparison === 'baseline' && <SelectField label="Baseline year" aria-label="Baseline year" value={draft.baselineYear} onChange={event => update('baselineYear', Number(event.target.value))}>
+          {REPORTING_YEARS.map(year => <option key={year} value={year}>FY {year}</option>)}
+        </SelectField>}
+      </div>}
+    {(wants('from') || wants('to')) && <fieldset className="reporting-date-filter">
+      <legend>Date range</legend>
+      <label className="control"><span>From</span><input type="date" min="2023-01-01" max="2026-12-31" value={from} onChange={event => setFrom(event.target.value)} /></label>
+      <label className="control"><span>To</span><input type="date" min="2023-01-01" max="2026-12-31" value={to} onChange={event => setTo(event.target.value)} /></label>
+    </fieldset>}
+    <div className="reporting-filter-actions">
+      <Button variant="tertiary" onClick={clear}>Clear filters</Button>
+      <div><Button variant="secondary" onClick={() => { setDraft(filters); setFrom(filters.from); setTo(filters.to); setNotice(''); }}>Reset changes</Button>
+        <Button onClick={apply}>Apply filters{draftCount > 0 ? ` · ${draftCount}` : ''}</Button></div>
     </div>
-    <div className="reporting-filter-tools">
-      <details>
-        <summary>More filters{active.length > 0 ? ` (${active.length})` : ''}</summary>
-        <div className="reporting-filter-row">
-          {moreFields.map(field => <SelectField key={field.key} label={field.label} aria-label={field.label} value={filters[field.key]}
-            onChange={event => update(field.key, event.target.value)}>
-            <option value="">All</option>{field.values.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </SelectField>)}
-        </div>
-      </details>
-      <details>
-        <summary>Custom date range</summary>
-        <form className="reporting-filter-row" onSubmit={event => {
-          event.preventDefault();
-          if (!isDemoDate(from) || !isDemoDate(to) || from > to) {
-            setNotice('Enter a valid start and end date between 2023 and 2026.');
-            return;
-          }
-          onChange({ ...filters, year: Number(to.slice(0, 4)), from, to });
-          setNotice('Date range applied.');
-        }}>
-          <label className="control">From<input type="date" min="2023-01-01" max="2026-12-31" value={from} onChange={event => setFrom(event.target.value)} required /></label>
-          <label className="control">To<input type="date" min="2023-01-01" max="2026-12-31" value={to} onChange={event => setTo(event.target.value)} required /></label>
-          <Button type="submit" variant="secondary">Apply dates</Button>
-        </form>
-      </details>
-      <details>
-        <summary>Saved views</summary>
-        <form className="reporting-filter-row" onSubmit={event => {
-          event.preventDefault();
-          if (!name.trim()) return;
-          const next = [{ name: name.trim(), params: ledgerLink(page, filters).split('?')[1] }, ...views.filter(view => view.name !== name.trim())].slice(0, 12);
-          try {
-            localStorage.setItem(storageKey, JSON.stringify(next));
-            setViews(next);
-            setName('');
-            setNotice('View saved on this browser.');
-          } catch { setNotice('Browser storage is unavailable. Use Copy view link instead.'); }
-        }}>
-          <label className="control">View name<input value={name} maxLength={48} onChange={event => setName(event.target.value)} required /></label>
-          <Button type="submit" variant="secondary">Save view</Button>
-        </form>
-        {!!views.length && <ul className="reporting-saved-views">{views.map(view => <li key={view.name}><button type="button" onClick={() => {
-          onChange(filtersFromParams(new URLSearchParams(view.params)));
-          setNotice(`Loaded ${view.name}.`);
-        }}>{view.name}</button></li>)}</ul>}
-      </details>
-      <Button variant="tertiary" onClick={async () => {
-        const url = new URL(ledgerLink(page, filters), window.location.href).href;
-        try { await navigator.clipboard.writeText(url); setNotice('View link copied.'); }
-        catch { setNotice(url); }
-      }}>Copy view link</Button>
-    </div>
-    <p className="reporting-notice metadata" role="status">{notice}</p>
+    <p className="reporting-notice metadata" role="status" aria-live="polite">{notice}</p>
   </section>;
 }

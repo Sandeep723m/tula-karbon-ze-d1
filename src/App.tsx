@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
 import darkLogo from './assets/Tula Carbon Logo with White Wordmark.png';
-import { aggregateLedger, defaultLedgerFilters, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
+import { aggregateLedger, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { missingFactorExample, type ApprovalScenario } from './data/approvalScenarios';
 import { REPORTING_YEARS } from './data/emissionsData';
 import { Button } from './components/workspace/Controls';
 import { Overview, Trends } from './components/workspace/Inventory';
-import { ReportingFilters } from './components/workspace/ReportingFilters';
+import { countReportingFilters, hasReportingFilters, ReportingFilters } from './components/workspace/ReportingFilters';
 import { WorkflowPages, type DemoAudit, type DemoQuery } from './components/workspace/WorkflowPages';
 import { reportingRows } from './components/workspace/ReportingState';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
@@ -109,12 +109,8 @@ export default function App() {
   const latestCalculation = calculationRuns.filter(run => run.year === filters.year).at(-1);
   const currentRevision = revisions[filters.year] ?? 0;
   const stale = !!latestCalculation && latestCalculation.revision !== currentRevision;
-  const activeFilterCount = Object.entries(defaultLedgerFilters).filter(([key, value]) => {
-    if (key === 'year' && page === 'add-record') return false;
-    if (key === 'from' || key === 'year' && filters.from) return false;
-    if (key === 'baselineYear' && filters.comparison !== 'baseline') return false;
-    return filters[key as keyof typeof filters] !== value;
-  }).length;
+  const activeFilterCount = countReportingFilters(filters, role, page);
+  const showReportingFilters = hasReportingFilters(role, page);
   const accessiblePages = pagesForProfile(role);
   const isDateInSetupPeriod = (date: string, year: number) => organisationSetup.periods.some(period =>
     period.start <= date && period.end >= date && Number(period.start.slice(0, 4)) === year);
@@ -497,13 +493,13 @@ export default function App() {
       data-dashboard={isDashboard ? '' : undefined}>
       {page !== 'documents' && page !== 'notifications' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
         <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
-        {!isDashboard && page !== 'notifications' && <div className="page-heading-actions">
+        {!isDashboard && <div className="page-heading-actions">
           {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select"><span className="visually-hidden">Reporting year</span><select aria-label="Reporting year" value={filters.year}
             onChange={event => setFilters(current => ({ ...current, year: Number(event.target.value), from: '', to: '' }))}>
             {[...REPORTING_YEARS].reverse().map(year => <option key={year} value={year}>FY {year}</option>)}
           </select></label>}
           <div className="page-heading-tools">
-            {role === 'Reviewer' && page === 'review' ? <div id="review-queue-filter-slot" /> : <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
+            {role === 'Reviewer' && page === 'review' ? <div id="review-queue-filter-slot" /> : showReportingFilters && <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
               aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
               <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
             </Button>}
@@ -512,8 +508,8 @@ export default function App() {
           </div>
         </div>}
       </div>}
-      {!isDashboard && page !== 'documents' && !(role === 'Reviewer' && page === 'review') && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
-        <ReportingFilters filters={filters} onChange={setFilters} page={page} />
+      {!isDashboard && showReportingFilters && !(role === 'Reviewer' && page === 'review') && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
+        <ReportingFilters filters={filters} onChange={setFilters} page={page} role={role} onApplied={() => setFiltersExpanded(false)} />
       </div>}
       {page === 'notifications' ? <NotificationsPage role={role} /> : isDashboard && (role === 'Reviewer' || role === 'Verifier' || role.startsWith('Data Entry')) ? <div className="page-content dashboard-content role-home-content">
         {role === 'Reviewer' ? <InternalReviewerHome rows={rows} filters={filters} /> : role === 'Verifier' ? <ExternalVerifierHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role.startsWith('Data Entry') ? <DataEntryHome rows={rows} filters={filters} /> : <>
@@ -523,7 +519,7 @@ export default function App() {
             <a className="reporting-card role-home-action" href="#queries"><span className="role-home-count">{queries.filter(query => rows.some(row => row.id === query.record) && !query.response).length}</span><strong>Open findings</strong><span>Track structured findings and organisation responses.</span><b>Open findings <span aria-hidden="true">→</span></b></a>
           </div>
         </>}
-      </div> : isDashboard ? <div className="page-content dashboard-content"><Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} /></div> :
+      </div> : isDashboard ? <div className="page-content dashboard-content"><Overview page={page} data={data} closed={closedView} stale={stale} scenario={scenario} role={role} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} /></div> :
         page === 'trends' ? <div className="page-content"><Trends scenario={scenario} data={data} closed={closedView} stale={stale} rows={rows} allRows={visibleLedger} filters={filters} /></div> :
         <div className={`page-content${page === 'documents' ? ' page-content--documents' : ''}`}><WorkflowPages key={`${page}-${scenario}`} scenario={scenario} stale={stale} previousCalculation={latestCalculation?.result}
           calculationRun={latestCalculation} runExists={!!latestCalculation}

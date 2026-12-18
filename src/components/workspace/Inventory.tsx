@@ -11,6 +11,7 @@ import { ReportingFilterDialog } from './ReportingFilters';
 import { EmptyInventory, EmptyState, LedgerCompleteness, reportingRows } from './ReportingState';
 import { ConnectedStackedArea, StripedBarChart, type ChartSeries } from '../charts/AnalyticsCharts';
 import type { DashboardPage } from './navigation';
+import type { DemoRole } from './profiles';
 
 const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 
@@ -18,9 +19,9 @@ const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
 
-export function Overview({ page, data, rows: selected, allRows, filters, closed, stale, scenario, onFilterChange }: {
+export function Overview({ page, data, rows: selected, allRows, filters, closed, stale, scenario, role = 'Tenant Admin', onFilterChange }: {
   page: DashboardPage; data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[];
-  filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario; onFilterChange: (filters: LedgerFilters) => void;
+  filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario; role?: DemoRole; onFilterChange: (filters: LedgerFilters) => void;
 }) {
   const charts = useRef<HTMLDivElement>(null);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
@@ -78,7 +79,7 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
         <div className="overview-controls">
           <div className="overview-record-actions">
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
-            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} />
+            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
           </div>
           <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
         </div>
