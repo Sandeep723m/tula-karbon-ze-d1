@@ -148,7 +148,7 @@ export function VerifierWorkspace({ rows, filters, onChangeStatus }: { rows: Dem
       <p className="verifier-queue-notice" role="status">{notice}</p>
     </section>
 
-    <dialog ref={detailDialog} className="verifier-detail-dialog" aria-labelledby="verifier-detail-title" onCancel={event => { event.preventDefault(); setSelectedId(''); setConcernOpen(false); }}>
+    <dialog ref={detailDialog} className="workspace-dialog verifier-detail-dialog" aria-labelledby="verifier-detail-title" onCancel={event => { event.preventDefault(); setSelectedId(''); setConcernOpen(false); }}>
       <div className="verifier-detail-dialog-header"><span>Internal record review</span><Button variant="tertiary" aria-label="Close record review" onClick={() => { setSelectedId(''); setConcernOpen(false); }}><X size={18} aria-hidden="true" /> Close</Button></div>
       {!selected ? <div className="verifier-detail-empty"><FileText size={28} aria-hidden="true" /><strong>Select a record to review</strong><span>Check its values, evidence and calculation basis in one place.</span></div> : <>
         <div className="verifier-detail-heading"><div><span>{selected.id} · {siteFor(selected).name}</span><h2 id="verifier-detail-title">{selected.category ?? selected.sourceLabel ?? sourceFor(selected).name}</h2></div><Status tone={selected.status === 'Approved' ? 'success' : selected.status === 'Returned' ? 'error' : 'warning'}>{state.inReview.includes(selected.id) && selected.status === 'Awaiting review' ? 'In review' : selected.status === 'Approved' ? 'Approved' : selected.status === 'Awaiting review' ? 'Awaiting review' : selected.status}</Status></div>

@@ -557,7 +557,7 @@ export default function App() {
     </main>
     </div>
     {role !== 'Reviewer' && role !== 'Verifier' && <CapsuleChat data={data} page={page} filters={filters} rows={rows} allRows={visibleLedger} />}
-    <dialog ref={factorRequestDialog} className="factor-request-dialog" aria-labelledby="factor-request-title" onClose={() => setFactorRequestOpen(false)} onClick={event => { if (event.target === event.currentTarget) setFactorRequestOpen(false); }}>
+    <dialog ref={factorRequestDialog} className="workspace-dialog factor-request-dialog" aria-labelledby="factor-request-title" onClose={() => setFactorRequestOpen(false)} onClick={event => { if (event.target === event.currentTarget) setFactorRequestOpen(false); }}>
       <header className="factor-request-heading"><div><span className="eyebrow">Emission factor</span><h2 id="factor-request-title">{factorRequested ? 'Request saved' : 'Request a factor'}</h2></div><button type="button" className="factor-request-close" aria-label="Close request dialog" onClick={() => setFactorRequestOpen(false)}>×</button></header>
       {factorRequested ? <div className="factor-request-success" role="status"><span className="factor-request-check" aria-hidden="true">✓</span><div><strong>Request recorded</strong><p>A factor has not been added or verified yet.</p></div></div> : <>
         <p className="factor-request-summary">Review the missing factor details before recording a request.</p>

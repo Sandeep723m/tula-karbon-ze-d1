@@ -186,7 +186,7 @@ function LedgerTable({ rows, filters, role, closed, changeStatus, evidence, audi
       {role !== 'Verifier' && <tfoot><tr><th scope="row" colSpan={4}>Reportable total</th><td className="numeric">{ledgerNumber(sumTonnes(reportingRows(rows, filters.basis), filters.basis))}</td><td colSpan={2} /></tr></tfoot>}
       </table>
     </div>
-    <dialog className="record-detail-dialog" ref={detailDialog} aria-labelledby="record-detail-title" onClose={() => setActiveRecordId(null)}>
+    <dialog className="workspace-dialog record-detail-dialog" ref={detailDialog} aria-labelledby="record-detail-title" onClose={() => setActiveRecordId(null)}>
       {activeRecord && (() => {
         const source = sourceFor(activeRecord);
         const activeSite = siteFor(activeRecord);
