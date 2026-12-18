@@ -27,8 +27,8 @@ export function DataEntryHome({ rows, filters }: { rows: DemoRecord[]; filters: 
         <a href={savedDraft ? ledgerLink('add-record', filters) : ledgerLink('records', { ...filters, status: 'Draft' })}><strong>{drafts.length + (savedDraft ? 1 : 0)}</strong><span>To complete</span></a>
         <a href={ledgerLink('records', { ...filters, status: 'Returned' })}><strong>{returned.length}</strong><span>Returned</span></a>
         <a href={ledgerLink('records', { ...filters, evidence: 'missing' })}><strong>{missingEvidence.length}</strong><span>Evidence missing</span></a>
-        <a href={ledgerLink('records', { ...filters, status: 'Awaiting review' })}><strong>{pending.length}</strong><span>Awaiting verification</span></a>
-        <a href={ledgerLink('records', { ...filters, status: 'Approved' })}><strong>{verified.length}</strong><span>Verified</span></a>
+        <a href={ledgerLink('records', { ...filters, status: 'Awaiting review' })}><strong>{pending.length}</strong><span>Awaiting review</span></a>
+        <a href={ledgerLink('records', { ...filters, status: 'Approved' })}><strong>{verified.length}</strong><span>Internally approved</span></a>
       </div>
       <div className="data-entry-home-actions"><Button onClick={() => { window.location.hash = ledgerLink('add-record', filters); }}><FilePlus2 size={16} aria-hidden="true" /> Add a record</Button>
         <a href={ledgerLink('records', filters)}>Activity records <ArrowRight size={15} aria-hidden="true" /></a>
@@ -43,8 +43,9 @@ export function DataEntryHome({ rows, filters }: { rows: DemoRecord[]; filters: 
         const isDraft = row.status === 'Draft' || row.status === 'Estimated';
         const needsEvidence = !row.evidence;
         const status = isReturned ? 'Correction required' : needsEvidence ? 'Evidence required' : isDraft ? 'Draft' : 'Awaiting verification';
-        const taskFilters = isReturned || isDraft ? { ...filters, status: row.status } : { ...filters, status: '', evidence: 'missing' };
-        return <a className="data-entry-task-row" key={row.id} href={ledgerLink('records', taskFilters)}>
+        const taskFilters = { ...filters, status: row.status, evidence: '' };
+        const recordHref = `${ledgerLink('records', taskFilters)}&record=${encodeURIComponent(row.id)}`;
+        return <a className="data-entry-task-row" key={row.id} href={recordHref}>
           <span className="data-entry-task-copy"><strong>{row.category ?? row.sourceLabel ?? sourceFor(row).name}</strong><span>{row.id} · {siteFor(row).name} · {scopeName(sourceFor(row).scope)}</span>{isReturned && row.reviewFeedback && <small><RotateCcw size={13} aria-hidden="true" /> {row.reviewFeedback}</small>}</span>
           <Status tone={isReturned ? 'error' : needsEvidence || isDraft ? 'warning' : 'info'}>{status}</Status>
         </a>;

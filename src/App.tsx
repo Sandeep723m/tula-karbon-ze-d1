@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
+import { Bell, Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
 import { aggregateLedger, defaultLedgerFilters, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { missingFactorExample, type ApprovalScenario } from './data/approvalScenarios';
@@ -16,9 +16,10 @@ import { demoProfiles, pagesForProfile, type DemoRole } from './components/works
 import { CommandPalette } from './components/workspace/CommandPalette';
 import { createOrganisationSetupDraft, defaultOrganisationSetup, restoreOrganisationSetup, type OrganisationSetupState } from './components/workspace/SetupPages';
 import { reviewerVerifierFixture, type ReviewerVerifierScenario } from './data/reviewerVerifierScenarios';
-import { ReviewerHome } from './components/workspace/ReviewerWorkspace';
-import { VerifierHome } from './components/workspace/VerifierWorkspace';
+import { ReviewerHome as ExternalVerifierHome } from './components/workspace/ReviewerWorkspace';
+import { VerifierHome as InternalReviewerHome } from './components/workspace/VerifierWorkspace';
 import { DataEntryHome } from './components/workspace/DataEntryWorkspace';
+import { NotificationsPage, unreadNotificationCount } from './components/workspace/Notifications';
 
 export default function App() {
   const [dark, setDark] = useState(() => {
@@ -42,6 +43,7 @@ export default function App() {
   const [factorAvailable, setFactorAvailable] = useState(backend.factorAvailable);
   const [confirmedWarnings, setConfirmedWarnings] = useState<string[]>([]);
   const [role, setRole] = useState<DemoRole>('Tenant Admin');
+  const [notificationsUnread, setNotificationsUnread] = useState(() => unreadNotificationCount('Tenant Admin'));
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [signedOut, setSignedOut] = useState(() => {
     try { return sessionStorage.getItem('tula-demo-signed-out') === 'true'; }
@@ -71,13 +73,26 @@ export default function App() {
   const profileMenu = useRef<HTMLDivElement>(null);
   const profileTrigger = useRef<HTMLButtonElement>(null);
   const profileMenuItems = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const refresh = (event?: Event) => {
+      const updatedRole = (event as CustomEvent<{ role?: DemoRole }> | undefined)?.detail?.role;
+      if (!updatedRole || updatedRole === role) setNotificationsUnread(unreadNotificationCount(role));
+    };
+    refresh();
+    window.addEventListener('tula-notifications-updated', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('tula-notifications-updated', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [role]);
   const section = role === 'Data Entry Admin (Hyderabad)' && page === 'documents'
     ? sections.find(group => group.label === 'Measure')
     : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
   const dashboardTitle = role === 'Reviewer' ? 'Internal review' : role === 'Verifier' ? 'External verification' : 'Emissions overview';
-  const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External (demo)' : profile;
-  const title = page === 'overview' ? dashboardTitle : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
+  const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External' : profile;
+  const title = page === 'overview' ? dashboardTitle : page === 'notifications' ? 'Notifications' : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
   const periodStart = `${filters.year}-04-01`;
   const periodEnd = `${filters.year + 1}-03-31`;
@@ -326,7 +341,7 @@ export default function App() {
     setLedger(current => current.map(item => item.id === id ? { ...item, evidence: true, evidenceName: fileName } : item));
     setRevisions(current => ({ ...current, [year]: (current[year] ?? 0) + 1 }));
     setAudit(current => [...current, demoAuditEvent(id, action, year, sequence.current++)]);
-    setToast(`Demo evidence reference saved for ${id}. The file itself was not uploaded.`);
+    setToast(`Evidence reference added to ${id}. The file itself was not uploaded.`);
   }
 
   function closePeriod(year: number) {
@@ -413,9 +428,9 @@ export default function App() {
   if (signedOut) return <main className="signed-out-screen">
     <section className="signed-out-card" aria-labelledby="signed-out-title">
       <img src={logo} alt="Tula Carbon" />
-      <h1 id="signed-out-title">Demo session paused</h1>
-      <p>This prototype does not authenticate or revoke access. Return to the browser demo to continue.</p>
-      <Button onClick={returnToWorkspace}>Return to demo</Button>
+      <h1 id="signed-out-title">Session paused</h1>
+      <p>Return to the workspace to continue.</p>
+      <Button onClick={returnToWorkspace}>Return to workspace</Button>
     </section>
   </main>;
 
@@ -435,7 +450,6 @@ export default function App() {
             aria-current={section?.label === group.label ? 'true' : undefined}>{group.label}</a>)}
         </nav>
         <div className="header-actions">
-          <span className="active-organisation-name" title="Active organisation">{organisationSetup.name || 'Organisation setup'}</span>
           <div className="profile-menu" ref={profileMenu}>
             <button ref={profileTrigger} type="button" className="action action--secondary profile-menu-trigger" aria-haspopup="menu"
               aria-expanded={profileMenuOpen} aria-controls="profile-role-menu" onClick={() => setProfileMenuOpen(open => !open)}>
@@ -444,7 +458,7 @@ export default function App() {
             </button>
             {profileMenuOpen && <div id="profile-role-menu" ref={profileMenuItems} className="profile-role-menu" role="menu"
               aria-label="Profile and role actions" onKeyDown={handleProfileMenuKeyDown}>
-              <div className="profile-role-menu-heading">Demo role preview</div>
+              <div className="profile-role-menu-heading">Switch role</div>
               {demoProfiles.map(profile => <button key={profile} type="button" role="menuitemradio" aria-checked={role === profile}
                 className="profile-role-option" onClick={() => changeRole(profile)}>
                 <span>{roleLabel(profile)}</span>{role === profile && <Check size={17} aria-hidden="true" />}
@@ -457,6 +471,9 @@ export default function App() {
             </div>}
           </div>
           <Button variant="secondary" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">Search <kbd>⌘K</kbd></Button>
+          <a className="header-notifications" href="#notifications" aria-label={`Notifications, ${notificationsUnread} unread`} aria-current={page === 'notifications' ? 'page' : undefined}>
+            <Bell size={20} aria-hidden="true" />{notificationsUnread > 0 && <span className="header-notification-count">{notificationsUnread}</span>}
+          </a>
           <Button variant="secondary" className="theme-toggle" aria-label="Dark mode" aria-pressed={dark}
             onClick={() => setDark(value => !value)}>
             {dark ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
@@ -475,28 +492,28 @@ export default function App() {
     <div className="workspace-layout">
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}>
-      {page !== 'documents' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
+      {page !== 'documents' && page !== 'notifications' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
         <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
-        {!isDashboard && <div className="page-heading-actions">
+        {!isDashboard && page !== 'notifications' && <div className="page-heading-actions">
           {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select"><span className="visually-hidden">Reporting year</span><select aria-label="Reporting year" value={filters.year}
             onChange={event => setFilters(current => ({ ...current, year: Number(event.target.value), from: '', to: '' }))}>
             {[...REPORTING_YEARS].reverse().map(year => <option key={year} value={year}>FY {year}</option>)}
           </select></label>}
           <div className="page-heading-tools">
-            <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
+            {role === 'Reviewer' && page === 'review' ? <div id="review-queue-filter-slot" /> : <Button variant="secondary" className="page-filter-toggle" aria-expanded={filtersExpanded}
               aria-controls="page-reporting-filters" onClick={() => setFiltersExpanded(open => !open)}>
               <ListFilter size={18} aria-hidden="true" /> Filters{activeFilterCount > 0 && <span className="page-filter-count">{activeFilterCount}</span>}
-            </Button>
+            </Button>}
             {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && !factorAvailable && <Button variant="secondary" className="request-factor-header" disabled={factorRequested}
               onClick={() => setFactorRequestOpen(true)}>{factorRequested ? 'Factor requested' : 'Request a factor'}</Button>}
           </div>
         </div>}
       </div>}
-      {!isDashboard && page !== 'documents' && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
+      {!isDashboard && page !== 'documents' && !(role === 'Reviewer' && page === 'review') && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
         <ReportingFilters filters={filters} onChange={setFilters} page={page} />
       </div>}
-      {isDashboard && (role === 'Reviewer' || role === 'Verifier' || role.startsWith('Data Entry')) ? <div className="page-content dashboard-content role-home-content">
-        {role === 'Reviewer' ? <VerifierHome rows={rows} filters={filters} /> : role === 'Verifier' ? <ReviewerHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role.startsWith('Data Entry') ? <DataEntryHome rows={rows} filters={filters} /> : <>
+      {page === 'notifications' ? <NotificationsPage role={role} /> : isDashboard && (role === 'Reviewer' || role === 'Verifier' || role.startsWith('Data Entry')) ? <div className="page-content dashboard-content role-home-content">
+        {role === 'Reviewer' ? <InternalReviewerHome rows={rows} filters={filters} /> : role === 'Verifier' ? <ExternalVerifierHome rows={rows} filters={filters} organisation={organisationSetup.name} /> : role.startsWith('Data Entry') ? <DataEntryHome rows={rows} filters={filters} /> : <>
           <header className="role-home-heading"><div><h2>Verification</h2><p>Shared records · FY {filters.year}</p></div></header>
           <div className="role-home-grid role-home-grid--verifier">
             <a className="reporting-card role-home-action" href="#records"><span className="role-home-count">{rows.length}</span><strong>Submitted records</strong><span>Inspect submitted activity, evidence references and calculations.</span><b>Open records <span aria-hidden="true">→</span></b></a>

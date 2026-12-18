@@ -22,10 +22,11 @@ export const dashboardPages = [
 ] as const;
 
 export type DashboardPage = typeof dashboardPages[number][0];
-export type Page = DashboardPage | typeof sections[number]['pages'][number][0];
+export type Page = DashboardPage | typeof sections[number]['pages'][number][0] | 'notifications';
 
 export function pageFromLocation(): Page {
   const id = window.location.hash.slice(1).split('?')[0];
+  if (id === 'notifications') return 'notifications';
   const dashboard = dashboardPages.find(([page]) => page === id);
   if (dashboard) return dashboard[0];
   for (const section of sections) {
