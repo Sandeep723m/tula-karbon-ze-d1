@@ -37,6 +37,34 @@ const noticeFixtures: Record<DemoRole, Notice[]> = {
 };
 
 const storageKey = (role: DemoRole) => `tula-notifications-read:${role}`;
+const packagePrefix = 'tula-reporting-package-v1:';
+
+function noticesFor(role: DemoRole): Notice[] {
+  const base = noticeFixtures[role].filter(item => !(role === 'Verifier' && item.id === 'package-submitted') && !(role === 'Verifier' && item.id === 'report-upload'));
+  const packageNotices: Notice[] = [];
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (!key?.startsWith(packagePrefix)) continue;
+      const pkg = JSON.parse(localStorage.getItem(key) ?? 'null') as { organisation?: string; year?: number; version?: number; events?: { id: string; type: string; message: string; createdAt: string }[] } | null;
+      if (!pkg || !Array.isArray(pkg.events)) continue;
+      for (const event of pkg.events) {
+        const forVerifier = event.type === 'submitted';
+        const forTenant = ['review-started', 'returned', 'verified'].includes(event.type);
+        if (role === 'Verifier' && !forVerifier || role === 'Tenant Admin' && !forTenant) continue;
+        if (role !== 'Verifier' && role !== 'Tenant Admin') continue;
+        const isReturn = event.type === 'returned';
+        const isDone = event.type === 'verified';
+        packageNotices.push({
+          id: `package-${event.id}`, title: event.type === 'submitted' ? 'Reporting package submitted for verification' : event.type === 'review-started' ? 'Verifier started the package review' : isReturn ? 'Package returned for changes' : 'Verification report issued',
+          detail: `${pkg.organisation ?? 'Organisation'} · FY ${pkg.year ?? ''} · v${pkg.version ?? 1}. ${event.message}`,
+          time: new Date(event.createdAt).toLocaleString(), state: isReturn ? 'Action required' : isDone ? 'Completed' : 'In progress', href: '#filings', icon: isReturn ? 'query' : 'report',
+        });
+      }
+    }
+  } catch { /* Keep static notices visible if browser storage is unavailable. */ }
+  return [...packageNotices, ...base];
+}
 
 function loadReadIds(role: DemoRole): string[] {
   try {
@@ -47,7 +75,7 @@ function loadReadIds(role: DemoRole): string[] {
 
 export function unreadNotificationCount(role: DemoRole) {
   const read = new Set(loadReadIds(role));
-  return noticeFixtures[role].filter(notice => !read.has(notice.id)).length;
+  return noticesFor(role).filter(notice => !read.has(notice.id)).length;
 }
 
 function NoticeIcon({ kind }: { kind: Notice['icon'] }) {
@@ -65,12 +93,18 @@ function noticeTone(state: Notice['state']): 'success' | 'warning' | 'error' | '
 export function NotificationsPage({ role }: { role: DemoRole }) {
   const [readIds, setReadIds] = useState<string[]>(() => loadReadIds(role));
   const [filter, setFilter] = useState<'All' | 'Unread'>('All');
-  const notices = noticeFixtures[role];
+  const notices = noticesFor(role);
   const readSet = useMemo(() => new Set(readIds), [readIds]);
 
   useEffect(() => {
     setReadIds(loadReadIds(role));
     setFilter('All');
+  }, [role]);
+
+  useEffect(() => {
+    const refresh = () => setReadIds(loadReadIds(role));
+    window.addEventListener('storage', refresh); window.addEventListener('tula-reporting-package-updated', refresh);
+    return () => { window.removeEventListener('storage', refresh); window.removeEventListener('tula-reporting-package-updated', refresh); };
   }, [role]);
 
   function saveReadIds(next: string[]) {

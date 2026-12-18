@@ -11,6 +11,7 @@ import { FactorLibrary } from './FactorLibrary';
 import { OrganisationSetup, ReportingPeriods, SetupChecklist, type OrganisationSetupState } from './SetupPages';
 import { ReviewerWorkspace } from './ReviewerWorkspace';
 import { VerifierWorkspace } from './VerifierWorkspace';
+import { ReportingPackageFlow } from './ReportingPackages';
 import type { Page } from './navigation';
 import type { DemoCalculationRun, DemoFilingSubmission, DemoQaCheck, DemoAuditEvent, DemoVerifierQuery } from '../../data/demoBackend';
 import { type DemoRole } from './profiles';
@@ -414,7 +415,7 @@ export function WorkflowPages(props: Props) {
       </div>;
     }
     case 'filings': {
-      if (role === 'Verifier') return <ReviewerWorkspace page={page} rows={engagementRows} filters={{ ...filters, site: '', source: '', scope: '', category: '', status: '', evidence: '' }} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />;
+      if (role === 'Verifier') return <ReportingPackageFlow role={role} organisation={organisationSetup.name} year={filters.year} rows={engagementRows} basis={filters.basis} calculationId={props.calculationRun?.id} calculationReady={!!props.calculationRun} periodClosed={closed.includes(filters.year)} stale={props.stale} />;
       if (role === 'Reviewer') return <ReviewerPeriodReport rows={rows} filters={filters} organisation={organisationSetup.name} closed={closed.includes(filters.year)} />;
       const drafts = rows.filter(row => row.status === 'Draft').length;
       const waiting = rows.filter(row => row.status === 'Awaiting review' || row.status === 'Estimated').length;
@@ -423,6 +424,7 @@ export function WorkflowPages(props: Props) {
       return <div className="filings-page">
         <section className="filings-filters" aria-label="Filing filters"><SelectField label="Reporting period" value={filters.year} onChange={event => { window.location.hash = ledgerLink('filings', { ...filters, year: Number(event.target.value), from: '', to: '' }); }}>{[...new Set(allRows.map(row => Number(row.date.slice(0, 4))))].sort((a, b) => b - a).map(year => <option key={year} value={year}>FY {year}{closed.includes(year) ? ' · final' : ' · provisional'}</option>)}</SelectField><SelectField label="Scope" value={filters.scope} onChange={event => { window.location.hash = ledgerLink('filings', { ...filters, scope: event.target.value }); }}><option value="">All scopes</option>{ledgerScopes.map(scope => <option key={scope} value={scope}>{scopeName(scope)}</option>)}</SelectField><div className="filings-date-range"><InputField label="From" type="date" value={filters.from} onChange={event => { window.location.hash = ledgerLink('filings', { ...filters, from: event.target.value }); }} /><InputField label="To" type="date" value={filters.to} onChange={event => { window.location.hash = ledgerLink('filings', { ...filters, to: event.target.value }); }} /><Button variant="secondary" onClick={() => { window.location.hash = ledgerLink('filings', { ...filters, from: '', to: '' }); }}>All dates</Button></div></section>
         <section className={`filings-readiness ${blocked ? 'has-blockers' : ''}`}><div className="filings-status-row"><strong>FY {filters.year}</strong><span>{drafts} draft</span><span>{waiting} awaiting review</span><span className={returned ? 'is-error' : ''}>{returned} returned</span><span>{approved.length} approved</span><span>{blocked} blocked</span><span>{unconfirmed.length} warnings to confirm</span></div></section>
+        {role === 'Tenant Admin' && <ReportingPackageFlow role={role} organisation={organisationSetup.name} year={filters.year} rows={yearRows} basis={filters.basis} calculationId={props.calculationRun?.id} calculationReady={!!props.calculationRun} periodClosed={closed.includes(filters.year)} stale={props.stale} />}
         {role === 'Tenant Admin' && <ReviewerPeriodReport
           rows={yearRows}
           filters={{ ...filters, scope: '', from: '', to: '', site: '', source: '', category: '', status: '', evidence: '' }}

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Bell, Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
+import darkLogo from './assets/Tula Carbon Logo with White Wordmark.png';
 import { aggregateLedger, defaultLedgerFilters, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
 import { missingFactorExample, type ApprovalScenario } from './data/approvalScenarios';
 import { REPORTING_YEARS } from './data/emissionsData';
@@ -80,9 +81,11 @@ export default function App() {
     };
     refresh();
     window.addEventListener('tula-notifications-updated', refresh);
+    window.addEventListener('tula-reporting-package-updated', refresh);
     window.addEventListener('storage', refresh);
     return () => {
       window.removeEventListener('tula-notifications-updated', refresh);
+      window.removeEventListener('tula-reporting-package-updated', refresh);
       window.removeEventListener('storage', refresh);
     };
   }, [role]);
@@ -442,7 +445,7 @@ export default function App() {
     <header className="workspace-header">
       <div className="workspace-width header-inner">
         <a className="brand" href="#overview" aria-label="Tula Carbon home">
-          <img src={logo} alt="" />
+          <img src={dark ? darkLogo : logo} alt="" />
         </a>
         <nav className="primary-nav" aria-label="Main navigation">
           {dashboardPages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{id === 'overview' && role === 'Reviewer' ? 'Review home' : id === 'overview' && role === 'Verifier' ? 'Verification home' : label}</a>)}
