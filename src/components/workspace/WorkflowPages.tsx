@@ -318,16 +318,27 @@ export function WorkflowPages(props: Props) {
       <InventoryBreakdown rows={rows} filters={filters} mode="site" /></>;
     case 'sources': return <InventoryBreakdown rows={rows} filters={filters} mode="source" />;
     case 'add-record': {
-      const correctionId = new URLSearchParams(window.location.hash.split('?')[1] ?? '').get('correct');
+      const query = new URLSearchParams(window.location.hash.split('?')[1] ?? '');
+      const correctionId = query.get('correct');
       const correction = correctionId ? allRows.find(row => row.id === correctionId && row.status === 'Returned') : undefined;
+      const assignedIds = organisationSetup.people.filter(person => person.role === 'Data Entry')
+        .flatMap(person => person.assignments.map(item => item.split(':')[0]));
+      const configuredIds = organisationSetup.sites.map(site => site.id);
+      const allowedIds = role === 'Data Entry Admin (Hyderabad)'
+        ? (assignedIds.length ? configuredIds.filter(id => assignedIds.includes(id)) : demoDataEntrySiteIds.filter(id => configuredIds.includes(id)))
+        : configuredIds;
+      const facilities = allowedIds.length ? allowedIds : (role === 'Data Entry Admin (Hyderabad)' ? [...demoDataEntrySiteIds] : standardLedgerSites.map(site => site.id));
       return !canEnterRecords(role) || closed.includes(filters.year) ?
         <section className="reporting-card"><Status tone="info">{closed.includes(filters.year) ? 'This reporting period is closed.' : 'Record entry is not available in this profile.'}</Status>
           <ActionLink href={ledgerLink('records', filters)}>View activity records</ActionLink></section> :
         <AddRecord key={`${role}-${filters.year}`} draftOwner={role} year={filters.year} factorAvailable={props.factorAvailable}
           correction={correction}
-          facilities={role === 'Data Entry Admin (Hyderabad)' ? [...demoDataEntrySiteIds] : standardLedgerSites.map(site => site.id)}
+          facilities={facilities}
+          setupSites={organisationSetup.sites.map(site => ({ id: site.id, name: site.name, code: site.code, location: site.city, scopes: site.scopes }))}
+          initialSite={query.get('site') ?? undefined} initialActivity={query.get('activity') ?? undefined}
+          initialScope={query.get('scope') ?? undefined} initialCategory={query.get('category') ?? undefined}
           sources={organisationSetup.sources} periods={organisationSetup.periods}
-          sourceEnabled={role !== 'Data Entry Admin (Hyderabad)' || organisationSetup.enabledSourceIds.includes('fuel')} onSubmit={entry => correction ? props.reviseReturnedRecord(correction.id, entry) : append([{ date: entry.date, reportingYear: entry.reportingYear, periodStart: entry.from, periodEnd: entry.to, category: entry.category, sourceLabel: entry.sourceName, site: entry.site, source: entry.source,
+          sourceEnabled onSubmit={entry => correction ? props.reviseReturnedRecord(correction.id, entry) : append([{ date: entry.date, reportingYear: entry.reportingYear, periodStart: entry.from, periodEnd: entry.to, category: entry.category, sourceLabel: entry.sourceName, site: entry.site, source: entry.source,
           location: Math.round(entry.tonnes * 1000) / 1000, quantity: entry.quantity, unit: entry.unit, enteredBy: role, enteredAt: new Date().toISOString(), revision: 1, confirmation: entry.confirmation, status: 'Awaiting review', evidence: true, evidenceName: entry.evidenceName, method: 'Activity-based' }])} />;
     }
     case 'records': if (role === 'Verifier') return <ReviewerWorkspace page="records" rows={engagementRows} filters={filters} organisation={organisationSetup.name} setup={organisationSetup} audit={audit} calculationRun={props.calculationRun} stale={props.stale} />; return <section className="reporting-card records-page">
@@ -434,7 +445,7 @@ export function WorkflowPages(props: Props) {
       return <OrganisationSetup key={isNew ? 'new-organisation' : 'active-organisation'}
         setup={isNew ? props.newOrganisationSetup : organisationSetup}
         onSave={isNew ? props.saveNewOrganisationSetup : saveOrganisationSetup}
-        onStart={isNew ? props.startNewOrganisationSetup : undefined} isNew={isNew} canEdit={role === 'Tenant Admin'} />;
+        onStart={isNew ? props.startNewOrganisationSetup : undefined} isNew={isNew} canEdit={role === 'Tenant Admin'} records={allRows} />;
     }
     case 'periods': return <ReportingPeriods filters={filters} allRows={allRows} closed={closed} showChecklist={role === 'Tenant Admin'} setup={organisationSetup} onSave={saveOrganisationSetup} />;
     case 'people': return <div className="people-page">

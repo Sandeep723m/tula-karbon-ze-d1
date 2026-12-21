@@ -26,6 +26,12 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   const charts = useRef<HTMLDivElement>(null);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
   const rows = reportingRows(selected, filters.basis);
+  const selectedTotal = rows.length ? sumTonnes(rows, filters.basis) : 0;
+  const scopeTotals = ledgerScopes.map(scope => {
+    const scopeFilters = { ...filters, scope: '', category: '' };
+    const scopeRows = reportingRows(filterLedger(allRows, scopeFilters).filter(row => sourceFor(row).scope === scope), filters.basis);
+    return { scope, rows: scopeRows, total: sumTonnes(scopeRows, filters.basis) };
+  });
   const comparison = comparisonFilters(filters);
   const previousRows = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
   const previousTotal = previousRows.length ? sumTonnes(previousRows, filters.basis) : undefined;
@@ -51,14 +57,14 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
       <div className="hero-layout">
         {rows.length ? <div>
           <div className="dashboard-hero-caption">
-            <h2 id="gross-label" className="hero-label">Gross emissions</h2>
+            <h2 id="gross-label" className="hero-label">{filters.scope ? `${scopeName(filters.scope as typeof ledgerScopes[number])} emissions` : 'Gross emissions'}</h2>
             <span className="dashboard-period">
               {filters.from && filters.to ? `${filters.from} to ${filters.to}` : `FY ${filters.year}`}
             </span>
             {previousTotal !== undefined && previousTotal !== 0 && rows.length > 0 &&
-              <p className="year-comparison"><strong>{signedPercent((data.totalEmissions - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
+              <p className="year-comparison"><strong>{signedPercent((selectedTotal - previousTotal) / previousTotal)}</strong> vs {comparison?.year}</p>}
           </div>
-          <div className="hero-reading"><p className="hero-value">{ledgerNumber(data.totalEmissions)}</p>
+          <div className="hero-reading"><p className="hero-value">{ledgerNumber(selectedTotal)}</p>
             <div className="hero-context"><span className="hero-unit">tCO₂e</span></div>
           </div>
           {scenario === 'complete' && closed && <p className="metadata">Period closed.</p>}
@@ -85,6 +91,15 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
         </div>
       </div>
     </section>
+    {role === 'Tenant Admin' && rows.length > 0 && <section className="overview-scope-drilldown" aria-label="Emissions by scope">
+      {scopeTotals.map(({ scope, total, rows: scopeRows }) => <button type="button" key={scope}
+        aria-pressed={filters.scope === scope}
+        className="overview-scope-tile"
+        onClick={() => onFilterChange({ ...filters, scope: filters.scope === scope ? '' : scope, category: '' })}>
+        <span>{scopeName(scope)}</span><strong>{ledgerNumber(total)} <small>tCO₂e</small></strong>
+        <span>{scopeRows.length} records <span aria-hidden="true">→</span></span>
+      </button>)}
+    </section>}
     {rows.length ? <>
       <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
         <div className="highlights-panel analytics-panel">

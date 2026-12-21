@@ -46,44 +46,61 @@ const activityCategories = [
 
 const demoSourcesByCategory: Record<string, { name: string; activity: string; fuel: string; unit: string }[]> = {
   stationary: [
-    { name: 'Demo · Boiler 2 — diesel', activity: 'Boiler fuel', fuel: 'Diesel', unit: 'L' },
-    { name: 'Demo · Process furnace — natural gas', activity: 'Furnace fuel', fuel: 'Natural gas', unit: 'm³' },
+    { name: 'Boiler 2 — diesel', activity: 'Boiler fuel', fuel: 'Diesel', unit: 'L' },
+    { name: 'Process furnace — natural gas', activity: 'Furnace fuel', fuel: 'Natural gas', unit: 'm³' },
   ],
   mobile: [
-    { name: 'Demo · Company fleet — diesel', activity: 'Owned fleet', fuel: 'Diesel', unit: 'L' },
-    { name: 'Demo · Forklift fleet — LPG', activity: 'Off-road equipment', fuel: 'LPG', unit: 'kg' },
+    { name: 'Company fleet — diesel', activity: 'Owned fleet', fuel: 'Diesel', unit: 'L' },
+    { name: 'Forklift fleet — LPG', activity: 'Off-road equipment', fuel: 'LPG', unit: 'kg' },
   ],
   fugitive: [
-    { name: 'Demo · Chiller — R-410A top-up', activity: 'Refrigerant leakage', fuel: 'R-410A', unit: 'kg' },
-    { name: 'Demo · Switchgear — SF₆ leakage', activity: 'SF₆ leakage', fuel: 'SF₆', unit: 'kg' },
+    { name: 'Chiller — R-410A top-up', activity: 'Refrigerant leakage', fuel: 'R-410A', unit: 'kg' },
+    { name: 'Switchgear — SF₆ leakage', activity: 'SF₆ leakage', fuel: 'SF₆', unit: 'kg' },
   ],
   electricity: [
-    { name: 'Demo · Main meter — grid electricity', activity: 'Grid electricity', fuel: 'Purchased electricity', unit: 'kWh' },
-    { name: 'Demo · Rooftop solar — renewable electricity', activity: 'Renewable electricity', fuel: 'Renewable electricity', unit: 'kWh' },
+    { name: 'Main meter — grid electricity', activity: 'Grid electricity', fuel: 'Purchased electricity', unit: 'kWh' },
+    { name: 'Rooftop solar — renewable electricity', activity: 'Renewable electricity', fuel: 'Renewable electricity', unit: 'kWh' },
   ],
   heat: [
-    { name: 'Demo · Purchased steam', activity: 'Steam', fuel: 'Purchased steam', unit: 'GJ' },
-    { name: 'Demo · District heating', activity: 'District heating', fuel: 'Purchased heat', unit: 'GJ' },
+    { name: 'Purchased steam', activity: 'Steam', fuel: 'Purchased steam', unit: 'GJ' },
+    { name: 'District heating', activity: 'District heating', fuel: 'Purchased heat', unit: 'GJ' },
   ],
   cat1: [
-    { name: 'Demo · Purchased steel', activity: 'Purchased materials', fuel: 'Steel', unit: 't' },
-    { name: 'Demo · Packaging materials', activity: 'Purchased materials', fuel: 'Packaging', unit: 'kg' },
+    { name: 'Purchased steel', activity: 'Purchased materials', fuel: 'Steel', unit: 't' },
+    { name: 'Packaging materials', activity: 'Purchased materials', fuel: 'Packaging', unit: 'kg' },
   ],
   cat4: [
-    { name: 'Demo · Inbound road freight', activity: 'Inbound freight', fuel: 'Road freight', unit: 'tonne-km' },
-    { name: 'Demo · Third-party logistics', activity: 'Third-party logistics', fuel: 'Freight service', unit: 'tonne-km' },
+    { name: 'Inbound road freight', activity: 'Inbound freight', fuel: 'Road freight', unit: 'tonne-km' },
+    { name: 'Third-party logistics', activity: 'Third-party logistics', fuel: 'Freight service', unit: 'tonne-km' },
   ],
   cat5: [
-    { name: 'Demo · Waste to landfill', activity: 'Waste to landfill', fuel: 'Mixed waste', unit: 't' },
-    { name: 'Demo · Wastewater treatment', activity: 'Wastewater', fuel: 'Wastewater', unit: 'm³' },
+    { name: 'Waste to landfill', activity: 'Waste to landfill', fuel: 'Mixed waste', unit: 't' },
+    { name: 'Wastewater treatment', activity: 'Wastewater', fuel: 'Wastewater', unit: 'm³' },
   ],
   cat6: [
-    { name: 'Demo · Business air travel', activity: 'Air travel', fuel: 'Air travel', unit: 'passenger-km' },
-    { name: 'Demo · Business rail travel', activity: 'Rail travel', fuel: 'Rail travel', unit: 'passenger-km' },
+    { name: 'Business air travel', activity: 'Air travel', fuel: 'Air travel', unit: 'passenger-km' },
+    { name: 'Business rail travel', activity: 'Rail travel', fuel: 'Rail travel', unit: 'passenger-km' },
   ],
 };
 
-const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId: string) => {
+const customCatalogKey = (categoryId: string) => `tula-record-catalog-${categoryId}`;
+function readCustomCatalog(categoryId: string): string[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(customCatalogKey(categoryId)) ?? '[]');
+    return Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [];
+  } catch { return []; }
+}
+function persistCustomCatalog(categoryId: string, activity: string, fuel: string) {
+  for (const [key, value] of [[categoryId, activity], [`${categoryId}-fuel`, fuel]] as const) {
+    const clean = value.trim();
+    if (!clean) continue;
+    const catalog = readCustomCatalog(key);
+    if (catalog.some(item => item.toLocaleLowerCase() === clean.toLocaleLowerCase())) continue;
+    try { localStorage.setItem(customCatalogKey(key), JSON.stringify([...catalog, clean])); } catch { /* Entry still submits if browser storage is unavailable. */ }
+  }
+}
+
+const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId: string, hasSetupSite: boolean) => {
   const category = activityCategories.find(item => item.id === categoryId);
   if (!category) return [];
   const configured = sources.filter(source => source.siteId === siteId && source.scope === category.scope && source.status === 'Active' &&
@@ -92,22 +109,35 @@ const sourcesForCategory = (sources: RecordSource[], siteId: string, categoryId:
     ...source, id: `demo-${siteId}-${categoryId}-${index + 1}`, siteId, scope: category.scope,
     category: category.name, status: 'Active', demo: true,
   }));
-  return [...configured, ...demo];
+  return hasSetupSite ? configured : [...configured, ...demo];
 };
 
-export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, draftOwner = 'Workspace', facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [], correction }: {
+type RecordSetupSite = { id: string; name: string; code?: string; location?: string; scopes: { scope: 'scope1' | 'scope2' | 'scope3'; categories: string[] }[] };
+const categoryMatchesSetup = (category: typeof activityCategories[number], configured: string) =>
+  category.id === configured.toLowerCase() || category.name.toLowerCase() === configured.toLowerCase() ||
+  category.aliases.some(alias => configured.toLowerCase().includes(alias));
+
+export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = true, draftOwner = 'Workspace', facilities = standardLedgerSites.map(site => site.id), sources = [], periods = [], correction, setupSites = [], initialSite, initialActivity, initialScope, initialCategory }: {
   year: number; factorAvailable: boolean;
   sourceEnabled?: boolean;
   draftOwner?: string;
-  facilities?: DemoRecord['site'][];
-  sources?: RecordSource[]; periods?: RecordPeriod[]; correction?: DemoRecord;
-  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: DemoRecord['site']; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
+  facilities?: string[];
+  sources?: RecordSource[]; periods?: RecordPeriod[]; correction?: DemoRecord; setupSites?: RecordSetupSite[];
+  initialSite?: string; initialActivity?: string; initialScope?: string; initialCategory?: string;
+  onSubmit: (entry: { date: string; from: string; to: string; reportingYear: number; site: string; source: DemoRecord['source']; sourceName: string; category: string; quantity: number; unit: string; tonnes: number; confirmation?: NonNullable<DemoRecord['confirmation']>; evidence: true; evidenceName: string }) => boolean }) {
   const [signed, setSigned] = useState(false);
   const blocked = !factorAvailable || !sourceEnabled;
   const draftKey = `tula-approval-draft-${encodeURIComponent(draftOwner)}-${year}`;
   const correctionCategory = correction ? activityCategories.find(category => category.scope === (correction.source === 'grid' || correction.source === 'heat' ? 'scope2' : ['freight', 'materials', 'travel', 'waste'].includes(correction.source) ? 'scope3' : 'scope1') && category.aliases.some(alias => `${correction.category ?? ''} ${correction.sourceLabel ?? ''}`.toLowerCase().includes(alias)))?.id ?? '' : '';
-  const [facility, setFacility] = useState<DemoRecord['site']>(correction?.site ?? (facilities.includes('south') ? 'south' : facilities[0] ?? 'south'));
-  const [categoryId, setCategoryId] = useState(correctionCategory);
+  const requestedSite = initialSite && facilities.includes(initialSite) ? initialSite : undefined;
+  const [facility, setFacility] = useState<string>(correction?.site ?? requestedSite ?? (facilities.includes('south') ? 'south' : facilities[0] ?? 'south'));
+  const setupForFacility = setupSites.find(site => site.id === facility);
+  const allowedCategories = activityCategories.filter(category => {
+    if (!setupForFacility) return true;
+    return setupForFacility.scopes.some(scope => scope.scope === category.scope && scope.categories.some(name => categoryMatchesSetup(category, name)));
+  });
+  const requestedCategory = initialCategory ? allowedCategories.find(category => categoryMatchesSetup(category, initialCategory))?.id : initialScope ? allowedCategories.find(category => category.scope === initialScope)?.id : undefined;
+  const [categoryId, setCategoryId] = useState(correctionCategory || requestedCategory || allowedCategories[0]?.id || '');
   const [sourceId, setSourceId] = useState('');
   const [periodId, setPeriodId] = useState(() => periods.find(period => period.status === 'Open' && correction && period.start <= (correction.periodStart ?? correction.date) && period.end >= (correction.periodEnd ?? correction.date))?.id ?? periods.find(period => period.end.slice(0, 4) === String(year) && period.status === 'Open')?.id ?? periods.find(period => period.status === 'Open')?.id ?? '');
   const selectedPeriod = periods.find(period => period.id === periodId);
@@ -124,7 +154,7 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
       if (!saved || typeof saved !== 'object' || typeof saved.quantity !== 'string') return null;
       return { from: typeof saved.from === 'string' ? saved.from : '', to: typeof saved.to === 'string' ? saved.to : '',
         periodId: typeof saved.periodId === 'string' ? saved.periodId : '',
-        facility: standardLedgerSites.some(site => site.id === saved.facility) ? saved.facility : 'south', quantity: saved.quantity,
+        facility: facilities.includes(saved.facility) ? saved.facility : facilities[0] ?? 'south', quantity: saved.quantity,
         categoryId: typeof saved.categoryId === 'string' ? saved.categoryId : '', sourceId: typeof saved.sourceId === 'string' ? saved.sourceId : '',
         calorific: typeof saved.calorific === 'string' ? saved.calorific : sampleCalorificValue,
         valueSource: typeof saved.valueSource === 'string' ? saved.valueSource : '' };
@@ -133,15 +163,26 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   });
   const quantityInput = useRef<HTMLInputElement>(null);
   const evidenceInput = useRef<HTMLInputElement>(null);
-  const sourceOptions = sourcesForCategory(sources, facility, categoryId);
-  const selectedSource = sourceOptions.find(source => source.id === sourceId) ?? (correction ? sourceOptions.find(source => source.name === correction.sourceLabel) : undefined);
+  const sourceOptions = sourcesForCategory(sources, facility, categoryId, !!setupForFacility);
+  const [activityName, setActivityName] = useState(initialActivity ?? '');
+  const [fuelName, setFuelName] = useState('');
+  const [unitName, setUnitName] = useState('');
   const selectedCategory = activityCategories.find(category => category.id === categoryId);
+  const selectedSource = sourceOptions.find(source => source.id === sourceId) ??
+    sourceOptions.find(source => source.activity.toLocaleLowerCase() === activityName.toLocaleLowerCase()) ??
+    (correction ? sourceOptions.find(source => source.name === correction.sourceLabel || source.activity === correction.sourceLabel) : undefined);
+  const activeActivity = activityName || selectedSource?.activity || '';
+  const effectiveSource: RecordSource | undefined = selectedSource ? { ...selectedSource, activity: activeActivity, name: activeActivity, fuel: fuelName || selectedSource.fuel, unit: unitName || selectedSource.unit } : (activeActivity && selectedCategory ? {
+    id: `custom-${facility}-${categoryId}`, siteId: facility, name: activeActivity, activity: activeActivity,
+    scope: selectedCategory.scope, category: selectedCategory.name, fuel: fuelName, unit: unitName, status: 'Active',
+  } : undefined);
+  const activityCatalog = [...new Set([...sourceOptions.map(source => source.activity), ...(demoSourcesByCategory[categoryId] ?? []).map(source => source.activity), ...readCustomCatalog(categoryId)])];
   const rangeValid = !!selectedPeriod && !!from && !!to && from <= to && from >= selectedPeriod.start && to <= selectedPeriod.end;
   const quantityValid = Number.isFinite(Number(quantity)) && Number(quantity) > 0;
   const effectiveCalorific = calorific === '' ? sampleCalorificValue : calorific;
   const calorificValid = Number.isFinite(Number(effectiveCalorific)) && Number(effectiveCalorific) > 0;
   const scale = Number(quantity) / Number(sampleQuantity) * (Number(effectiveCalorific) / Number(sampleCalorificValue));
-  const valid = !blocked && !!facility && !!selectedCategory && !!selectedSource && rangeValid && quantityValid && calorificValid && Number.isFinite(scale);
+  const valid = !blocked && !!facility && !!selectedCategory && !!effectiveSource && !!activeActivity.trim() && !!effectiveSource.unit.trim() && rangeValid && quantityValid && calorificValid && Number.isFinite(scale);
   const total = sampleGas.reduce((sum, gas) => sum + gas.amount, 0) * scale;
   const calorificChanged = calorificValid && calorific !== '' && Number(calorific) !== Number(sampleCalorificValue);
 
@@ -150,10 +191,11 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
   return <section className="workspace-section record-entry" aria-label="Activity record entry">
       <form className="record-form record-layout" onSubmit={event => {
         event.preventDefault();
-        if (!valid || sourceRequired || (!evidenceName && !correction?.evidence) || !selectedSource || !selectedCategory) return;
+        if (!valid || sourceRequired || (!evidenceName && !correction?.evidence) || !effectiveSource || !selectedCategory) return;
+        persistCustomCatalog(categoryId, activeActivity, fuelName);
         const confirmation = calorificChanged ? { calorific: Number(effectiveCalorific), source: valueSource.trim(), confirmedBy: 'Record submitter', confirmedAt: new Date().toISOString() } : undefined;
-        const sourceKey: DemoRecord['source'] = selectedSource.scope === 'scope1' ? (categoryId === 'mobile' ? 'fleet' : 'fuel') : selectedSource.scope === 'scope2' ? (categoryId === 'heat' ? 'heat' : 'grid') : categoryId === 'cat4' ? 'freight' : categoryId === 'cat5' ? 'waste' : categoryId === 'cat6' ? 'travel' : 'materials';
-        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, sourceName: selectedSource.name, category: selectedCategory.name, quantity: Number(quantity), unit: selectedSource.unit, tonnes: total, confirmation, evidence: true, evidenceName: evidenceName || correction?.evidenceName || '' })) { setNotice('This quantity could not be added.'); return; }
+        const sourceKey: DemoRecord['source'] = effectiveSource.scope === 'scope1' ? (categoryId === 'mobile' ? 'fleet' : 'fuel') : effectiveSource.scope === 'scope2' ? (categoryId === 'heat' ? 'heat' : 'grid') : categoryId === 'cat4' ? 'freight' : categoryId === 'cat5' ? 'waste' : categoryId === 'cat6' ? 'travel' : 'materials';
+        if (!onSubmit({ date: from, from, to, reportingYear: year, site: facility, source: sourceKey, sourceName: effectiveSource.activity, category: selectedCategory.name, quantity: Number(quantity), unit: effectiveSource.unit, tonnes: total, confirmation, evidence: true, evidenceName: evidenceName || correction?.evidenceName || '' })) { setNotice('This quantity could not be added.'); return; }
         setFrom(''); setTo(''); setCategoryId(''); setSourceId('');
         setDraft(null);
         try { localStorage.removeItem(draftKey); } catch { /* The record is already submitted. */ }
@@ -170,17 +212,16 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
         <fieldset>
           <legend>Where and when</legend>
           <div className="record-field-grid record-location-fields">
-            <SelectField label="Site / facility *" required value={facility} onChange={event => { setFacility(event.target.value as DemoRecord['site']); setCategoryId(''); setSourceId(''); }}>
-              {[...standardLedgerSites].filter(site => facilities.includes(site.id)).sort((a, b) => a.name.localeCompare(b.name)).map(site => <option key={site.id} value={site.id}>{site.name} · {site.code} · {site.location}</option>)}
+            <SelectField label="Site / facility *" required value={facility} onChange={event => { setFacility(event.target.value as DemoRecord['site']); setCategoryId(''); setSourceId(''); setActivityName(''); setFuelName(''); setUnitName(''); }}>
+              {facilities.map(id => { const site = setupSites.find(item => item.id === id) ?? standardLedgerSites.find(item => item.id === id); return <option key={id} value={id}>{site ? `${site.name}${site.code ? ` · ${site.code}` : ''}${site.location ? ` · ${site.location}` : ''}` : id}</option>; })}
             </SelectField>
-            <SelectField label="Category *" required value={categoryId} onChange={event => { setCategoryId(event.target.value); setSourceId(''); }}>
+            <SelectField label="Category *" required value={categoryId} onChange={event => { setCategoryId(event.target.value); setSourceId(''); setActivityName(''); setFuelName(''); setUnitName(''); }}>
               <option value="">Select category</option>
-              {activityCategories.map(category => <option key={category.id} value={category.id}>{category.name} · {category.scope.replace('scope', 'Scope ')}</option>)}
+              {allowedCategories.map(category => <option key={category.id} value={category.id}>{category.name} · {category.scope.replace('scope', 'Scope ')}</option>)}
             </SelectField>
-            <SelectField label="Emission source *" required disabled={!categoryId} value={sourceId} onChange={event => setSourceId(event.target.value)}>
-              <option value="" disabled={!!categoryId && sourceOptions.length === 0}>{!categoryId ? 'Select a category first' : sourceOptions.length ? 'Select a source' : 'No source of this category here'}</option>
-              {sourceOptions.map(source => <option key={source.id} value={source.id}>{source.name}</option>)}
-            </SelectField>
+            <label className="control">Activity *<input required list="record-activity-catalog" value={activityName || selectedSource?.activity || ''} disabled={!categoryId} onChange={event => { const value = event.target.value; setActivityName(value); const match = sourceOptions.find(source => source.activity.toLocaleLowerCase() === value.toLocaleLowerCase()); setSourceId(match?.id ?? ''); if (match) { setFuelName(match.fuel); setUnitName(match.unit); } }} /><datalist id="record-activity-catalog">{activityCatalog.map((activity, index) => <option key={`${activity}-${index}`} value={activity} />)}</datalist></label>
+            <label className="control">Fuel / type<input list="record-fuel-catalog" value={fuelName || selectedSource?.fuel || ''} onChange={event => setFuelName(event.target.value)} /><datalist id="record-fuel-catalog">{['Diesel', 'Petrol', 'Natural gas', 'LPG', 'Biomass', 'Purchased electricity', 'Steam', 'Road freight', 'Steel', 'Mixed waste', 'Air travel', ...readCustomCatalog(`${categoryId}-fuel`)].map((fuel, index) => <option key={`${fuel}-${index}`} value={fuel} />)}</datalist></label>
+            <InputField label="Unit *" required value={unitName || selectedSource?.unit || ''} onChange={event => setUnitName(event.target.value)} />
             <div className="record-period-control"><SelectField label="Reporting period *" required value={periodId} onChange={event => { setPeriodId(event.target.value); setFrom(''); setTo(''); }}>
               <option value="">Select a reporting period</option>
               {periods.filter(period => period.status === 'Open').map(period => <option key={period.id} value={period.id}>{period.name}</option>)}
@@ -193,7 +234,7 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
               state={to && (to < from || (!!selectedPeriod && to > selectedPeriod.end)) ? 'invalid' : undefined}
               message={to && to < from ? 'The end date must be on or after the start date.' : to && selectedPeriod && to > selectedPeriod.end ? 'Choose a date within the reporting period.' : undefined}
               onChange={event => { setTo(event.target.value); setNotice(''); }} />
-            {categoryId && sourceOptions.length === 0 && <p className="record-source-context record-source-empty">{standardLedgerSites.find(site => site.id === facility)?.name} has no {selectedCategory?.name.toLowerCase()} source yet. Ask a Tenant Admin to add it in Emission sources.</p>}
+            {categoryId && sourceOptions.length === 0 && <p className="record-source-context record-source-empty">Add an activity and fuel/type for this category. New entries are available in this browser for later records.</p>}
           </div>
         </fieldset>
         <fieldset>
@@ -203,8 +244,6 @@ export function AddRecord({ year, factorAvailable, onSubmit, sourceEnabled = tru
               state={quantity !== '' && !quantityValid ? 'invalid' : undefined}
               message={quantity !== '' && !quantityValid ? 'Enter a quantity greater than zero.' : undefined}
               onChange={event => { setQuantity(event.target.value); setNotice(''); }} />
-            <label className="control">Unit *<select aria-label="Activity quantity unit" required value={selectedSource?.unit ?? ''} disabled={!selectedSource}><option value="">Select a source first</option>{selectedSource && <option>{selectedSource.unit}</option>}</select>
-            </label>
             <InputField label="Net calorific value · optional" type="number" inputMode="decimal" step="any" value={calorific} placeholder="0.0280"
               state={!calorificValid ? 'invalid' : undefined}
               message={!calorificValid ? 'Enter a value greater than zero.' : undefined}

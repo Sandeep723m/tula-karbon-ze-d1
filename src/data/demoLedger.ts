@@ -37,7 +37,7 @@ export type DemoRecord = {
   enteredBy?: string;
   enteredAt?: string;
   revision?: number;
-  site: typeof ledgerSites[number]['id'];
+  site: string;
   source: typeof ledgerSources[number]['id'];
   location: number;
   market?: number;
@@ -82,7 +82,7 @@ export function reportingYearForRecord(row: Pick<DemoRecord, 'date'> & Partial<P
   return row.reportingYear ?? reportingYearForDate(row.periodStart ?? row.date);
 }
 export const sourceFor = (row: DemoRecord) => ledgerSources.find(source => source.id === row.source)!;
-export const siteFor = (row: DemoRecord) => ledgerSites.find(site => site.id === row.site)!;
+export const siteFor = (row: DemoRecord) => ledgerSites.find(site => site.id === row.site) ?? ({ id: row.site, name: row.site, code: '', location: '', organisation: '', status: 'Active' } as const);
 export const tonnesFor = (row: DemoRecord, basis: LedgerFilters['basis']) =>
   basis === 'market' && sourceFor(row).scope === 'scope2' ? row.market : row.location;
 export const ledgerNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 3 }).format;
