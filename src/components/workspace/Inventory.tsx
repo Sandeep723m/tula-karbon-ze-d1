@@ -1,4 +1,4 @@
-import { useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useInView } from 'motion/react';
 import { comparisonFilters, downloadLedger, filterLedger, ledgerLink, ledgerNumber, ledgerScopes, ledgerSites, ledgerSources, scopeName, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
 import { type ApprovalScenario } from '../../data/approvalScenarios';
@@ -24,11 +24,16 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario; role?: DemoRole; onFilterChange: (filters: LedgerFilters) => void;
 }) {
   const charts = useRef<HTMLDivElement>(null);
+  const scopeDialog = useRef<HTMLDialogElement>(null);
+  const [activeScope, setActiveScope] = useState<'scope1' | 'scope2' | null>(null);
+  useEffect(() => {
+    if (activeScope) scopeDialog.current?.showModal();
+  }, [activeScope]);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
   const rows = reportingRows(selected, filters.basis);
   const selectedTotal = rows.length ? sumTonnes(rows, filters.basis) : 0;
   const scopeTotals = ledgerScopes.map(scope => {
-    const scopeFilters = { ...filters, scope: '', category: '' };
+    const scopeFilters = { ...filters, scope: '', source: filters.scope ? '' : filters.source, category: filters.scope ? '' : filters.category };
     const scopeRows = reportingRows(filterLedger(allRows, scopeFilters).filter(row => sourceFor(row).scope === scope), filters.basis);
     return { scope, rows: scopeRows, total: sumTonnes(scopeRows, filters.basis) };
   });
@@ -40,9 +45,12 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   const scope2 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope2');
   const scope1 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope1');
   const highlightMetrics = [
-    { label: 'Scope 1 · Direct', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope1(records), 'location') },
-    { label: 'Scope 2 · Location', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope2(records), 'location') },
-    { label: 'Scope 2 · Market', unit: 'tCO₂e', value: (records: DemoRecord[]) => scope2(records).some(row => row.market === undefined) ? undefined : sumTonnes(scope2(records), 'market') },
+    { label: 'Scope 1 · Direct', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope1(records), 'location'), scope: 'scope1' as const },
+    { label: 'Scope 2 · Location', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope2(records), 'location'), scope: 'scope2' as const },
+    { label: 'Scope 2 · Market', unit: 'tCO₂e', value: () => {
+      const records = scopeTotals.find(item => item.scope === 'scope2')?.rows ?? [];
+      return records.some(row => row.market === undefined) ? undefined : sumTonnes(records, 'market');
+    } },
     { label: 'Biogenic CO₂ memo', unit: 'tCO₂', value: memoTotal },
   ];
   const monthlyScope1 = data.monthly.map(month => ({ period: month.month, value: month.scope1 }));
@@ -91,22 +99,18 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
         </div>
       </div>
     </section>
-    {role === 'Tenant Admin' && rows.length > 0 && <section className="overview-scope-drilldown" aria-label="Emissions by scope">
-      {scopeTotals.map(({ scope, total, rows: scopeRows }) => <button type="button" key={scope}
-        aria-pressed={filters.scope === scope}
-        className="overview-scope-tile"
-        onClick={() => onFilterChange({ ...filters, scope: filters.scope === scope ? '' : scope, category: '' })}>
-        <span>{scopeName(scope)}</span><strong>{ledgerNumber(total)} <small>tCO₂e</small></strong>
-        <span>{scopeRows.length} records <span aria-hidden="true">→</span></span>
-      </button>)}
-    </section>}
     {rows.length ? <>
+      {!!filters.scope && <div className="scope-filter-context" role="status">
+        {scopeName(filters.scope as typeof ledgerScopes[number])} filter active · Gross emissions and charts reflect this scope; scope highlights remain available for comparison.
+      </div>}
       <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
         <div className="highlights-panel analytics-panel">
           <h2 id="annual-highlights-title">Carbon emissions highlights</h2>
           <dl className="highlights-grid">
-            {highlightMetrics.map(({ label, unit, value }) => <HighlightMetric key={label} label={label} unit={unit}
-              current={value(rows)} previous={previousRows.length ? value(previousRows) : undefined} />)}
+            {highlightMetrics.map(({ label, unit, value, scope }) => <HighlightMetric key={label} label={label} unit={unit}
+              current={scope ? value(scopeTotals.find(item => item.scope === scope)?.rows ?? []) : value(rows)}
+              previous={scope && comparison ? value(reportingRows(filterLedger(allRows, { ...comparison, scope, category: '' }), filters.basis)) : previousRows.length ? value(previousRows) : undefined}
+              onClick={scope ? () => setActiveScope(scope) : undefined} />)}
           </dl>
         </div>
       </section>
@@ -119,19 +123,46 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
         </section>
         <EmissionTimeline data={data} key={JSON.stringify(filters)} />
       </div>
+      <dialog ref={scopeDialog} className="workspace-dialog scope-breakdown-dialog" aria-labelledby="scope-breakdown-title"
+        onClose={() => setActiveScope(null)}>
+        {activeScope && (() => {
+          const activeScopeRows = scopeTotals.find(item => item.scope === activeScope)?.rows ?? [];
+          const sourceGroups = ledgerSources.filter(source => source.scope === activeScope).map(source => ({
+            source, rows: activeScopeRows.filter(row => row.source === source.id),
+          })).filter(item => item.rows.length > 0);
+          return <>
+            <div className="scope-breakdown-heading"><div><p className="eyebrow">Carbon emissions highlights</p><h2 id="scope-breakdown-title">{scopeName(activeScope)} breakdown</h2></div>
+              <button type="button" className="scope-breakdown-close" onClick={() => scopeDialog.current?.close()}><span aria-hidden="true">×</span>Close</button></div>
+            <div className="scope-breakdown-summary">
+              <div><span>Total emissions</span><strong>{ledgerNumber(sumTonnes(activeScopeRows, filters.basis))} <small>tCO₂e</small></strong></div>
+              <div><span>Activity records</span><strong>{activeScopeRows.length}</strong></div>
+            </div>
+            <h3 className="scope-breakdown-subheading">Subcategory breakdown</h3>
+            <div className="scope-breakdown-list" aria-label={`${scopeName(activeScope)} subcategories`}>
+              {sourceGroups.length ? sourceGroups.map(({ source, rows: sourceRows }) => <div className="scope-breakdown-row" key={source.id}>
+                <div><strong>{source.category || source.name}</strong><span>{source.category ? source.name : `${sourceRows.length} records`}</span></div>
+                <strong>{ledgerNumber(sumTonnes(sourceRows, filters.basis))} <small>tCO₂e</small></strong>
+                <a href={ledgerLink('records', { ...filters, scope: activeScope, source: source.id, category: '' })}>View records <span aria-hidden="true">→</span></a>
+              </div>) : <p className="scope-breakdown-empty">No activity records for this scope in the selected reporting period.</p>}
+            </div>
+            <a className="scope-breakdown-all" href={ledgerLink('records', { ...filters, scope: activeScope, source: '', category: '' })}>View all {scopeName(activeScope)} activity records →</a>
+          </>;
+        })()}
+      </dialog>
     </> : null}
   </>;
 }
 
-function HighlightMetric({ label, unit, current, previous }: { label: string; unit: string; current?: number; previous?: number }) {
+function HighlightMetric({ label, unit, current, previous, onClick }: { label: string; unit: string; current?: number; previous?: number; onClick?: () => void }) {
   const delta = current !== undefined && previous !== undefined ? Math.round((current - previous) * 1000) / 1000 : undefined;
-  return <div className="highlight-metric">
-    <dt>{label}</dt>
+  return <div className={`highlight-metric${onClick ? ' is-drilldown' : ''}`}>
+    <dt>{label}{onClick && <button type="button" className="highlight-scope-trigger" aria-haspopup="dialog" aria-label={`Open ${label} breakdown`} onClick={onClick}><span aria-hidden="true">↗</span></button>}</dt>
     <dd>
       <div className="highlight-reading">
         <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
-        <span className="highlight-unit">{unit}{unit === 'tCO₂' && ' · Outside gross emissions'}</span>
+        <span className="highlight-unit">{unit}</span>
       </div>
+      {unit === 'tCO₂' && <span className="highlight-note">Outside gross emissions</span>}
       {delta !== undefined && <div className="reporting-highlight-comparison">
         <span className="metadata"><span className="highlight-delta">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</span> vs comparison</span>
       </div>}

@@ -496,15 +496,6 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 }
 
 .overview-scopes { border-block: 0; }
-.overview-scope-drilldown { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4, 16px); margin: 0 0 clamp(24px, 3vw, 40px); }
-.overview-scope-tile { display: grid; gap: 8px; min-width: 0; padding: 20px 22px; border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); background: var(--surface-page); color: var(--text-primary); text-align: left; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease; }
-.overview-scope-tile:hover { border-color: var(--action-primary); box-shadow: 0 4px 14px rgb(45 0 61 / 8%); }
-.overview-scope-tile:focus-visible { outline: 3px solid var(--focus-ring, #a75cff); outline-offset: 2px; }
-.overview-scope-tile[aria-pressed="true"] { border-color: var(--action-primary); background: var(--surface-selected, #f5edff); }
-.overview-scope-tile > span { color: var(--text-secondary); font-size: var(--font-label); }
-.overview-scope-tile strong { font-size: var(--font-heading-sm, 1.25rem); font-weight: 500; }
-.overview-scope-tile strong small { color: var(--text-secondary); font-size: var(--font-label); font-weight: 400; }
-@media (max-width: 760px) { .overview-scope-drilldown { grid-template-columns: 1fr; } }
 
 /* Emission source setup: compact filters and stable table columns. */
 .setup-source-filters { display: grid; grid-template-columns: minmax(180px, 1.3fr) repeat(2, minmax(150px, .9fr)) repeat(2, minmax(160px, 1fr)); align-items: end; gap: 14px; padding: 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface-subtle); }
@@ -592,29 +583,66 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
 }
 
 .annual-highlights { margin-top: 32px; }
+.scope-filter-context { margin: 20px 0 -16px; padding: 12px 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface-subtle); color: var(--text-secondary); font-size: var(--font-label); }
 .analytics-panel-shell { padding: 9px; border-radius: 10px; background: var(--surface-subtle); }
 .workspace-section + .analytics-panel-shell { padding-top: 9px; border-top: 0; }
 .analytics-panel { min-width: 0; background: var(--surface-page); border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); padding: var(--panel-inset); }
 .highlights-panel { color: var(--text-primary); }
 .highlights-panel h2 { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border-subtle); font-size: var(--font-subheading); font-weight: 600; }
 .highlights-panel h2 span { font-size: var(--font-metadata); font-weight: 400; color: var(--text-secondary); }
-.highlights-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding-block: 26px 12px; }
-.highlight-metric { position: relative; min-width: 0; padding-inline: clamp(10px, 2vw, 26px); }
-.highlight-metric + .highlight-metric { border-inline-start: 1px solid var(--border-subtle); }
+.annual-highlights.analytics-panel-shell { padding: clamp(10px, 1.2vw, 16px); border-radius: var(--radius-panel); background: linear-gradient(105deg, color-mix(in srgb, var(--brand-purple) 14%, var(--surface-page)), color-mix(in srgb, var(--surface-page) 94%, var(--brand-purple)) 52%, color-mix(in srgb, var(--brand-orange) 12%, var(--surface-page))); }
+.annual-highlights .highlights-panel { padding: 0; border: 0; background: transparent; }
+.highlights-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch; gap: clamp(12px, 1.25vw, 18px); padding: 18px 0 0; }
+.highlight-metric { position: relative; display: grid; grid-template-rows: auto 1fr; align-content: start; gap: 12px; min-width: 0; min-height: 190px; padding: clamp(18px, 1.7vw, 26px); border: 1px solid color-mix(in srgb, var(--surface-page) 78%, var(--border-subtle)); border-radius: var(--radius-panel); background: color-mix(in srgb, var(--surface-page) 76%, transparent); }
 .highlight-metric dt { color: var(--text-secondary); font-size: var(--font-metadata); font-weight: 500; }
-.highlight-metric dd { margin: 0; }
+.highlight-scope-trigger { position: absolute; z-index: 2; inset: 0; display: block; width: 100%; padding: 0; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.highlight-scope-trigger > span { position: absolute; right: 18px; bottom: 16px; display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: var(--action-primary); transition: transform 180ms ease, background-color 180ms ease, color 180ms ease; }
+.highlight-metric.is-drilldown { transition: background-color 180ms ease; }
+.highlight-metric.is-drilldown:hover { background: color-mix(in srgb, var(--surface-page) 90%, var(--action-primary)); }
+.highlight-metric.is-drilldown:hover .highlight-scope-trigger > span { transform: translate(2px, 2px); }
+.highlight-metric.is-drilldown:is(:hover, :focus-within) { border-color: color-mix(in srgb, var(--surface-page) 78%, var(--border-subtle)); box-shadow: none; }
+.highlight-metric.is-drilldown:focus-within { outline: 3px solid var(--focus-ring, #a75cff); outline-offset: 2px; }
+.highlight-metric.is-drilldown dd { pointer-events: none; }
+.highlight-metric dd { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; margin: 0; }
 .highlight-reading { display: flex; min-width: 0; align-items: baseline; gap: 6px; }
 .highlight-value, .highlight-unit { overflow-wrap: anywhere; }
 .highlight-value { margin-top: 3px; font-size: clamp(17px, 2vw, 22px); font-weight: 600; }
 .highlight-unit { font-size: var(--font-caption); color: var(--text-secondary); }
+.highlight-note { color: var(--text-secondary); font-size: var(--font-caption); line-height: 1.35; }
+.highlight-metric .reporting-highlight-comparison { margin-top: auto; padding-top: 2px; }
+.highlight-metric.is-drilldown .reporting-highlight-comparison { padding-right: 40px; }
 @media (max-width: 900px) {
-  .highlights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
-  .highlight-metric:nth-child(3) { border-inline-start: 0; }
+  .highlights-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 460px) {
-  .highlights-grid { grid-template-columns: 1fr; gap: 12px; padding-block: 14px 6px; }
-  .highlight-metric + .highlight-metric { border-inline-start: 0; border-top: 1px solid var(--border-subtle); padding-top: 10px; }
+  .highlights-grid { grid-template-columns: 1fr; gap: 10px; padding-block: 12px 2px; }
+  .highlight-metric { min-height: 132px; }
 }
+.scope-breakdown-dialog { width: min(720px, calc(100vw - 32px)); max-height: min(82vh, 760px); overflow: auto; padding: clamp(20px, 4vw, 32px); border: 1px solid var(--border-subtle); border-radius: var(--radius-panel); background: var(--surface-page); color: var(--text-primary); box-shadow: 0 24px 80px rgb(32 12 44 / 22%); }
+.scope-breakdown-dialog::backdrop { background: rgb(25 12 32 / 42%); backdrop-filter: blur(2px); }
+.scope-breakdown-heading { display: flex; align-items: start; justify-content: space-between; gap: 16px; }
+.scope-breakdown-close { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 8px; padding: 4px 0; border: 0; background: transparent; color: var(--action-primary); font: inherit; font-size: var(--font-label); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.scope-breakdown-close > span { font-size: 1.5em; line-height: 1; text-decoration: none; }
+.scope-breakdown-close:hover { color: var(--action-hover, var(--action-primary)); }
+.scope-breakdown-close:focus-visible { outline: 3px solid var(--focus-ring, #a75cff); outline-offset: 4px; border-radius: 3px; }
+.scope-breakdown-heading h2 { margin: 4px 0 0; font-size: var(--font-heading-3); font-weight: 500; }
+.scope-breakdown-heading .eyebrow { margin: 0; color: var(--text-secondary); font-size: var(--font-caption); }
+.scope-breakdown-summary { display: grid; grid-template-columns: 1.5fr 1fr; gap: 12px; margin: 24px 0; }
+.scope-breakdown-summary > div { display: grid; gap: 8px; min-width: 0; padding: 16px; border: 1px solid var(--border-subtle); border-radius: var(--radius-control); background: var(--surface-subtle); }
+.scope-breakdown-summary span { color: var(--text-secondary); font-size: var(--font-caption); }
+.scope-breakdown-summary strong { font-size: var(--font-heading-3); font-weight: 500; }
+.scope-breakdown-summary small { color: var(--text-secondary); font-size: var(--font-caption); font-weight: 400; }
+.scope-breakdown-subheading { margin: 24px 0 10px; font-size: var(--font-label); font-weight: 500; }
+.scope-breakdown-list { border-top: 1px solid var(--border-subtle); }
+.scope-breakdown-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px 20px; align-items: center; padding: 16px 0; border-bottom: 1px solid var(--border-subtle); }
+.scope-breakdown-row > div { display: grid; gap: 3px; }
+.scope-breakdown-row > div > strong, .scope-breakdown-row > strong { font-weight: 500; }
+.scope-breakdown-row > div > span, .scope-breakdown-row > strong > small { color: var(--text-secondary); font-size: var(--font-caption); font-weight: 400; }
+.scope-breakdown-row > a { justify-self: end; color: var(--action-primary); font-size: var(--font-caption); text-decoration: none; white-space: nowrap; }
+.scope-breakdown-row > a:hover, .scope-breakdown-all:hover { text-decoration: underline; }
+.scope-breakdown-empty { padding: 16px 0; color: var(--text-secondary); }
+.scope-breakdown-all { display: inline-flex; margin-top: 20px; color: var(--action-primary); font-size: var(--font-label); text-decoration: none; }
+@media (max-width: 560px) { .scope-breakdown-summary { grid-template-columns: 1fr 1fr; } .scope-breakdown-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; } .scope-breakdown-row > a { grid-column: 1 / -1; justify-self: start; } }
 
 .emission-timeline {
   color: var(--text-primary);

@@ -273,6 +273,15 @@
   padding: 24px;
 }
 
+[data-color-mode="dark"] [data-dashboard] .annual-highlights.analytics-panel-shell {
+  background: linear-gradient(105deg, color-mix(in srgb, var(--brand-purple) 16%, var(--surface-canvas)), color-mix(in srgb, var(--surface-canvas) 94%, var(--brand-purple)) 52%, color-mix(in srgb, var(--brand-orange) 12%, var(--surface-canvas)));
+}
+[data-color-mode="dark"] [data-dashboard] .highlight-metric { min-height: 190px; }
+[data-color-mode="dark"] [data-dashboard] .annual-highlights .highlight-metric:is(:hover, :focus-within) {
+  border-color: var(--border-subtle);
+  box-shadow: none;
+}
+
 [data-color-mode="dark"] [data-dashboard] .highlight-metric + .highlight-metric { border-inline-start-color: var(--border-subtle); }
 [data-color-mode="dark"] [data-dashboard] .highlight-metric dt { color: var(--text-secondary); font-size: 14px; }
 [data-color-mode="dark"] [data-dashboard] .highlight-value { color: var(--text-primary); font-size: clamp(28px, 2.2vw, 36px); }
