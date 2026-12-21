@@ -162,7 +162,6 @@ function HighlightMetric({ label, unit, current, previous, onClick }: { label: s
         <strong className="highlight-value">{current === undefined ? 'Unavailable' : ledgerNumber(current)}</strong>
         <span className="highlight-unit">{unit}</span>
       </div>
-      {unit === 'tCO₂' && <span className="highlight-note">Outside gross emissions</span>}
       {delta !== undefined && <div className="reporting-highlight-comparison">
         <span className="metadata"><span className="highlight-delta">{delta > 0 ? '+' : ''}{ledgerNumber(delta)}</span> vs comparison</span>
       </div>}
