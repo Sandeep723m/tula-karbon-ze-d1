@@ -866,6 +866,26 @@ body { background: var(--surface-canvas) !important; color: var(--text-primary);
   color:#FFFFFF;
   box-shadow:inset 0 1px 6px rgb(255 255 255 / 22%),0 10px 28px rgb(202 92 24 / 18%);
 }
+#root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown {
+  transition:transform 180ms cubic-bezier(.22,1,.36,1),box-shadow 180ms ease,border-color 180ms ease;
+  will-change:auto;
+}
+#root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown:hover {
+  transform:translateY(-3px);
+  border-color:rgb(255 255 255 / 78%);
+  box-shadow:inset 0 1px 6px rgb(255 255 255 / 24%),0 16px 34px rgb(45 50 100 / 18%);
+}
+#root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown:active { transform:translateY(-1px) scale(.995); }
+#root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown:focus-within {
+  outline:3px solid color-mix(in srgb,var(--action-primary) 65%,white);
+  outline-offset:3px;
+}
+#root:has(.workspace-main[data-dashboard]) .highlight-metric[data-glass="purple"].is-drilldown:hover {
+  box-shadow:inset 0 1px 6px rgb(255 255 255 / 24%),0 16px 34px rgb(77 34 190 / 26%);
+}
+#root:has(.workspace-main[data-dashboard]) .highlight-metric[data-glass="orange"].is-drilldown:hover {
+  box-shadow:inset 0 1px 6px rgb(255 255 255 / 24%),0 16px 34px rgb(191 77 18 / 24%);
+}
 #root:has(.workspace-main[data-dashboard]) .highlight-metric:is([data-glass="purple"],[data-glass="orange"]) :is(dt,.highlight-unit,.highlight-note,.reporting-highlight-comparison,.metadata) { color:rgb(255 255 255 / 90%); }
 #root:has(.workspace-main[data-dashboard]) .highlight-metric:is([data-glass="purple"],[data-glass="orange"]) .highlight-value { color:#FFFFFF; }
 #root:has(.workspace-main[data-dashboard]) .highlight-metric:is([data-glass="purple"],[data-glass="orange"]) .highlight-scope-trigger > span { color:#FFFFFF; }
@@ -1058,6 +1078,11 @@ body { background: var(--surface-canvas) !important; color: var(--text-primary);
   #root:has(.workspace-main[data-dashboard]) .dashboard-content .annual-highlights .highlights-grid { gap:10px; }
   #root:has(.workspace-main[data-dashboard]) .dashboard-content .highlight-metric { min-height:140px; padding:18px; border-radius:20px; }
   #root:has(.workspace-main[data-dashboard]) .hero-value { font-size:clamp(56px,15vw,76px); }
+}
+@media (prefers-reduced-motion:reduce) {
+  #root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown { transition:none; }
+  #root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown:hover,
+  #root:has(.workspace-main[data-dashboard]) .highlight-metric.is-drilldown:active { transform:none; }
 }
 @media (prefers-reduced-transparency: reduce) {
   #root:has(.workspace-main[data-dashboard]) .icon-nav,
