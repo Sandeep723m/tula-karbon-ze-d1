@@ -3106,7 +3106,7 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   gap: 24px clamp(24px, 4vw, 56px);
 }
 .dashboard-content .hero-label { margin: 0; font-size: clamp(20px, 2vw, 28px); line-height: 1.25; }
-.dashboard-content .dashboard-hero-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 24px; }
+.dashboard-content .dashboard-hero-caption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; }
 .dashboard-content .year-comparison { margin: 0; }
 .dashboard-content .hero-value { font-size: clamp(52px, 6vw, 88px); line-height: 1; }
 .dashboard-content .hero-reading { align-items: baseline; gap: 8px 16px; }
