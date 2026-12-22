@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Check, ChevronDown, ListFilter, LogOut, Moon, Sun } from 'lucide-react';
+import { Bell, Building2, Check, ChevronDown, ChevronRight, ClipboardList, FileCheck2, Gauge, ListFilter, LogOut, Moon, Search, ShieldCheck, Sun, Upload, Users, Workflow } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
 import darkLogo from './assets/Tula Carbon Logo with White Wordmark.png';
 import { aggregateLedger, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
@@ -11,7 +11,7 @@ import { countReportingFilters, hasReportingFilters, ReportingFilters } from './
 import { WorkflowPages, type DemoAudit, type DemoQuery } from './components/workspace/WorkflowPages';
 import { reportingRows } from './components/workspace/ReportingState';
 import { CapsuleChat } from './components/workspace/CapsuleChat';
-import { dashboardPages, type Page, pageFromLocation, sections } from './components/workspace/navigation';
+import { type Page, pageFromLocation, sections } from './components/workspace/navigation';
 import { demoAuditEvent, loadDemoBackend, saveDemoBackend, type DemoCalculationRun, type DemoFilingSubmission, type DemoQaCheck } from './data/demoBackend';
 import { demoProfiles, pagesForProfile, type DemoRole } from './components/workspace/profiles';
 import { CommandPalette } from './components/workspace/CommandPalette';
@@ -27,6 +27,7 @@ export default function App() {
     try { return localStorage.getItem('tula-color-mode') === 'dark'; }
     catch { return false; }
   });
+  const [headerScrolled, setHeaderScrolled] = useState(() => window.scrollY > 10);
   const [page, setPage] = useState<Page>(pageFromLocation);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [filtersExpanded, setFiltersExpanded] = useState(false);
@@ -408,6 +409,13 @@ export default function App() {
   }, [dark]);
 
   useEffect(() => {
+    const updateHeader = () => setHeaderScrolled(window.scrollY > 10);
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    updateHeader();
+    return () => window.removeEventListener('scroll', updateHeader);
+  }, []);
+
+  useEffect(() => {
     if (workflowScenario !== 'live' && workflowScenarioYear.current !== filters.year) {
       applyReviewerVerifierScenario(workflowScenario);
     }
@@ -438,15 +446,17 @@ export default function App() {
       event.preventDefault();
       main.current?.focus();
     }}>Skip to content</a>
-    <header className="workspace-header">
+    <header className="workspace-header" data-scrolled={headerScrolled ? 'true' : undefined}>
       <div className="workspace-width header-inner">
         <a className="brand" href="#overview" aria-label="Tula Carbon home">
           <img src={dark ? darkLogo : logo} alt="" />
         </a>
-        <nav className="primary-nav" aria-label="Main navigation">
-          {dashboardPages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{id === 'overview' && role === 'Reviewer' ? 'Review home' : id === 'overview' && role === 'Verifier' ? 'Verification home' : label}</a>)}
-          {visibleSections.map(group => <a key={group.label} href={`#${group.pages[0][0]}`}
-            aria-current={section?.label === group.label ? 'true' : undefined}>{group.label}</a>)}
+        <nav className="icon-nav" aria-label="Workspace navigation">
+          <a className="icon-nav-item" href="#overview" aria-label={role === 'Reviewer' ? 'Review home' : role === 'Verifier' ? 'Verification home' : 'Overview'} title={role === 'Reviewer' ? 'Review home' : role === 'Verifier' ? 'Verification home' : 'Overview'} aria-current={page === 'overview' ? 'page' : undefined}><Gauge size={19}/></a>
+          {visibleSections.map(group => {
+            const Icon = group.label === 'Map' ? Building2 : group.label === 'Measure' ? Upload : group.label === 'Mitigate' ? Workflow : group.label === 'Maintain' ? ShieldCheck : group.label === 'Report' ? FileCheck2 : group.label === 'Settings' ? Users : ClipboardList;
+            return <a key={group.label} className="icon-nav-item" href={`#${group.pages[0][0]}`} aria-label={group.label} title={group.label} aria-current={section?.label === group.label ? 'page' : undefined}><Icon size={19}/></a>;
+          })}
         </nav>
         <div className="header-actions">
           <div className="profile-menu" ref={profileMenu}>
@@ -469,7 +479,7 @@ export default function App() {
               </button>
             </div>}
           </div>
-          <Button variant="secondary" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-keyshortcuts="Control+K Meta+K">Search <kbd>⌘K</kbd></Button>
+          <Button variant="secondary" className="palette-trigger" onClick={() => setPaletteOpen(true)} aria-label="Search workspace" aria-keyshortcuts="Control+K Meta+K"><Search size={18} aria-hidden="true" /></Button>
           <a className="header-notifications" href="#notifications" aria-label={`Notifications, ${notificationsUnread} unread`} aria-current={page === 'notifications' ? 'page' : undefined}>
             <Bell size={20} aria-hidden="true" />{notificationsUnread > 0 && <span className="header-notification-count">{notificationsUnread}</span>}
           </a>
@@ -479,18 +489,18 @@ export default function App() {
           </Button>
         </div>
       </div>
-      {section && section.label !== 'Settings' && <div className="workspace-subnav-wrap">
-        <nav className="workspace-subnav" aria-label={`${section.label} navigation`}>
-          <span className="workspace-subnav-label">{section.label}</span>
-          {visibleSections.find(group => group.label === section.label)?.pages.map(([id, label]) =>
-            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{label}</a>)}
-        </nav>
-      </div>}
+      {section && <nav className="context-tabs" aria-label={`${section.label} navigation`} key={section.label}>
+        {visibleSections.find(group => group.label === section.label)?.pages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{label}</a>)}
+      </nav>}
     </header>
 
     <div className="workspace-layout">
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
       data-dashboard={isDashboard ? '' : undefined}>
+      {!isDashboard && page !== 'documents' && page !== 'notifications' && <nav className="content-breadcrumbs" aria-label="Breadcrumb">
+        <a href="#overview">{role === 'Reviewer' ? 'Review' : role === 'Verifier' ? 'Verification' : 'Workspace'}</a>
+        {section && <><ChevronRight size={14} aria-hidden="true"/><span>{section.label}</span></>}
+      </nav>}
       {page !== 'documents' && page !== 'notifications' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
         <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
         {!isDashboard && <div className="page-heading-actions">

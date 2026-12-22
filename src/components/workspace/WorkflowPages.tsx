@@ -449,7 +449,6 @@ export function WorkflowPages(props: Props) {
     }
     case 'periods': return <ReportingPeriods filters={filters} allRows={allRows} closed={closed} showChecklist={role === 'Tenant Admin'} setup={organisationSetup} onSave={saveOrganisationSetup} />;
     case 'people': return <div className="people-page">
-      <header className="people-page-intro"><h2>People &amp; roles</h2></header>
       <section className="reporting-card people-summary" aria-label="People summary">
         <div><strong>{organisationSetup.people.length}</strong><span>people</span></div>
         <div><strong>{organisationSetup.people.filter(person => person.status === 'Active').length}</strong><span>active</span></div>

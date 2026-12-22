@@ -135,7 +135,7 @@
   --status-info-border: var(--border-subtle);
   --status-info-surface: var(--surface-subtle);
   --font-sans: "IBM Plex Sans", "IBM Plex Sans Devanagari", system-ui, sans-serif;
-  --font-mono: "IBM Plex Mono", monospace;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --font-hero: 108px;
   --font-heading-1: 36px;
   --font-heading-2: 28px;
@@ -166,13 +166,20 @@
   --table-row-height: 44px;
   --radius-control: 11px;
   --radius-panel: 18px;
+  --radius-card: 18px;
   --section-rhythm: 176px;
   --radius-pill: 999px;
+  --surface-control-hover: #f5f1f8;
+  --surface-control-pressed: #eee7f5;
+  --border-focus: var(--focus-ring);
+  --shadow-card: 0 1px 2px rgb(42 0 56 / 4%), 0 8px 24px rgb(42 0 56 / 4%);
+  --shadow-dialog: 0 20px 64px rgb(42 0 56 / 18%);
   --shadow-floating: 0 8px 24px rgb(42 0 56 / 8%);
   --motion-fast: 120ms;
   --motion-standard: 150ms;
   --motion-panel: 240ms;
   --motion-chart: 320ms;
+  --motion-enter: 180ms;
   --ease-standard: cubic-bezier(.2, .8, .2, 1);
   font-family: var(--font-sans);
   font-variant-numeric: var(--font-numeric);
@@ -1856,6 +1863,159 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
     column-gap: 4px;
   }
 }
+
+/* Shared compact workspace finish, based on the supplied table and dialog references.
+   Keep the approved overview composition out of this pass. */
+.workspace-main:not(:has(.dashboard-content)) :is(h1, h2, h3, h4, h5, h6, strong, b, th, label) {
+  font-weight: var(--font-regular);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(h1, .page-title) {
+  letter-spacing: -.025em;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.setup-step-rail, .setup-step-rail-items) {
+  min-width: 0;
+}
+
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step {
+  min-height: 64px;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-page);
+  color: var(--text-primary);
+  transition: background-color var(--motion-fast) var(--ease-standard),
+    color var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+}
+
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step:hover {
+  border-color: var(--border-subtle);
+  background: var(--surface-control-hover);
+  transform: translateY(-1px);
+}
+
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step.is-current,
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step[aria-current="step"] {
+  border-color: color-mix(in srgb, var(--action-primary) 38%, var(--border-subtle));
+  background: var(--action-primary-subtle);
+  color: var(--action-primary);
+  box-shadow: inset 3px 0 0 var(--action-primary);
+}
+
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step :is(strong, small) {
+  color: inherit;
+  font-weight: var(--font-regular);
+}
+
+.workspace-main:not(:has(.dashboard-content)) .setup-rail-step small {
+  opacity: .78;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.table-scroll, .review-queue-list, .package-record-list) {
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-control) transparent;
+}
+
+.workspace-main:not(:has(.dashboard-content)) table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: var(--font-metadata);
+  line-height: 1.45;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(th, td) {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  text-align: start;
+  vertical-align: middle;
+}
+
+.workspace-main:not(:has(.dashboard-content)) th {
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  font-size: var(--font-caption);
+  letter-spacing: .045em;
+  text-transform: uppercase;
+}
+
+.workspace-main:not(:has(.dashboard-content)) tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.workspace-main:not(:has(.dashboard-content)) tbody tr:hover {
+  background: var(--surface-control-hover);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.status-badge, .badge, [data-status]) {
+  max-width: 100%;
+  font-weight: var(--font-regular);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.workspace-dialog, .record-detail-dialog, .reporting-filter-dialog, [role="dialog"], dialog[open]) {
+  max-width: min(720px, calc(100vw - 32px));
+  max-height: min(88dvh, 900px);
+  overflow: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-panel);
+  background: var(--surface-page);
+  color: var(--text-primary);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.dialog-header, .modal-header, [role="dialog"] header) {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.dialog-actions, .modal-actions, [role="dialog"] footer) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.filter-grid, .filters-grid, .filter-fields) {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
+  gap: 16px;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :is(.filter-grid, .filters-grid, .filter-fields) > * {
+  min-width: 0;
+}
+
+@media (max-width: 900px) {
+  .workspace-main:not(:has(.dashboard-content)) :is(.filter-grid, .filters-grid, .filter-fields) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .workspace-main:not(:has(.dashboard-content)) :is(.filter-grid, .filters-grid, .filter-fields) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .workspace-main:not(:has(.dashboard-content)) :is(th, td) {
+    padding: 10px 12px;
+  }
+
+  .workspace-main:not(:has(.dashboard-content)) :is(.dialog-actions, .modal-actions, [role="dialog"] footer) > button {
+    flex: 1 1 auto;
+  }
+}
 @media (max-width: 767px) {
   .reporting-filters { padding: 12px; }
   .reporting-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -3480,4 +3640,112 @@ summary { width: fit-content; min-height: 32px; color: var(--action-primary); cu
   .package-record-row { grid-template-columns:1fr; }
   .package-record-row > div:last-child { grid-column:auto; }
   .package-event-list li { flex-direction:column; gap:4px; }
+}
+
+/* Tula Carbon component finish: calm surfaces, consistent controls and clear states.
+   Overview dashboards keep their separately approved visual treatment. */
+.workspace-main:not(:has(.dashboard-content)) {
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Use size, spacing and semantic colour to establish hierarchy across work pages. */
+.workspace-main:not(:has(.dashboard-content)) :where(*) {
+  font-weight: var(--font-regular);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, input, select, textarea) {
+  font-family: inherit;
+  font-size: var(--font-body);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"], a, summary, input, select, textarea) {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color var(--motion-fast) var(--ease-standard),
+    background-color var(--motion-fast) var(--ease-standard),
+    border-color var(--motion-fast) var(--ease-standard),
+    box-shadow var(--motion-standard) var(--ease-standard),
+    opacity var(--motion-fast) var(--ease-standard),
+    transform var(--motion-fast) var(--ease-standard);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"], input, select, textarea) {
+  border-radius: var(--radius-control);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(input, select, textarea) {
+  min-height: 44px;
+  color: var(--text-primary);
+  background-color: var(--surface-page);
+  border-color: var(--border-control);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(input, select, textarea):hover:not(:disabled):not([aria-disabled="true"]) {
+  border-color: var(--text-tertiary);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"], input, select, textarea, a, summary):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--border-focus) 28%, transparent);
+  outline-offset: 2px;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"]):active:not(:disabled):not([aria-disabled="true"]) {
+  transform: scale(.985);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"]):disabled,
+.workspace-main:not(:has(.dashboard-content)) :where(button, [role="button"])[aria-disabled="true"] {
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--status-error);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-error) 12%, transparent);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where([aria-busy="true"]) {
+  cursor: progress;
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(.reporting-card, .workspace-section, .package-flow-card, .package-record-list) {
+  border-color: var(--border-subtle);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-card);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(.package-record-row, .package-event-list li) {
+  transition: background-color var(--motion-fast) var(--ease-standard);
+}
+
+.workspace-main:not(:has(.dashboard-content)) .package-record-row:hover {
+  background: var(--surface-control-hover);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where([role="dialog"], dialog, .reporting-filter-dialog) {
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-dialog);
+}
+
+.workspace-main:not(:has(.dashboard-content)) :where(.reporting-filter-dialog, [role="dialog"], dialog[open]) {
+  animation: tula-dialog-enter var(--motion-enter) var(--ease-standard) both;
+}
+
+@keyframes tula-dialog-enter {
+  from { opacity: 0; transform: translateY(6px) scale(.99); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-main:not(:has(.dashboard-content)) *,
+  .workspace-main:not(:has(.dashboard-content)) *::before,
+  .workspace-main:not(:has(.dashboard-content)) *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+  }
 }
