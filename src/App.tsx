@@ -22,6 +22,12 @@ import { VerifierHome as InternalReviewerHome } from './components/workspace/Ver
 import { DataEntryHome } from './components/workspace/DataEntryWorkspace';
 import { NotificationsPage, unreadNotificationCount } from './components/workspace/Notifications';
 
+const pagesForNavigationRole = (role: DemoRole) => {
+  const pages = new Set(pagesForProfile(role));
+  if (role === 'Tenant Admin' || role.startsWith('Data Entry')) pages.delete('trends');
+  return pages;
+};
+
 export default function App() {
   const [dark, setDark] = useState(() => {
     try { return localStorage.getItem('tula-color-mode') === 'dark'; }
@@ -91,13 +97,13 @@ export default function App() {
       window.removeEventListener('storage', refresh);
     };
   }, [role]);
-  const section = role === 'Data Entry Admin (Hyderabad)' && page === 'documents'
+  const section = role.startsWith('Data Entry') && page === 'documents'
     ? sections.find(group => group.label === 'Measure')
     : sections.find(group => group.pages.some(([id]) => id === page));
   const isDashboard = page === 'overview';
   const dashboardTitle = role === 'Reviewer' ? 'Internal review' : role === 'Verifier' ? 'External verification' : 'Emissions overview';
   const roleLabel = (profile: DemoRole) => profile === 'Reviewer' ? 'Reviewer · Internal' : profile === 'Verifier' ? 'Verifier · External' : profile;
-  const title = page === 'overview' ? dashboardTitle : page === 'notifications' ? 'Notifications' : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
+  const title = page === 'overview' ? dashboardTitle : page === 'notifications' ? 'Notifications' : role.startsWith('Data Entry') && page === 'documents' ? 'Bulk uploads' : role === 'Reviewer' && page === 'review' ? 'Review queue' : role === 'Verifier' && page === 'review' ? 'Verification engagement' : role === 'Verifier' && page === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && page === 'queries' ? 'Verification findings' : role === 'Verifier' && page === 'filings' ? 'Verification report' : page === 'queries' && role === 'Reviewer' ? 'Review feedback' :
     section?.pages.find(([id]) => id === page)?.[1] ?? 'Overview';
   const periodStart = `${filters.year}-04-01`;
   const periodEnd = `${filters.year + 1}-03-31`;
@@ -112,8 +118,8 @@ export default function App() {
   const currentRevision = revisions[filters.year] ?? 0;
   const stale = !!latestCalculation && latestCalculation.revision !== currentRevision;
   const activeFilterCount = countReportingFilters(filters, role, page);
-  const showReportingFilters = hasReportingFilters(role, page);
-  const accessiblePages = pagesForProfile(role);
+  const showReportingFilters = hasReportingFilters(role, page) && page !== 'records';
+  const accessiblePages = pagesForNavigationRole(role);
   const isDateInSetupPeriod = (date: string, year: number) => organisationSetup.periods.some(period =>
     period.start <= date && period.end >= date && Number(period.start.slice(0, 4)) === year);
   const hiddenTenantNavPages = role === 'Tenant Admin'
@@ -122,8 +128,14 @@ export default function App() {
   const visibleSections = sections.map(group => {
     const pages = group.pages.filter(([id]) => accessiblePages.has(id) && !hiddenTenantNavPages.has(id))
       .map(([id, label]) => [id, role === 'Reviewer' && id === 'review' ? 'Review queue' : role === 'Reviewer' && id === 'filings' ? 'Period reports' : role === 'Verifier' && id === 'review' ? 'Verification engagement' : role === 'Verifier' && id === 'records' ? 'Submitted records' : role === 'Verifier' && id === 'evidence' ? 'Evidence & calculations' : role === 'Verifier' && id === 'queries' ? 'Verification findings' : role === 'Verifier' && id === 'filings' ? 'Verification PDF' : label] as const);
-    if (role === 'Data Entry Admin (Hyderabad)' && group.label === 'Measure' && accessiblePages.has('documents')) {
-      pages.push(['documents', 'Bills & documents']);
+    if (role.startsWith('Data Entry') && group.label === 'Measure' && accessiblePages.has('documents')) {
+      pages.push(['documents', 'Bulk uploads']);
+      const measureOrder: Page[] = ['add-record', 'documents', 'records'];
+      pages.sort((a, b) => {
+        const aIndex = measureOrder.indexOf(a[0]);
+        const bIndex = measureOrder.indexOf(b[0]);
+        return (aIndex < 0 ? measureOrder.length : aIndex) - (bIndex < 0 ? measureOrder.length : bIndex);
+      });
     }
     return { ...group, pages };
   }).filter(group => group.pages.length > 0);
@@ -198,7 +210,7 @@ export default function App() {
     setProfileMenuOpen(false);
     setMobileMenuOpen(false);
     requestAnimationFrame(() => profileTrigger.current?.focus());
-    if (!pagesForProfile(next).has(page)) {
+    if (!pagesForNavigationRole(next).has(page)) {
       setPage('overview');
       window.location.hash = '#overview';
     }
@@ -524,12 +536,13 @@ export default function App() {
 
     <div className="workspace-layout">
     <main id="main" ref={main} tabIndex={-1} className="workspace-width workspace-main" data-page={page}
-      data-dashboard={isDashboard ? '' : undefined}>
-      {!isDashboard && page !== 'documents' && page !== 'notifications' && <nav className="content-breadcrumbs" aria-label="Breadcrumb">
+      data-dashboard={isDashboard ? '' : undefined} data-role={role}>
+      {!isDashboard && page !== 'documents' && page !== 'notifications' && page !== 'records' && <nav className="content-breadcrumbs" aria-label="Breadcrumb">
         <a href="#overview">{role === 'Reviewer' ? 'Review' : role === 'Verifier' ? 'Verification' : 'Workspace'}</a>
         {section && <><ChevronRight size={14} aria-hidden="true"/><span>{section.label}</span></>}
       </nav>}
-      {page !== 'documents' && page !== 'notifications' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
+      {page === 'records' && <h1 className="visually-hidden" tabIndex={-1} ref={heading}>{title}</h1>}
+      {page !== 'documents' && page !== 'notifications' && page !== 'records' && <div className={`page-heading${isDashboard ? ' page-heading--dashboard' : ' page-heading--with-filter'}`}>
         <h1 className={isDashboard ? 'visually-hidden' : undefined} tabIndex={-1} ref={heading}>{title}</h1>
         {!isDashboard && <div className="page-heading-actions">
           {page === 'add-record' && (role === 'Tenant Admin' || role.startsWith('Data Entry')) && <label className="control page-year-select"><span className="visually-hidden">Reporting year</span><select aria-label="Reporting year" value={filters.year}
@@ -546,7 +559,7 @@ export default function App() {
           </div>
         </div>}
       </div>}
-      {!isDashboard && showReportingFilters && !(role === 'Reviewer' && page === 'review') && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
+      {!isDashboard && showReportingFilters && page !== 'records' && !(role === 'Reviewer' && page === 'review') && <div id="page-reporting-filters" className="page-reporting-filters" hidden={!filtersExpanded}>
         <ReportingFilters filters={filters} onChange={setFilters} page={page} role={role} onApplied={() => setFiltersExpanded(false)} />
       </div>}
       {page === 'notifications' ? <NotificationsPage role={role} /> : isDashboard && (role === 'Reviewer' || role === 'Verifier' || role.startsWith('Data Entry')) ? <div className="page-content dashboard-content role-home-content">
@@ -577,7 +590,7 @@ export default function App() {
             setCalculationRuns(current => [...current, run]);
             setAudit(current => [...current, demoAuditEvent(run.id, 'Calculation run completed', filters.year, sequence.current++)]);
             setToast('Calculation run saved.');
-          }} page={page} rows={rows} allRows={visibleLedger} filters={filters} role={role} setRole={changeRole} append={append}
+          }} page={page} rows={rows} allRows={visibleLedger} filters={filters} onFilterChange={setFilters} role={role} setRole={changeRole} append={append}
           changeStatus={changeStatus} reviseReturnedRecord={reviseReturnedRecord} evidence={attachEvidence}
           closed={closed} closePeriod={closePeriod} reopenPeriod={reopenPeriod} audit={audit} queries={queries} addQuery={addQuery} answerQuery={answerQuery}
           filings={filings} submitFiling={() => {

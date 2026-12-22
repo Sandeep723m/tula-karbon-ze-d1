@@ -1,55 +1,59 @@
-import { ArrowRight, ClipboardList, FilePlus2, RotateCcw } from 'lucide-react';
-import { demoDataEntrySiteIds, ledgerLink, ledgerSites, scopeName, siteFor, sourceFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
-import { Button, Status } from './Controls';
+import { AlertTriangle, ArrowRight, BarChart3, ChevronRight, Clock3, List, RotateCcw } from 'lucide-react';
+import { activityQuantityFor, demoDataEntrySiteIds, ledgerLink, ledgerNumber, ledgerSites, scopeName, siteFor, sourceFor, type DemoRecord, type LedgerFilters } from '../../data/demoLedger';
+import { Status } from './Controls';
 
-const draftKey = (year: number) => `tula-approval-draft-${encodeURIComponent('Data Entry Admin (Hyderabad)')}-${year}`;
+const recordHref = (row: DemoRecord, filters: LedgerFilters) => `${ledgerLink('records', { ...filters, status: row.status, evidence: '' })}&record=${encodeURIComponent(row.id)}`;
 
 export function DataEntryHome({ rows, filters }: { rows: DemoRecord[]; filters: LedgerFilters }) {
-  const site = ledgerSites.find(item => demoDataEntrySiteIds.includes(item.id as typeof demoDataEntrySiteIds[number]) && item.status === 'Active');
-  const returned = rows.filter(row => row.status === 'Returned');
+  const assignedEmissions = rows.reduce((total, row) => total + (filters.basis === 'market' ? row.market ?? row.location : row.location), 0);
   const pending = rows.filter(row => row.status === 'Awaiting review');
-  const verified = rows.filter(row => row.status === 'Approved');
+  const returned = rows.filter(row => row.status === 'Returned');
   const drafts = rows.filter(row => row.status === 'Draft' || row.status === 'Estimated');
   const missingEvidence = rows.filter(row => !row.evidence && row.status !== 'Approved');
-  let savedDraft = false;
-  try { savedDraft = !!localStorage.getItem(draftKey(filters.year)); } catch { /* Browser storage may be disabled. */ }
-  const tasks = [...returned, ...drafts, ...pending].slice(0, 5);
+  const siteCount = new Set(rows.map(row => siteFor(row).id)).size;
+  const attention = [...returned, ...drafts, ...missingEvidence.filter(row => !drafts.some(draft => draft.id === row.id))]
+    .filter((row, index, list) => list.findIndex(item => item.id === row.id) === index)
+    .slice(0, 8);
+  const summaryCards = [
+    { label: 'Assigned emissions', value: <>{ledgerNumber(assignedEmissions)} <small>tCO₂e</small></>, note: 'Current reporting period', icon: BarChart3, href: ledgerLink('records', filters), tone: 'neutral' },
+    { label: 'Records', value: rows.length, note: `Across ${siteCount} accessible ${siteCount === 1 ? 'site' : 'sites'}`, icon: List, href: ledgerLink('records', filters), tone: 'neutral' },
+    { label: 'Awaiting review', value: pending.length, note: 'Internal review queue', icon: Clock3, href: ledgerLink('records', { ...filters, status: 'Awaiting review' }), tone: 'neutral' },
+    { label: 'Open corrections', value: returned.length, note: returned.length ? 'Requires attention' : 'No corrections requested', icon: AlertTriangle, href: ledgerLink('records', { ...filters, status: 'Returned' }), tone: returned.length ? 'warning' : 'neutral' },
+  ] as const;
 
-  return <div className="data-entry-home">
-    <section className="data-entry-workspace-card">
-      <div className="data-entry-home-header">
-        <div><span className="data-entry-eyebrow">My workspace</span><h2>{site?.name ?? 'Assigned site'}</h2><span className="data-entry-site-meta">{site ? `${site.code} · ${site.location}` : 'Assigned facility'}</span></div>
-        <label className="control data-entry-period"><span>Reporting period</span><select aria-label="Reporting period" value={filters.year} onChange={event => { window.location.hash = ledgerLink('overview', { ...filters, year: Number(event.target.value) }); }}>
-          {[filters.year, filters.year - 1, filters.year + 1].sort((a, b) => b - a).map(year => <option key={year} value={year}>FY {year}-{String((year + 1) % 100).padStart(2, '0')}</option>)}
-        </select></label>
-      </div>
-      <div className="data-entry-status-grid">
-        <a href={savedDraft ? ledgerLink('add-record', filters) : ledgerLink('records', { ...filters, status: 'Draft' })}><strong>{drafts.length + (savedDraft ? 1 : 0)}</strong><span>To complete</span></a>
-        <a href={ledgerLink('records', { ...filters, status: 'Returned' })}><strong>{returned.length}</strong><span>Returned</span></a>
-        <a href={ledgerLink('records', { ...filters, evidence: 'missing' })}><strong>{missingEvidence.length}</strong><span>Evidence missing</span></a>
-        <a href={ledgerLink('records', { ...filters, status: 'Awaiting review' })}><strong>{pending.length}</strong><span>Awaiting review</span></a>
-        <a href={ledgerLink('records', { ...filters, status: 'Approved' })}><strong>{verified.length}</strong><span>Internally approved</span></a>
-      </div>
-      <div className="data-entry-home-actions"><Button onClick={() => { window.location.hash = ledgerLink('add-record', filters); }}><FilePlus2 size={16} aria-hidden="true" /> Add a record</Button>
-        <a href={ledgerLink('records', filters)}>Activity records <ArrowRight size={15} aria-hidden="true" /></a>
-        {savedDraft && <a href={ledgerLink('add-record', filters)}>Continue saved draft <ArrowRight size={15} aria-hidden="true" /></a>}
-      </div>
-    </section>
+  return <div className="data-entry-overview">
+    <div className="data-entry-summary-grid" aria-label="Reporting summary">
+      {summaryCards.map(({ label, value, note, icon: Icon, href, tone }) => <a className="data-entry-summary-card" data-tone={tone} href={href} key={label}>
+        <span className="data-entry-summary-label">{label}<Icon size={20} aria-hidden="true" /></span>
+        <strong className="data-entry-summary-value">{value}</strong>
+        <span className="data-entry-summary-note">{note}<span className="data-entry-summary-arrow" aria-hidden="true"><ChevronRight size={18} /></span></span>
+      </a>)}
+    </div>
 
-    <section className="data-entry-task-card">
-      <div className="data-entry-task-heading"><div><ClipboardList size={18} aria-hidden="true" /><h3>Collection tasks</h3></div><a href={ledgerLink('add-record', filters)}>New record <ArrowRight size={15} aria-hidden="true" /></a></div>
-      {!tasks.length ? <div className="data-entry-empty"><p>No records need action for this period.</p><Button variant="secondary" onClick={() => { window.location.hash = ledgerLink('add-record', filters); }}>Add activity data</Button></div> : <div className="data-entry-task-list">{tasks.map(row => {
-        const isReturned = row.status === 'Returned';
-        const isDraft = row.status === 'Draft' || row.status === 'Estimated';
-        const needsEvidence = !row.evidence;
-        const status = isReturned ? 'Correction required' : needsEvidence ? 'Evidence required' : isDraft ? 'Draft' : 'Awaiting verification';
-        const taskFilters = { ...filters, status: row.status, evidence: '' };
-        const recordHref = `${ledgerLink('records', taskFilters)}&record=${encodeURIComponent(row.id)}`;
-        return <a className="data-entry-task-row" key={row.id} href={recordHref}>
-          <span className="data-entry-task-copy"><strong>{row.category ?? row.sourceLabel ?? sourceFor(row).name}</strong><span>{row.id} · {siteFor(row).name} · {scopeName(sourceFor(row).scope)}</span>{isReturned && row.reviewFeedback && <small><RotateCcw size={13} aria-hidden="true" /> {row.reviewFeedback}</small>}</span>
-          <Status tone={isReturned ? 'error' : needsEvidence || isDraft ? 'warning' : 'info'}>{status}</Status>
-        </a>;
-      })}</div>}
+    <section className="data-entry-attention-card" aria-labelledby="data-entry-attention-title">
+      <header className="data-entry-attention-heading">
+        <div><h2 id="data-entry-attention-title">Work requiring attention</h2><p>{attention.length} {attention.length === 1 ? 'record' : 'records'}</p></div>
+        <a className="action action--secondary" href={ledgerLink('records', filters)}>View all records <ArrowRight size={16} aria-hidden="true" /></a>
+      </header>
+      {!attention.length ? <div className="data-entry-attention-empty"><p>Nothing needs attention right now.</p><a className="action action--primary" href={ledgerLink('add-record', filters)}>Add a record</a></div> : <div className="data-entry-attention-table-wrap">
+        <table className="data-entry-attention-table">
+          <thead><tr><th scope="col">Activity / source</th><th scope="col">Site</th><th scope="col">Period</th><th scope="col">Quantity</th><th scope="col">Status</th><th scope="col">Next action owner</th><th scope="col"><span className="visually-hidden">Open record</span></th></tr></thead>
+          <tbody>{attention.map(row => {
+            const source = sourceFor(row);
+            const owner = row.status === 'Returned' ? 'Data Entry' : row.status === 'Awaiting review' ? 'Reviewer' : 'Data Entry';
+            const statusLabel = row.status === 'Returned' ? 'Returned' : row.status === 'Draft' || row.status === 'Estimated' ? row.status : !row.evidence ? 'Evidence needed' : row.status;
+            return <tr key={row.id}>
+              <td><a className="data-entry-record-link" href={recordHref(row, filters)}><strong>{row.category ?? row.sourceLabel ?? source.name}</strong><span>{scopeName(source.scope)} · {row.id}</span></a>{row.status === 'Returned' && row.reviewFeedback && <small className="data-entry-row-feedback"><RotateCcw size={13} aria-hidden="true" />{row.reviewFeedback}</small>}</td>
+              <td>{siteFor(row).name}</td><td>{row.date.slice(0, 7)}</td>
+              <td>{ledgerNumber(activityQuantityFor(row).value)} {activityQuantityFor(row).unit}</td>
+              <td><Status tone={row.status === 'Returned' ? 'warning' : row.status === 'Draft' || row.status === 'Estimated' || !row.evidence ? 'warning' : 'info'}>{statusLabel}</Status></td>
+              <td>{owner}</td>
+              <td><a className="data-entry-open-record" href={recordHref(row, filters)} aria-label={`Open ${row.id}`}><ChevronRight size={19} aria-hidden="true" /></a></td>
+            </tr>;
+          })}</tbody>
+        </table>
+      </div>}
+      <footer className="data-entry-attention-footer">Showing {attention.length ? `1–${attention.length} of ${attention.length}` : '0 records'}</footer>
     </section>
   </div>;
 }

@@ -85,6 +85,18 @@ export const sourceFor = (row: DemoRecord) => ledgerSources.find(source => sourc
 export const siteFor = (row: DemoRecord) => ledgerSites.find(site => site.id === row.site) ?? ({ id: row.site, name: row.site, code: '', location: '', organisation: '', status: 'Active' } as const);
 export const tonnesFor = (row: DemoRecord, basis: LedgerFilters['basis']) =>
   basis === 'market' && sourceFor(row).scope === 'scope2' ? row.market : row.location;
+const demoActivityFactors: Record<DemoRecord['source'], { unit: string; tonnesPerUnit: number }> = {
+  fuel: { unit: 'L', tonnesPerUnit: 0.00268 }, fleet: { unit: 'L', tonnesPerUnit: 0.00268 },
+  grid: { unit: 'kWh', tonnesPerUnit: 0.00045 }, heat: { unit: 'MWh', tonnesPerUnit: 0.2 },
+  freight: { unit: 'tonne-km', tonnesPerUnit: 0.0001 }, materials: { unit: 'kg', tonnesPerUnit: 0.0005 },
+  travel: { unit: 'km', tonnesPerUnit: 0.00018 }, waste: { unit: 'kg', tonnesPerUnit: 0.00045 },
+};
+/** Actual entered quantities take precedence; demo-only records get a stable quantity from their emissions. */
+export function activityQuantityFor(row: DemoRecord) {
+  const fallback = demoActivityFactors[row.source];
+  if (row.quantity != null) return { value: row.quantity, unit: row.unit ?? fallback.unit };
+  return { value: Math.round(row.location / fallback.tonnesPerUnit), unit: row.unit ?? fallback.unit };
+}
 export const ledgerNumber = new Intl.NumberFormat('en', { maximumFractionDigits: 3 }).format;
 const asMillis = (amount: number) => Math.round(amount * 1000);
 const asTonnes = (amount: number) => amount / 1000;
@@ -242,14 +254,14 @@ export const ledgerLink = (page: string, filters: LedgerFilters) =>
 export function downloadLedger(rows: DemoRecord[], filters: LedgerFilters, filing = false, excluded: DemoRecord[] = [], filingState?: 'Final' | 'Provisional') {
   const escape = (value: unknown) => `"${String(value ?? '').replaceAll('"', '""')}"`;
   const csv = [
-    ['Record', 'Date', 'Organisation', 'Facility', 'Source', 'Scope', 'Scope 3 category', 'Scope 2 basis', 'tCO2e', 'Biogenic CO2 memo t', 'Status', 'Evidence', 'Evidence filename', 'Calculation method', 'Factor reference', 'Run', 'Reporting context', 'Dataset'],
+    ['Record', 'Date', 'Organisation', 'Facility', 'Source', 'Scope', 'Scope 3 category', 'Activity quantity', 'Unit', 'Scope 2 basis', 'tCO2e', 'Biogenic CO2 memo t', 'Status', 'Evidence', 'Evidence filename', 'Calculation method', 'Factor reference', 'Run', 'Reporting context', 'Dataset'],
     ...rows.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name, scopeName(sourceFor(row).scope),
-      sourceFor(row).category, filters.basis, tonnesFor(row, filters.basis), row.biogenicMemo, row.status, row.evidence ? 'Linked' : 'Missing', row.evidenceName ?? '', row.method, sourceFor(row).factor + ' v1', row.run,
+      sourceFor(row).category, activityQuantityFor(row).value, activityQuantityFor(row).unit, filters.basis, tonnesFor(row, filters.basis), row.biogenicMemo, row.status, row.evidence ? 'Linked' : 'Missing', row.evidenceName ?? '', row.method, sourceFor(row).factor + ' v1', row.run,
       `${filingState ? filingState + ' · ' : ''}${filters.from || filters.year + '-01-01'} to ${filters.to || filters.year + '-12-31'}`, 'Inventory data']),
     ...excluded.map(row => [row.id, row.date, siteFor(row).organisation, siteFor(row).name, sourceFor(row).name,
-      scopeName(sourceFor(row).scope), sourceFor(row).category, filters.basis, '', '', row.status, '', '', '', '', row.run,
+      scopeName(sourceFor(row).scope), sourceFor(row).category, '', '', filters.basis, '', '', row.status, '', '', '', '', row.run,
       row.status === 'Returned' ? 'Excluded: returned' : 'Excluded: result unavailable for selected basis', 'Inventory data']),
-    ['Total', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', '', filingState, 'Inventory data'],
+    ['Total', '', '', '', '', '', '', '', '', filters.basis, sumTonnes(rows, filters.basis), '', '', '', '', '', '', '', filingState, 'Inventory data'],
   ].map(row => row.map(escape).join(',')).join('\r\n');
   const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
   const link = document.createElement('a');

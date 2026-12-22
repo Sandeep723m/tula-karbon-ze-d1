@@ -70,9 +70,9 @@
   background: var(--glass-face);
 }
 [data-dashboard] .overview-controls { gap: 8px; }
-[data-dashboard] .overview-controls .action { border-radius: var(--radius-pill); }
-[data-dashboard] .overview-controls .action--secondary { background: var(--glass-face); }
-[data-dashboard] .overview-controls .action--secondary:hover { background: var(--surface-page); }
+[data-dashboard] .overview-controls .action { border-radius: var(--radius-control); }
+[data-dashboard] .overview-controls .action--primary { border-color:var(--action-primary); background:var(--action-primary); color:var(--surface-page); }
+[data-dashboard] .overview-controls .action--secondary { border-color:var(--border-control); background:var(--surface-page); color:var(--text-primary); }
 [data-dashboard] .role-workflow {
   padding: clamp(16px, 2vw, 26px);
   border: 1px solid var(--glass-edge);

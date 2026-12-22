@@ -45,13 +45,13 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   const scope2 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope2');
   const scope1 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope1');
   const highlightMetrics = [
-    { label: 'Scope 1 · Direct', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope1(records), 'location'), scope: 'scope1' as const },
-    { label: 'Scope 2 · Location', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope2(records), 'location'), scope: 'scope2' as const },
+    { label: 'Scope 1 · Direct', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope1(records), 'location'), scope: 'scope1' as const, glass: 'purple' as const },
+    { label: 'Scope 2 · Location', unit: 'tCO₂e', value: (records: DemoRecord[]) => sumTonnes(scope2(records), 'location'), scope: 'scope2' as const, glass: 'neutral' as const },
     { label: 'Scope 2 · Market', unit: 'tCO₂e', value: () => {
       const records = scopeTotals.find(item => item.scope === 'scope2')?.rows ?? [];
       return records.some(row => row.market === undefined) ? undefined : sumTonnes(records, 'market');
-    } },
-    { label: 'Biogenic CO₂ memo', unit: 'tCO₂', value: memoTotal },
+    }, glass: 'orange' as const },
+    { label: 'Biogenic CO₂ memo', unit: 'tCO₂', value: memoTotal, glass: 'neutral' as const },
   ];
   const monthlyScope1 = data.monthly.map(month => ({ period: month.month, value: month.scope1 }));
   const missingMarket = filters.basis === 'market' && selected.some(row => sourceFor(row).scope === 'scope2' && tonnesFor(row, 'market') === undefined);
@@ -95,7 +95,7 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
             <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
           </div>
-          <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>
+          {role === 'Tenant Admin' ? <ActionLink variant="secondary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink> : <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>}
         </div>
       </div>
     </section>
@@ -103,11 +103,11 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
       {!!filters.scope && <div className="scope-filter-context" role="status">
         {scopeName(filters.scope as typeof ledgerScopes[number])} filter active · Gross emissions and charts reflect this scope; scope highlights remain available for comparison.
       </div>}
-      <section className="annual-highlights analytics-panel-shell" aria-labelledby="annual-highlights-title">
-        <div className="highlights-panel analytics-panel">
+      <section className="annual-highlights overview-highlights" aria-labelledby="annual-highlights-title">
+        <div className="highlights-panel">
           <h2 id="annual-highlights-title">Carbon emissions highlights</h2>
           <dl className="highlights-grid">
-            {highlightMetrics.map(({ label, unit, value, scope }) => <HighlightMetric key={label} label={label} unit={unit}
+            {highlightMetrics.map(({ label, unit, value, scope, glass }) => <HighlightMetric key={label} label={label} unit={unit} glass={glass}
               current={scope ? value(scopeTotals.find(item => item.scope === scope)?.rows ?? []) : value(rows)}
               previous={scope && comparison ? value(reportingRows(filterLedger(allRows, { ...comparison, scope, category: '' }), filters.basis)) : previousRows.length ? value(previousRows) : undefined}
               onClick={scope ? () => setActiveScope(scope) : undefined} />)}
@@ -153,9 +153,9 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   </>;
 }
 
-function HighlightMetric({ label, unit, current, previous, onClick }: { label: string; unit: string; current?: number; previous?: number; onClick?: () => void }) {
+function HighlightMetric({ label, unit, current, previous, onClick, glass = 'neutral' }: { label: string; unit: string; current?: number; previous?: number; onClick?: () => void; glass?: 'neutral' | 'purple' | 'orange' }) {
   const delta = current !== undefined && previous !== undefined ? Math.round((current - previous) * 1000) / 1000 : undefined;
-  return <div className={`highlight-metric${onClick ? ' is-drilldown' : ''}`}>
+  return <div className={`highlight-metric${onClick ? ' is-drilldown' : ''}`} data-glass={glass}>
     <dt>{label}{onClick && <button type="button" className="highlight-scope-trigger" aria-haspopup="dialog" aria-label={`Open ${label} breakdown`} onClick={onClick}><span aria-hidden="true">↗</span></button>}</dt>
     <dd>
       <div className="highlight-reading">
@@ -236,7 +236,7 @@ export function Trends({ rows: selected, allRows, filters, closed, stale, scenar
   const deltaPct = priorTotal ? delta / priorTotal * 100 : null;
   const previousLabel = comparison?.from ? `${comparison.from.slice(0, 4)} comparison` : `FY ${comparison?.year ?? filters.year - 1}`;
   const scopeColors: Record<string, string> = { scope1: 'var(--scope-1)', scope2: 'var(--scope-2)', scope3: 'var(--scope-3)' };
-  const statusColors: Record<string, string> = { Approved: 'var(--status-success)', 'Awaiting review': 'var(--status-warning)', Estimated: 'var(--status-info)', Draft: 'var(--status-inactive)', Returned: 'var(--status-error)' };
+  const statusColors: Record<string, string> = { Approved: 'var(--status-success)', 'Awaiting review': 'var(--status-info)', Estimated: 'var(--status-warning)', Draft: 'var(--status-inactive)', Returned: 'var(--status-warning)' };
   const makeSeries = (records: DemoRecord[], key: 'scope' | 'site' | 'source', basis: LedgerFilters['basis']) => {
     const groups = key === 'scope' ? ledgerScopes.map(id => ({ id, label: scopeName(id), match: (row: DemoRecord) => sourceFor(row).scope === id })) :
       key === 'site' ? ledgerSites.map(site => ({ id: site.id, label: site.name, match: (row: DemoRecord) => row.site === site.id })) :

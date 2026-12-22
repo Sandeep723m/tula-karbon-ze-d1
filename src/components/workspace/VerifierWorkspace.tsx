@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, CheckCircle2, FileText, ListFilter, Search, ShieldCheck, X } from 'lucide-react';
-import { ledgerNumber, ledgerSites, scopeName, siteFor, sourceFor, tonnesFor, type DemoRecord, type LedgerFilters, type LedgerStatus } from '../../data/demoLedger';
+import { AlertTriangle, BarChart3, Check, CheckCircle2, ChevronRight, Clock3, FileText, List, ListFilter, Search, ShieldCheck, X } from 'lucide-react';
+import { activityQuantityFor, ledgerLink, ledgerNumber, ledgerSites, scopeName, siteFor, sourceFor, sumTonnes, tonnesFor, type DemoRecord, type LedgerFilters, type LedgerStatus } from '../../data/demoLedger';
 import { Button, Status } from './Controls';
 
 const storageKey = 'tula-verifier-workspace-v1';
@@ -27,24 +27,40 @@ export function VerifierHome({ rows, filters }: { rows: DemoRecord[]; filters: L
   const state = loadState();
   const awaitingRows = rows.filter(row => row.status === 'Awaiting review').sort((a, b) => b.date.localeCompare(a.date));
   const awaiting = awaitingRows.length;
-  const returned = rows.filter(row => row.status === 'Returned').length;
-  const verified = rows.filter(row => row.status === 'Approved').length;
+  const returnedRows = rows.filter(row => row.status === 'Returned').sort((a, b) => b.date.localeCompare(a.date));
+  const returned = returnedRows.length;
   const inReview = state.inReview.filter(id => rows.some(row => row.id === id && row.status === 'Awaiting review')).length;
-  return <div className="verifier-home">
-    <section className="verifier-home-card">
-      <div className="verifier-home-heading"><div><span className="verifier-kicker"><ShieldCheck size={16} aria-hidden="true" /> Internal review</span><h2>Records to review</h2><p>{filters.year} · {new Set(rows.map(row => row.site)).size} facilities in this view</p></div><Status tone={awaiting ? 'warning' : 'success'}>{awaiting ? 'Review in progress' : 'Queue clear'}</Status></div>
-      <div className="verifier-home-stats"><a href="#review"><strong>{awaiting}</strong><span>Awaiting review</span></a><a href="#review"><strong>{inReview}</strong><span>In review</span></a><a href="#review"><strong>{returned}</strong><span>Returned</span></a><a href="#review"><strong>{verified}</strong><span>Approved</span></a></div>
-      <div className="verifier-home-queue" aria-label="Priority records awaiting internal review">
-        {awaitingRows.slice(0, 4).map(row => <a className="verifier-home-queue-row" key={row.id} href={`#review?record=${encodeURIComponent(row.id)}`}>
-          <span><strong>{row.category ?? row.sourceLabel ?? sourceFor(row).name}</strong><small>{row.id} · {siteFor(row).name} · {scopeName(sourceFor(row).scope)}</small></span>
-          <span className="verifier-home-queue-state"><Status tone={row.evidence ? 'info' : 'warning'}>{row.evidence ? 'Ready to review' : 'Evidence missing'}</Status><span aria-hidden="true">→</span></span>
-        </a>)}
-        {!awaitingRows.length && <p className="verifier-empty" role="status">No records awaiting review.</p>}
-      </div>
-      <div className="verifier-home-next"><strong>{awaiting ? 'Review the next submitted record' : 'Queue clear'}</strong><a href="#review">{awaiting ? 'Open review queue' : 'View review history'} <span aria-hidden="true">→</span></a></div>
+  const attentionRows = [...awaitingRows, ...returnedRows].sort((a, b) => b.date.localeCompare(a.date));
+  const cards = [
+    { label: 'Assigned emissions', value: <>{ledgerNumber(sumTonnes(rows, filters.basis))} <small>tCO₂e</small></>, note: 'Current reporting period', icon: BarChart3, href: ledgerLink('records', filters) },
+    { label: 'Records', value: rows.length, note: 'Across accessible sites', icon: List, href: ledgerLink('records', filters) },
+    { label: 'Awaiting review', value: awaiting, note: `${inReview} currently in review`, icon: Clock3, href: '#review' },
+    { label: 'Open corrections', value: returned, note: returned ? 'Requires attention' : 'No corrections requested', icon: AlertTriangle, href: ledgerLink('records', { ...filters, status: 'Returned' }) },
+  ];
+  return <div className="reviewer-overview">
+    <header className="reviewer-overview-header"><div><h2>Internal review</h2><p>FY {filters.year} · {new Set(rows.map(row => row.site)).size} accessible sites</p></div><a className="action action--primary" href="#review">Open review queue <ArrowRightIcon /></a></header>
+    <div className="data-entry-summary-grid reviewer-summary-grid-cards" aria-label="Review summary">
+      {cards.map(({ label, value, note, icon: Icon, href }) => <a className="data-entry-summary-card reviewer-summary-card" href={href} key={label}>
+        <span className="data-entry-summary-label">{label}<Icon size={20} aria-hidden="true" /></span>
+        <strong className="data-entry-summary-value">{value}</strong>
+        <span className="data-entry-summary-note">{note}<span className="data-entry-summary-arrow" aria-hidden="true"><ChevronRight size={18} /></span></span>
+      </a>)}
+    </div>
+    <section className="data-entry-attention-card reviewer-attention-card" aria-labelledby="reviewer-attention-title">
+      <header className="data-entry-attention-heading"><div><h2 id="reviewer-attention-title">Work requiring attention</h2><p>{attentionRows.length} {attentionRows.length === 1 ? 'record' : 'records'}</p></div><a className="action action--secondary" href="#records">View all records <ChevronRight size={16} aria-hidden="true" /></a></header>
+      {!attentionRows.length ? <div className="data-entry-attention-empty"><p>The review queue is clear.</p><a className="action action--secondary" href="#records">View review history</a></div> : <div className="data-entry-attention-table-wrap"><table className="data-entry-attention-table"><thead><tr><th scope="col">Activity / source</th><th scope="col">Site</th><th scope="col">Period</th><th scope="col">Quantity</th><th scope="col">Status</th><th scope="col">Next action owner</th><th scope="col"><span className="visually-hidden">Open record</span></th></tr></thead>
+        <tbody>{attentionRows.slice(0, 8).map(row => {
+          const source = sourceFor(row);
+          const returnedRecord = row.status === 'Returned';
+          const activityQuantity = activityQuantityFor(row);
+          return <tr key={row.id}><td><a className="data-entry-record-link" href={`#review?record=${encodeURIComponent(row.id)}`}><strong>{row.category ?? row.sourceLabel ?? source.name}</strong><span>{scopeName(source.scope)} · {row.id}</span></a></td><td>{siteFor(row).name}</td><td>{row.date.slice(0, 7)}</td><td>{ledgerNumber(activityQuantity.value)} {activityQuantity.unit}</td><td><Status tone={returnedRecord ? 'warning' : row.evidence ? 'info' : 'warning'}>{returnedRecord ? 'Returned' : row.evidence ? 'Awaiting review' : 'Evidence missing'}</Status></td><td>{returnedRecord ? 'Data Entry' : 'Reviewer'}</td><td><a className="data-entry-open-record" href={`#review?record=${encodeURIComponent(row.id)}`} aria-label={`Review ${row.id}`}><ChevronRight size={19} aria-hidden="true" /></a></td></tr>;
+        })}</tbody></table></div>}
+      <footer className="data-entry-attention-footer">Showing {attentionRows.length ? `1–${Math.min(8, attentionRows.length)} of ${attentionRows.length}` : '0 records'}</footer>
     </section>
   </div>;
 }
+
+function ArrowRightIcon() { return <ChevronRight size={17} aria-hidden="true" />; }
 
 export function VerifierWorkspace({ rows, filters, onChangeStatus }: { rows: DemoRecord[]; filters: LedgerFilters; onChangeStatus: (id: string, status: LedgerStatus, feedback?: string) => void }) {
   const [state, setState] = useState<VerifierState>(loadState);
@@ -140,7 +156,7 @@ export function VerifierWorkspace({ rows, filters, onChangeStatus }: { rows: Dem
       <div className="verifier-queue-list">{orderedRows.slice(0, 100).map(row => {
         const source = sourceFor(row);
         const stateLabel = state.inReview.includes(row.id) && row.status === 'Awaiting review' ? 'In review' : row.status === 'Approved' ? 'Approved' : row.status === 'Awaiting review' ? 'Awaiting review' : row.status;
-        const tone = row.status === 'Approved' ? 'success' : row.status === 'Returned' ? 'error' : row.status === 'Draft' || row.status === 'Estimated' ? 'warning' : 'info';
+        const tone = row.status === 'Approved' ? 'success' : row.status === 'Returned' ? 'warning' : row.status === 'Draft' ? 'inactive' : row.status === 'Estimated' ? 'warning' : 'info';
         return <button type="button" key={row.id} className="verifier-queue-row" aria-current={selectedId === row.id ? 'true' : undefined} onClick={() => startReview(row)}>
           <span className="verifier-queue-main"><strong>{row.category ?? row.sourceLabel ?? source.name}</strong><span>{row.id} · {siteFor(row).name} · {scopeName(source.scope)}</span></span><span className="verifier-queue-meta"><Status tone={tone}>{stateLabel}</Status><span>Period {row.periodStart ?? row.date}</span></span>
         </button>;
@@ -151,8 +167,8 @@ export function VerifierWorkspace({ rows, filters, onChangeStatus }: { rows: Dem
     <dialog ref={detailDialog} className="workspace-dialog verifier-detail-dialog" aria-labelledby="verifier-detail-title" onCancel={event => { event.preventDefault(); setSelectedId(''); setConcernOpen(false); }}>
       <div className="verifier-detail-dialog-header"><span>Internal record review</span><Button variant="tertiary" aria-label="Close record review" onClick={() => { setSelectedId(''); setConcernOpen(false); }}><X size={18} aria-hidden="true" /> Close</Button></div>
       {!selected ? <div className="verifier-detail-empty"><FileText size={28} aria-hidden="true" /><strong>Select a record to review</strong><span>Check its values, evidence and calculation basis in one place.</span></div> : <>
-        <div className="verifier-detail-heading"><div><span>{selected.id} · {siteFor(selected).name}</span><h2 id="verifier-detail-title">{selected.category ?? selected.sourceLabel ?? sourceFor(selected).name}</h2></div><Status tone={selected.status === 'Approved' ? 'success' : selected.status === 'Returned' ? 'error' : 'warning'}>{state.inReview.includes(selected.id) && selected.status === 'Awaiting review' ? 'In review' : selected.status === 'Approved' ? 'Approved' : selected.status === 'Awaiting review' ? 'Awaiting review' : selected.status}</Status></div>
-        <div className="verifier-record-evidence-grid"><article><h3>Submitted activity</h3><dl><div><dt>Facility</dt><dd>{siteFor(selected).name}</dd></div><div><dt>Source</dt><dd>{selected.sourceLabel ?? sourceFor(selected).name}</dd></div><div><dt>Scope</dt><dd>{scopeName(sourceFor(selected).scope)}</dd></div><div><dt>Activity date</dt><dd>{selected.periodStart ?? selected.date}{selected.periodEnd ? ` – ${selected.periodEnd}` : ''}</dd></div><div><dt>Submitted by</dt><dd>{selected.status === 'Awaiting review' || selected.status === 'Returned' ? 'Site Data Entry' : 'Tenant Admin'}</dd></div><div><dt>Activity quantity</dt><dd>{selected.quantity === undefined ? 'Not recorded' : `${ledgerNumber(selected.quantity)} ${selected.unit ?? ''}`}</dd></div><div><dt>Estimated emissions</dt><dd>{tonnesFor(selected, filters.basis) === undefined ? 'Unavailable' : `${ledgerNumber(tonnesFor(selected, filters.basis) ?? 0)} tCO₂e`}</dd></div></dl></article>
+        <div className="verifier-detail-heading"><div><span>{selected.id} · {siteFor(selected).name}</span><h2 id="verifier-detail-title">{selected.category ?? selected.sourceLabel ?? sourceFor(selected).name}</h2></div><Status tone={selected.status === 'Approved' ? 'success' : selected.status === 'Returned' ? 'warning' : selected.status === 'Draft' ? 'inactive' : selected.status === 'Awaiting review' ? 'info' : 'warning'}>{state.inReview.includes(selected.id) && selected.status === 'Awaiting review' ? 'In review' : selected.status === 'Approved' ? 'Approved' : selected.status === 'Awaiting review' ? 'Awaiting review' : selected.status}</Status></div>
+        <div className="verifier-record-evidence-grid"><article><h3>Submitted activity</h3><dl><div><dt>Facility</dt><dd>{siteFor(selected).name}</dd></div><div><dt>Source</dt><dd>{selected.sourceLabel ?? sourceFor(selected).name}</dd></div><div><dt>Scope</dt><dd>{scopeName(sourceFor(selected).scope)}</dd></div><div><dt>Activity date</dt><dd>{selected.periodStart ?? selected.date}{selected.periodEnd ? ` – ${selected.periodEnd}` : ''}</dd></div><div><dt>Submitted by</dt><dd>{selected.status === 'Awaiting review' || selected.status === 'Returned' ? 'Site Data Entry' : 'Tenant Admin'}</dd></div><div><dt>Activity quantity</dt><dd>{ledgerNumber(activityQuantityFor(selected).value)} {activityQuantityFor(selected).unit}</dd></div><div><dt>Estimated emissions</dt><dd>{tonnesFor(selected, filters.basis) === undefined ? 'Unavailable' : `${ledgerNumber(tonnesFor(selected, filters.basis) ?? 0)} tCO₂e`}</dd></div></dl></article>
           <article className="verifier-evidence-card"><h3>Supporting evidence</h3><div className="verifier-evidence-preview"><FileText aria-hidden="true" /><strong>{selected.evidence ? selected.evidenceName ?? 'Evidence linked to record' : 'No evidence attached'}</strong><span>{selected.evidence ? 'File preview is unavailable.' : 'Missing evidence is a verification concern.'}</span></div><h3>Calculation &amp; factor</h3><dl><div><dt>Method</dt><dd>{selected.method}</dd></div><div><dt>Factor reference</dt><dd>{sourceFor(selected).factor}</dd></div><div><dt>Calculation revision</dt><dd>{selected.run}</dd></div><div><dt>Quality flag</dt><dd>{selected.status === 'Estimated' ? 'Estimated record' : !selected.evidence ? 'Evidence missing' : 'No automatic flag'}</dd></div></dl></article></div>
         {selected.status === 'Returned' && selected.reviewFeedback && <div className="verifier-return-history"><AlertTriangle size={17} aria-hidden="true" /><span><strong>Previous concern</strong>{selected.reviewFeedback}</span></div>}
         {selected.status === 'Awaiting review' && <section className="verifier-checklist"><div className="verifier-panel-heading"><div><h3>Review checklist</h3><p>Complete each check before approving the accepted revision.</p></div><Status tone={checks.every(Boolean) ? 'success' : 'warning'}>{checks.filter(Boolean).length} of {checklistLabels.length} checked</Status></div><div className="verifier-checklist-items">{checklistLabels.map((label, index) => <label key={label}><input type="checkbox" checked={checks[index] ?? false} onChange={event => setCheck(index, event.target.checked)} /><span>{label}</span></label>)}</div>

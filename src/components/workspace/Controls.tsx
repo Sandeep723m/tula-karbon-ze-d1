@@ -40,8 +40,11 @@ export function SelectField({ label, children, ...props }: SelectHTMLAttributes<
   return <label className="control"><span>{label}</span><select {...props}>{children}</select></label>;
 }
 
-export function Status({ tone, children }: { tone: 'success' | 'warning' | 'error' | 'info' | 'inactive'; children: ReactNode }) {
-  return <span className="status" data-tone={tone}><span aria-hidden="true" />{children}</span>;
+export type StatusTone = 'success' | 'warning' | 'error' | 'info' | 'inactive';
+export type StatusVariant = 'badge' | 'subtle' | 'plain';
+
+export function Status({ tone, variant = 'badge', children }: { tone: StatusTone; variant?: StatusVariant; children: ReactNode }) {
+  return <span className="status" data-tone={tone} data-variant={variant}><span aria-hidden="true" />{children}</span>;
 }
 
 export function PageLoading() {
