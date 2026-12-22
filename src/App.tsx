@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, Building2, Check, ChevronDown, ChevronRight, ClipboardList, FileCheck2, Gauge, ListFilter, LogOut, Moon, Search, ShieldCheck, Sun, Upload, Users, Workflow } from 'lucide-react';
+import { Activity, Bell, Building2, CalendarDays, Check, ChevronDown, ChevronRight, ClipboardList, FileCheck2, Gauge, Leaf, ListFilter, LogOut, Menu, Moon, Search, ShieldCheck, Sun, Upload, Users, Workflow, X } from 'lucide-react';
 import logo from './assets/Untitled Design (2).png';
 import darkLogo from './assets/Tula Carbon Logo with White Wordmark.png';
 import { aggregateLedger, demoDataEntrySiteIds, filterLedger, filtersFromParams, ledgerSites, ledgerSources, reportingYearForRecord, siteFor, sumTonnes, type DemoRecord, type LedgerStatus } from './data/demoLedger';
@@ -28,6 +28,7 @@ export default function App() {
     catch { return false; }
   });
   const [headerScrolled, setHeaderScrolled] = useState(() => window.scrollY > 10);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [page, setPage] = useState<Page>(pageFromLocation);
   const [filters, setFilters] = useState(() => filtersFromParams(new URLSearchParams(window.location.hash.split('?')[1])));
   const [filtersExpanded, setFiltersExpanded] = useState(false);
@@ -195,6 +196,7 @@ export default function App() {
     if (roleUsesReviewScenarios && !currentRoleUsesReviewScenarios && workflowScenario === 'live') applyReviewerVerifierScenario('mixed');
     setRole(next);
     setProfileMenuOpen(false);
+    setMobileMenuOpen(false);
     requestAnimationFrame(() => profileTrigger.current?.focus());
     if (!pagesForProfile(next).has(page)) {
       setPage('overview');
@@ -446,11 +448,14 @@ export default function App() {
       event.preventDefault();
       main.current?.focus();
     }}>Skip to content</a>
-    <header className="workspace-header" data-scrolled={headerScrolled ? 'true' : undefined}>
+    <header className="workspace-header" data-scrolled={headerScrolled ? 'true' : undefined} data-mobile-open={mobileMenuOpen ? 'true' : undefined}>
       <div className="workspace-width header-inner">
         <a className="brand" href="#overview" aria-label="Tula Carbon home">
           <img src={dark ? darkLogo : logo} alt="" />
         </a>
+        <button type="button" className="mobile-menu-toggle" aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'} aria-expanded={mobileMenuOpen} aria-controls="mobile-navigation-panel" onClick={() => setMobileMenuOpen(open => !open)}>
+          {mobileMenuOpen ? <X size={21} aria-hidden="true" /> : <Menu size={21} aria-hidden="true" />}
+        </button>
         <nav className="icon-nav" aria-label="Workspace navigation">
           <a className="icon-nav-item" href="#overview" aria-label={role === 'Reviewer' ? 'Review home' : role === 'Verifier' ? 'Verification home' : 'Overview'} title={role === 'Reviewer' ? 'Review home' : role === 'Verifier' ? 'Verification home' : 'Overview'} aria-current={page === 'overview' ? 'page' : undefined}><Gauge size={19}/></a>
           {visibleSections.map(group => {
@@ -489,6 +494,29 @@ export default function App() {
           </Button>
         </div>
       </div>
+      {mobileMenuOpen && <div id="mobile-navigation-panel" className="mobile-menu-panel" onKeyDown={event => {
+        if (event.key === 'Escape') { setMobileMenuOpen(false); document.querySelector<HTMLButtonElement>('.mobile-menu-toggle')?.focus(); }
+      }}>
+        <div className="mobile-menu-intro"><span>Workspace menu</span><strong>{organisationSetup.name}</strong></div>
+        <nav className="mobile-menu-routes" aria-label="All workspace pages">
+          <a className="mobile-menu-route" href="#overview" aria-current={page === 'overview' ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}><Gauge size={17} aria-hidden="true" /><span>{role === 'Reviewer' ? 'Review home' : role === 'Verifier' ? 'Verification home' : 'Overview'}</span></a>
+          {visibleSections.map(group => <section className="mobile-menu-group" key={group.label} aria-label={group.label}>
+            <h2>{group.label}</h2>
+            {group.pages.map(([id, label]) => {
+              const Icon = id === 'sites' || id === 'organisation' ? Building2 : id === 'sources' || id === 'factors' ? Leaf : id === 'documents' || id === 'records' ? ClipboardList : id === 'quality' || id === 'reconciliation' ? Activity : id === 'calculations' || id === 'add-record' ? Upload : id === 'trends' ? Workflow : id === 'review' || id === 'queries' || id === 'evidence' ? ShieldCheck : id === 'filings' || id === 'close' ? FileCheck2 : id === 'periods' ? CalendarDays : Users;
+              return <a className="mobile-menu-route" key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}><Icon size={17} aria-hidden="true"/><span>{label}</span></a>;
+            })}
+          </section>)}
+          <a className="mobile-menu-route" href="#notifications" aria-current={page === 'notifications' ? 'page' : undefined} onClick={() => setMobileMenuOpen(false)}><Bell size={17} aria-hidden="true"/><span>Notifications</span>{notificationsUnread > 0 && <b>{notificationsUnread}</b>}</a>
+        </nav>
+        <div className="mobile-menu-tools">
+          <h2>Account &amp; tools</h2>
+          <label className="mobile-menu-role"><span>Workspace role</span><select value={role} onChange={event => changeRole(event.target.value as DemoRole)}>{demoProfiles.map(profile => <option key={profile} value={profile}>{roleLabel(profile)}</option>)}</select></label>
+          <Button variant="secondary" onClick={() => { setMobileMenuOpen(false); setPaletteOpen(true); }}><Search size={17} aria-hidden="true"/>Search</Button>
+          <Button variant="secondary" aria-pressed={dark} onClick={() => setDark(value => !value)}>{dark ? <Sun size={17} aria-hidden="true"/> : <Moon size={17} aria-hidden="true"/>}{dark ? 'Light appearance' : 'Dark appearance'}</Button>
+          <Button variant="secondary" className="mobile-menu-signout" onClick={() => { setMobileMenuOpen(false); signOut(); }}><LogOut size={17} aria-hidden="true"/>Sign out</Button>
+        </div>
+      </div>}
       {section && <nav className="context-tabs" aria-label={`${section.label} navigation`} key={section.label}>
         {visibleSections.find(group => group.label === section.label)?.pages.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>{label}</a>)}
       </nav>}
