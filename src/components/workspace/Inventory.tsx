@@ -114,15 +114,16 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
           </dl>
         </div>
       </section>
-      <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)} />
-      <div ref={charts} className="overview-chart-grid" data-in-view={chartsInView}>
-        <section className="workspace-section overview-analysis analytics-panel-shell">
-          <div className="analytics-panel">
-            <EmissionsChart key={JSON.stringify(filters)} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1} />
-          </div>
-        </section>
-        <EmissionTimeline data={data} key={JSON.stringify(filters)} />
-      </div>
+      <EmissionsBento data={data} filters={filters} key={JSON.stringify(filters)}>
+        <div ref={charts} className="overview-chart-grid" data-in-view={chartsInView}>
+          <section className="workspace-section overview-analysis analytics-panel-shell">
+            <div className="analytics-panel">
+              <EmissionsChart key={JSON.stringify(filters)} title="Scope 1 by month" periodLabel="Month" columns series={monthlyScope1} />
+            </div>
+          </section>
+          <EmissionTimeline data={data} key={JSON.stringify(filters)} />
+        </div>
+      </EmissionsBento>
       <dialog ref={scopeDialog} className="workspace-dialog scope-breakdown-dialog" aria-labelledby="scope-breakdown-title"
         onClose={() => setActiveScope(null)}>
         {activeScope && (() => {

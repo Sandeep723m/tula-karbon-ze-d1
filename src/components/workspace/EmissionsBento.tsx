@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type RefObject } from 'react';
+import { useId, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type RefObject } from 'react';
 import { motion, useInView, useReducedMotion } from 'motion/react';
 import { DEMO_DASHBOARD_METRICS } from '../../data/emissionsData';
 import { ledgerLink, ledgerNumber, type LedgerFilters } from '../../data/demoLedger';
@@ -18,7 +18,7 @@ const number = ledgerNumber;
 const shareLabelWithDecimal = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
 
-export function EmissionsBento({ data, filters }: { data: YearEmissionsData; filters: LedgerFilters }) {
+export function EmissionsBento({ data, filters, children }: { data: YearEmissionsData; filters: LedgerFilters; children?: ReactNode }) {
   const footprintFill = useId();
   const footprintCard = useRef<HTMLElement>(null);
   const footprintInView = useInView(footprintCard, { once: true, amount: 0.25 });
@@ -187,6 +187,7 @@ export function EmissionsBento({ data, filters }: { data: YearEmissionsData; fil
         </figure>
       </article>
     </div>
+    {children}
   </section>;
 }
 

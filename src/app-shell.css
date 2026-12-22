@@ -1140,3 +1140,466 @@ body { background: var(--surface-canvas) !important; color: var(--text-primary);
   }
   :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content :is(.highlight-metric,.bento-card,.analytics-panel,.scope-filter-context) { background:#24222A; }
 }
+
+/* Match the default Overview navigation surfaces to the neutral glass cards. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 10px 26px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a[aria-current="page"] {
+  border-color:rgb(255 255 255 / 80%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 9%),rgb(72 65 82 / 4%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .profile-role-menu {
+  border-color:rgb(255 255 255 / 84%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 15%),rgb(72 65 82 / 8%));
+  -webkit-backdrop-filter:blur(26px) saturate(145%);
+  backdrop-filter:blur(26px) saturate(145%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 84%),0 18px 46px rgb(40 34 48 / 13%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 10%),rgb(72 65 82 / 4%));
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 8px 20px rgb(40 34 48 / 6%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle):hover:not(:disabled) {
+  border-color:rgb(255 255 255 / 94%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 14%),rgb(72 65 82 / 7%));
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 10px 26px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] .profile-role-menu {
+  border-color:rgb(255 255 255 / 84%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 15%),rgb(72 65 82 / 8%));
+  -webkit-backdrop-filter:blur(26px) saturate(145%);
+  backdrop-filter:blur(26px) saturate(145%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 10%),rgb(72 65 82 / 4%));
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 8px 20px rgb(40 34 48 / 6%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle),
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 10px 26px rgb(0 0 0 / 18%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) { background:#24222A; }
+}
+
+/* Scrolled Overview header glass, matching the card and control surfaces. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] {
+  border-bottom:1px solid rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%)) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:0 10px 26px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] {
+  border-bottom-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%)) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:0 10px 26px rgb(0 0 0 / 18%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4 !important;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] { background:#24222A !important; }
+}
+
+/* Keep the default center navigation free of a filled surface. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:transparent;
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .profile-role-menu {
+  border-color:rgb(255 255 255 / 88%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 88%),rgb(255 248 243 / 70%));
+  -webkit-backdrop-filter:blur(22px) saturate(130%);
+  backdrop-filter:blur(22px) saturate(130%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 92%),0 20px 56px rgb(70 45 80 / 18%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] :is(.icon-nav,.context-tabs) {
+  border-color:transparent;
+  background:transparent;
+  -webkit-backdrop-filter:none;
+  backdrop-filter:none;
+  box-shadow:none;
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .profile-role-menu {
+  border-color:rgb(255 255 255 / 20%);
+  background:linear-gradient(145deg,rgb(53 49 61 / 94%),rgb(34 31 41 / 88%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 12%),0 20px 56px rgb(0 0 0 / 34%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-dashboard]) .workspace-header .profile-role-menu {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#FFFFFF;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .profile-role-menu { background:#24222A; }
+}
+
+/* Default center menu: light grey liquid glass matching the role and icon controls. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 10px 26px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header[data-scrolled="true"] :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 10px 26px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 10px 26px rgb(0 0 0 / 18%);
+}
+
+/* Neutral Overview highlight cards: subtle grey liquid glass. */
+#root:has(.workspace-main[data-dashboard]) .dashboard-content .highlight-metric[data-glass="neutral"] {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 12px 30px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content .highlight-metric[data-glass="neutral"] {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 12px 30px rgb(0 0 0 / 20%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-dashboard]) .dashboard-content .highlight-metric[data-glass="neutral"] {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content .highlight-metric[data-glass="neutral"] { background:#24222A; }
+}
+
+/* Emissions at a glance cards: match the neutral highlight glass surface. */
+#root:has(.workspace-main[data-dashboard]) .dashboard-content .bento-card {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 12px 30px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content .bento-card {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 12px 30px rgb(0 0 0 / 20%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-dashboard]) .dashboard-content .bento-card {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content .bento-card { background:#24222A; }
+}
+
+/* Keep the monthly Scope 1 and timeline charts within Emissions at a glance. */
+#root:has(.workspace-main[data-dashboard]) .workspace-bento > .overview-chart-grid {
+  margin-top:20px;
+}
+
+/* Keep Emissions at a glance neutral and use the same glass fill on its chart cards. */
+#root:has(.workspace-main[data-dashboard]) .dashboard-content .workspace-bento {
+  background:var(--surface-canvas);
+}
+#root:has(.workspace-main[data-dashboard]) .dashboard-content .overview-chart-grid .analytics-panel {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 12px 30px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content .overview-chart-grid .analytics-panel {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 12px 30px rgb(0 0 0 / 20%);
+}
+
+/* Remove the section-wide panel; keep the individual Emissions at a glance cards. */
+#root:has(.workspace-main[data-dashboard]) .dashboard-content .workspace-bento {
+  border:0;
+  background:transparent !important;
+  box-shadow:none;
+}
+
+/* Remove the purple ambient spread from the Overview page canvas. */
+#root:has(.workspace-main[data-dashboard])::before {
+  background:
+    radial-gradient(ellipse 38% 19% at 62% 15%,rgb(255 132 24 / 43%),transparent 88%),
+    radial-gradient(ellipse 48% 18% at 43% 3%,rgb(255 177 71 / 27%),transparent 90%),
+    radial-gradient(ellipse 40% 22% at 100% 18%,rgb(255 171 57 / 35%),transparent 88%),
+    radial-gradient(ellipse 42% 22% at 100% 55%,rgb(255 173 72 / 20%),transparent 90%),
+    radial-gradient(ellipse 50% 35% at 2% 26%,rgb(255 255 255 / 94%),transparent 90%),
+    #F9F7FA;
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard])::before {
+  background:
+    radial-gradient(ellipse 38% 30% at 70% 20%,rgb(255 149 41 / 10%),transparent 88%),
+    radial-gradient(ellipse 40% 24% at 100% 55%,rgb(255 149 41 / 6%),transparent 88%),
+    radial-gradient(ellipse 50% 44% at 2% 30%,rgb(255 255 255 / 3%),transparent 90%),
+    #17151C;
+}
+
+/* Overview period badges and secondary actions use subtle grey liquid glass. */
+#root:has(.workspace-main[data-dashboard]) .dashboard-content :is(.dashboard-period,.year-comparison) {
+  border:1px solid rgb(255 255 255 / 86%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 84%),0 6px 16px rgb(40 34 48 / 5%);
+}
+#root:has(.workspace-main[data-dashboard]) .dashboard-content :is(.overview-record-actions .reporting-filter-trigger,.overview-controls .action--secondary) {
+  border-color:rgb(255 255 255 / 86%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  color:var(--overview-ink);
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 84%),0 8px 20px rgb(40 34 48 / 6%);
+}
+#root:has(.workspace-main[data-dashboard]) .dashboard-content :is(.overview-record-actions .reporting-filter-trigger,.overview-controls .action--secondary):hover:not(:disabled) {
+  border-color:rgb(255 255 255 / 96%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 15%),rgb(72 65 82 / 8%));
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .dashboard-content :is(.dashboard-period,.year-comparison,.overview-record-actions .reporting-filter-trigger,.overview-controls .action--secondary) {
+  border-color:rgb(255 255 255 / 24%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  color:var(--overview-ink);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 8px 20px rgb(0 0 0 / 18%);
+}
+
+/* Hovered center-menu items get a distinct glass highlight. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+#root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 86%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 52%),rgb(72 65 82 / 9%));
+  color:var(--action-primary);
+  -webkit-backdrop-filter:blur(16px) saturate(145%);
+  backdrop-filter:blur(16px) saturate(145%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 88%),0 4px 12px rgb(40 34 48 / 9%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 25%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 16%),rgb(65 61 72 / 28%));
+  color:var(--overview-ink);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 18%),0 4px 12px rgb(0 0 0 / 18%);
+}
+
+/* Blend menu hover and active highlights into the surrounding glass. */
+#root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+#root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 64%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 27%),rgb(72 65 82 / 9%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 62%),0 3px 9px rgb(40 34 48 / 5%);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item[aria-current="page"],
+#root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a[aria-current="page"] {
+  border-color:rgb(255 255 255 / 72%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 38%),rgb(72 65 82 / 10%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 72%),0 4px 10px rgb(40 34 48 / 6%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 20%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 10%),rgb(65 61 72 / 24%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 12%),0 3px 9px rgb(0 0 0 / 12%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .icon-nav-item[aria-current="page"],
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-dashboard]) .workspace-header .context-tabs a[aria-current="page"] {
+  border-color:rgb(255 255 255 / 24%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 15%),rgb(65 61 72 / 28%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 16%),0 4px 10px rgb(0 0 0 / 14%);
+}
+
+/* Keep header menus, role switcher, and icon controls consistent on every page and role. */
+#root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 10px 26px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+#root:has(.workspace-main[data-role]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 64%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 27%),rgb(72 65 82 / 9%));
+  color:var(--action-primary);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 62%),0 3px 9px rgb(40 34 48 / 5%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item[aria-current="page"],.context-tabs a[aria-current="page"]) {
+  border-color:rgb(255 255 255 / 72%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 38%),rgb(72 65 82 / 10%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 72%),0 4px 10px rgb(40 34 48 / 6%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .profile-role-menu {
+  border-color:rgb(255 255 255 / 88%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 88%),rgb(255 248 243 / 70%));
+  -webkit-backdrop-filter:blur(22px) saturate(130%);
+  backdrop-filter:blur(22px) saturate(130%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 92%),0 20px 56px rgb(70 45 80 / 18%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle) {
+  border-color:rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 10%),rgb(72 65 82 / 4%));
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 82%),0 8px 20px rgb(40 34 48 / 6%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle):hover:not(:disabled) {
+  border-color:rgb(255 255 255 / 94%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 14%),rgb(72 65 82 / 7%));
+}
+#root:has(.workspace-main[data-role]) .workspace-header[data-scrolled="true"] {
+  border-bottom:1px solid rgb(255 255 255 / 82%);
+  background:linear-gradient(145deg,rgb(72 65 82 / 11%),rgb(72 65 82 / 5%)) !important;
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:0 10px 26px rgb(40 34 48 / 7%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+  border-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%));
+  -webkit-backdrop-filter:blur(24px) saturate(140%);
+  backdrop-filter:blur(24px) saturate(140%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 13%),0 10px 26px rgb(0 0 0 / 18%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header .icon-nav-item:hover:not([aria-current="page"]),
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header .context-tabs a:hover:not([aria-current="page"]) {
+  border-color:rgb(255 255 255 / 20%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 10%),rgb(65 61 72 / 24%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 12%),0 3px 9px rgb(0 0 0 / 12%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item[aria-current="page"],.context-tabs a[aria-current="page"]) {
+  border-color:rgb(255 255 255 / 24%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 15%),rgb(65 61 72 / 28%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 16%),0 4px 10px rgb(0 0 0 / 14%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header[data-scrolled="true"] {
+  border-bottom-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(65 61 72 / 42%),rgb(42 39 49 / 30%)) !important;
+  box-shadow:0 10px 26px rgb(0 0 0 / 18%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header .profile-role-menu {
+  border-color:rgb(255 255 255 / 20%);
+  background:linear-gradient(145deg,rgb(53 49 61 / 94%),rgb(34 31 41 / 88%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 12%),0 20px 56px rgb(0 0 0 / 34%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.profile-role-menu,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) { background:#24222A; }
+}
+
+/* Normalize header and menu glass so it reads the same over every page canvas. */
+#root:has(.workspace-main[data-role]) .workspace-header,
+#root:has(.workspace-main[data-role]) .workspace-header[data-scrolled="true"] {
+  border-bottom:1px solid rgb(255 255 255 / 78%);
+  background:linear-gradient(145deg,rgb(246 244 248 / 74%),rgb(224 221 231 / 56%)) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(140%);
+  backdrop-filter:blur(26px) saturate(140%);
+  box-shadow:0 8px 24px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs) {
+  border-color:rgb(255 255 255 / 84%);
+  background:linear-gradient(145deg,rgb(246 244 248 / 74%),rgb(224 221 231 / 56%));
+  -webkit-backdrop-filter:blur(24px) saturate(142%);
+  backdrop-filter:blur(24px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 86%),0 10px 26px rgb(40 34 48 / 7%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .header-actions :is(.profile-menu-trigger,.palette-trigger,.header-notifications,.theme-toggle) {
+  border-color:rgb(255 255 255 / 84%);
+  background:linear-gradient(145deg,rgb(246 244 248 / 74%),rgb(224 221 231 / 56%));
+  -webkit-backdrop-filter:blur(22px) saturate(142%);
+  backdrop-filter:blur(22px) saturate(142%);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 86%),0 8px 20px rgb(40 34 48 / 6%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item:hover:not([aria-current="page"]),.context-tabs a:hover:not([aria-current="page"])) {
+  border-color:rgb(255 255 255 / 86%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 48%),rgb(224 221 231 / 42%));
+  color:var(--action-primary);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 90%),0 4px 12px rgb(40 34 48 / 8%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item[aria-current="page"],.context-tabs a[aria-current="page"]) {
+  border-color:rgb(255 255 255 / 90%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 60%),rgb(224 221 231 / 48%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 92%),0 4px 12px rgb(40 34 48 / 9%);
+}
+#root:has(.workspace-main[data-role]) .workspace-header .icon-nav-item:focus-visible {
+  outline:2px solid color-mix(in srgb,var(--action-primary) 55%,white);
+  outline-offset:2px;
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header,
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header[data-scrolled="true"] {
+  border-bottom-color:rgb(255 255 255 / 22%);
+  background:linear-gradient(145deg,rgb(50 47 57 / 88%),rgb(34 32 41 / 80%)) !important;
+  box-shadow:0 8px 24px rgb(0 0 0 / 20%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+  border-color:rgb(255 255 255 / 24%);
+  background:linear-gradient(145deg,rgb(50 47 57 / 88%),rgb(34 32 41 / 80%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 15%),0 10px 26px rgb(0 0 0 / 22%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item:hover:not([aria-current="page"]),.context-tabs a:hover:not([aria-current="page"])) {
+  border-color:rgb(255 255 255 / 24%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 18%),rgb(50 47 57 / 72%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 18%),0 4px 12px rgb(0 0 0 / 16%);
+}
+:root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav-item[aria-current="page"],.context-tabs a[aria-current="page"]) {
+  border-color:rgb(255 255 255 / 28%);
+  background:linear-gradient(145deg,rgb(255 255 255 / 22%),rgb(50 47 57 / 72%));
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / 20%),0 4px 12px rgb(0 0 0 / 18%);
+}
+@media (prefers-reduced-transparency: reduce) {
+  #root:has(.workspace-main[data-role]) .workspace-header,
+  #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) {
+    -webkit-backdrop-filter:none;
+    backdrop-filter:none;
+    background:#F2F0F4 !important;
+  }
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header,
+  :root[data-color-mode="dark"] #root:has(.workspace-main[data-role]) .workspace-header :is(.icon-nav,.context-tabs,.header-actions .profile-menu-trigger,.header-actions .palette-trigger,.header-actions .header-notifications,.header-actions .theme-toggle) { background:#24222A !important; }
+}
