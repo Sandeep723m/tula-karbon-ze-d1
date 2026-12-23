@@ -18,12 +18,6 @@ const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
-const overviewInsights = [
-  'Review the largest emission sources for reduction opportunities.',
-  'Compare Scope 2 methods and resolve any differences.',
-  'Check supporting evidence before approving records.',
-];
-
 export function Overview({ page, data, rows: selected, allRows, filters, closed, stale, scenario, role = 'Tenant Admin', onFilterChange }: {
   page: DashboardPage; data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[];
   filters: LedgerFilters; closed: boolean; stale: boolean; scenario: ApprovalScenario; role?: DemoRole; onFilterChange: (filters: LedgerFilters) => void;
@@ -36,11 +30,6 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
     if (activeScope) scopeDialog.current?.showModal();
   }, [activeScope]);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const timer = window.setInterval(() => setActiveInsight(index => (index + 1) % overviewInsights.length), 4200);
-    return () => window.clearInterval(timer);
-  }, []);
   const rows = reportingRows(selected, filters.basis);
   const selectedTotal = rows.length ? sumTonnes(rows, filters.basis) : 0;
   const scopeTotals = ledgerScopes.map(scope => {
@@ -51,6 +40,35 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   const comparison = comparisonFilters(filters);
   const previousRows = comparison ? reportingRows(filterLedger(allRows, comparison), filters.basis) : [];
   const previousTotal = previousRows.length ? sumTonnes(previousRows, filters.basis) : undefined;
+  const siteContributions = ledgerSites.map(site => {
+    const siteRows = rows.filter(row => row.site === site.id);
+    const comparisonRows = previousRows.filter(row => row.site === site.id);
+    return {
+      name: site.name,
+      total: sumTonnes(siteRows, filters.basis),
+      reduction: sumTonnes(comparisonRows, filters.basis) - sumTonnes(siteRows, filters.basis),
+    };
+  }).sort((a, b) => b.total - a.total);
+  const topSite = siteContributions[0] ?? { name: 'Your site', total: 0, reduction: 0 };
+  const largestReduction = [...siteContributions].filter(site => site.reduction > 0).sort((a, b) => b.reduction - a.reduction)[0];
+  const topSource = ledgerSources.map(source => ({
+    name: source.name,
+    total: sumTonnes(rows.filter(row => sourceFor(row).id === source.id), filters.basis),
+  })).sort((a, b) => b.total - a.total)[0] ?? { name: 'Reported activity', total: 0 };
+  const formatInsightAmount = (value: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 0 }).format(value);
+  const overviewInsights = [
+    `${topSite.name} contributes ${selectedTotal ? Math.round(topSite.total / selectedTotal * 100) : 0}% of reported emissions.`,
+    largestReduction
+      ? `${largestReduction.name} reduced emissions by ${formatInsightAmount(largestReduction.reduction)} tCO₂e vs comparison.`
+      : `${topSite.name} contributes ${formatInsightAmount(topSite.total)} tCO₂e this year.`,
+    `${topSource.name} is a key emissions contributor across sites.`,
+    `Review ${topSource.name} at ${topSite.name} for reduction potential.`,
+  ];
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setActiveInsight(index => (index + 1) % overviewInsights.length), 4200);
+    return () => window.clearInterval(timer);
+  }, []);
   const memoTotal = (records: DemoRecord[]) =>
     records.reduce((sum, row) => sum + Math.round((row.biogenicMemo ?? 0) * 1000), 0) / 1000;
   const scope2 = (records: DemoRecord[]) => records.filter(row => sourceFor(row).scope === 'scope2');
