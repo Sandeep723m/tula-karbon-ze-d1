@@ -18,6 +18,11 @@ const axisNumber = new Intl.NumberFormat('en', { notation: 'compact' }).format;
 const signedPercent = new Intl.NumberFormat('en', {
   style: 'percent', maximumFractionDigits: 1, signDisplay: 'exceptZero',
 }).format;
+const overviewInsights = [
+  'Review the largest emission sources for reduction opportunities.',
+  'Compare Scope 2 methods and resolve any differences.',
+  'Check supporting evidence before approving records.',
+];
 
 export function Overview({ page, data, rows: selected, allRows, filters, closed, stale, scenario, role = 'Tenant Admin', onFilterChange }: {
   page: DashboardPage; data: YearEmissionsData; rows: DemoRecord[]; allRows: DemoRecord[];
@@ -26,10 +31,16 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
   const charts = useRef<HTMLDivElement>(null);
   const scopeDialog = useRef<HTMLDialogElement>(null);
   const [activeScope, setActiveScope] = useState<'scope1' | 'scope2' | null>(null);
+  const [activeInsight, setActiveInsight] = useState(0);
   useEffect(() => {
     if (activeScope) scopeDialog.current?.showModal();
   }, [activeScope]);
   const chartsInView = useInView(charts, { once: true, amount: 'some' });
+  useEffect(() => {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const timer = window.setInterval(() => setActiveInsight(index => (index + 1) % overviewInsights.length), 4200);
+    return () => window.clearInterval(timer);
+  }, []);
   const rows = reportingRows(selected, filters.basis);
   const selectedTotal = rows.length ? sumTonnes(rows, filters.basis) : 0;
   const scopeTotals = ledgerScopes.map(scope => {
@@ -90,6 +101,12 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
           description="Resolve returned records or missing results for the selected reporting basis."
           action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} /> :
           <EmptyInventory allRows={allRows} filters={filters} page={page} setupProgress={scenario === 'day-one' ? `0 of ${ledgerSites.length} facilities set up` : undefined} setupAction={{ href: '#sites', label: 'Manage facilities' }} />}
+        {!!rows.length && <article className="overview-ai-insight" aria-labelledby="overview-ai-insight-title">
+          <div className="overview-ai-insight-heading"><h3 id="overview-ai-insight-title">AI Insights</h3></div>
+          <div className="overview-ai-insight-list">
+            <p key={activeInsight}><span aria-hidden="true">✦</span>{overviewInsights[activeInsight]}</p>
+          </div>
+        </article>}
         <div className="overview-controls">
           <div className="overview-record-actions">
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
