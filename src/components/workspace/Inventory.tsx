@@ -93,9 +93,9 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
         <div className="overview-controls">
           <div className="overview-record-actions">
             <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
-            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
+            {role === 'Tenant Admin' ? <ActionLink variant="secondary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink> : <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>}
           </div>
-          {role === 'Tenant Admin' ? <ActionLink variant="secondary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink> : <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>}
+          <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
         </div>
       </div>
     </section>
