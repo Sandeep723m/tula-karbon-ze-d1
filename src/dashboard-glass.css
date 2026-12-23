@@ -328,3 +328,83 @@
   [data-dashboard] .role-workflow-heading { align-items: flex-start; flex-direction: column; }
   [data-dashboard] .role-workflow-steps { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Keep the overview's comparison cards aligned and give the hourly heatmap its own peer slot. */
+[data-dashboard] .bento-grid {
+  grid-template-areas:
+    "breakdown share context"
+    "journey sources activity"
+    "footprint footprint peak";
+}
+[data-dashboard] .bento-activity { display:flex; flex-direction:column; }
+[data-dashboard] .bento-activity > ul { flex:1; }
+[data-dashboard] .bento-activity li { min-height:34px; padding-block:7px; align-items:center; }
+[data-dashboard] .bento-activity .action { align-self:flex-start; margin-top:10px; }
+[data-dashboard] .bento-peak-hours { grid-area:peak; min-width:0; display:flex; flex-direction:column; }
+[data-dashboard] .bento-peak-hours-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:24px; }
+[data-dashboard] .bento-peak-hours-header h3 { margin:0; }
+[data-dashboard] .bento-peak-hours-header .control { flex:0 1 112px; min-width:0; }
+[data-dashboard] .bento-peak-hours-header .control > span:first-child {
+  position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden;
+  clip:rect(0 0 0 0); clip-path:inset(50%); white-space:nowrap;
+}
+[data-dashboard] .bento-peak-hours-header select { width:100%; min-width:0; }
+[data-dashboard] .peak-hours-chart { display:grid; flex:1; min-height:0; grid-template-columns:29px minmax(0,1fr); grid-template-rows:minmax(0,1fr) auto; gap:0 10px; align-items:stretch; }
+[data-dashboard] .peak-hours-days,
+[data-dashboard] .peak-hours-plot { display:grid; grid-template-rows:repeat(var(--peak-days, 7), minmax(22px,1fr)); gap:clamp(6px,.75vw,10px); }
+[data-dashboard] .peak-hours-days { display:grid; grid-template-rows:repeat(var(--peak-days, 7), minmax(22px,1fr)); gap:clamp(6px,.75vw,10px); }
+[data-dashboard] .peak-hours-days { color:var(--text-secondary); font-size:var(--font-overline); line-height:1; }
+[data-dashboard] .peak-hours-days span { display:flex; align-items:center; }
+[data-dashboard] .peak-hours-plot { min-width:0; }
+[data-dashboard] .peak-hours-row { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:3px; min-width:0; }
+[data-dashboard] .peak-hours-row span { min-width:0; min-height:22px; border:1px solid color-mix(in srgb,var(--surface-page) 75%,transparent); border-radius:6px; background:color-mix(in srgb,var(--brand-purple) 10%,var(--surface-page)); }
+[data-dashboard] .peak-hours-row [data-level="1"] { background:color-mix(in srgb,var(--brand-purple) 17%,var(--surface-page)); }
+[data-dashboard] .peak-hours-row [data-level="2"] { background:color-mix(in srgb,var(--brand-purple) 34%,var(--surface-page)); }
+[data-dashboard] .peak-hours-row [data-level="3"] { background:color-mix(in srgb,var(--brand-purple) 52%,var(--surface-page)); }
+[data-dashboard] .peak-hours-row [data-level="4"] { background:color-mix(in srgb,var(--brand-orange) 62%,var(--brand-purple)); }
+[data-dashboard] .peak-hours-row [data-level="5"] { background:color-mix(in srgb,var(--brand-orange) 82%,var(--surface-page)); }
+[data-dashboard] .peak-hours-times { display:grid; grid-template-columns:repeat(8,minmax(0,1fr)); gap:3px; grid-column:2; margin-top:12px; color:var(--text-secondary); font-size:clamp(8px,.66vw,10px); line-height:1.1; text-align:center; }
+[data-dashboard] .peak-hours-legend { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:10px; margin-top:24px; color:var(--text-secondary); font-size:var(--font-caption); }
+[data-dashboard] .peak-hours-gradient { height:9px; border-radius:99px; background:linear-gradient(90deg,color-mix(in srgb,var(--brand-purple) 12%,var(--surface-page)),color-mix(in srgb,var(--brand-purple) 55%,var(--brand-orange)),color-mix(in srgb,var(--brand-orange) 82%,var(--surface-page))); }
+[data-dashboard] .bento-peak-hours[data-period="workweek"] { --peak-days:5; }
+[data-dashboard] .bento-peak-hours[data-period="weekend"] { --peak-days:2; }
+@media (max-width:960px) {
+  [data-dashboard] .bento-grid {
+    grid-template-areas:
+      "breakdown share"
+      "breakdown context"
+      "journey journey"
+      "sources activity"
+      "footprint peak";
+  }
+}
+@media (max-width:560px) {
+  [data-dashboard] .bento-grid {
+    grid-template-areas:
+      "breakdown"
+      "journey"
+      "share"
+      "context"
+      "sources"
+      "activity"
+      "footprint"
+      "peak";
+  }
+  [data-dashboard] .peak-hours-times { font-size:9px; }
+}
+
+/* Translucent controls sit naturally on the Overview's ambient glass canvas. */
+#root:has(.workspace-main[data-dashboard]) .workspace-main[data-dashboard] :is(.control select, .action--secondary) {
+  border-color:color-mix(in srgb,var(--border-control) 76%,transparent);
+  background-color:color-mix(in srgb,var(--surface-page) 38%,transparent);
+  -webkit-backdrop-filter:blur(12px) saturate(125%);
+  backdrop-filter:blur(12px) saturate(125%);
+  box-shadow:inset 0 1px 0 color-mix(in srgb,var(--surface-page) 52%,transparent);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-main[data-dashboard] :is(.control select, .action--secondary):is(:hover, :focus-visible) {
+  border-color:color-mix(in srgb,var(--action-primary) 28%,var(--border-control));
+  background-color:color-mix(in srgb,var(--surface-page) 54%,transparent);
+}
+#root:has(.workspace-main[data-dashboard]) .workspace-main[data-dashboard] :is(.control select, .action--secondary):active:not(:disabled) {
+  background-color:color-mix(in srgb,var(--surface-page) 64%,transparent);
+}

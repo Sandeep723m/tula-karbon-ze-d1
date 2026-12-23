@@ -9,6 +9,7 @@ import { ReductionPortfolioCard } from './ReductionPortfolioCard';
 const scopeKeys = ['scope1', 'scope2', 'scope3'] as const;
 type ScopeKey = typeof scopeKeys[number];
 type MonthSort = 'newest' | 'oldest' | 'highest';
+type PeakPeriod = 'weekly' | 'workweek' | 'weekend';
 const sortOptions = [
   { value: 'newest', label: 'Newest first' },
   { value: 'oldest', label: 'Oldest first' },
@@ -17,6 +18,16 @@ const sortOptions = [
 const number = ledgerNumber;
 const shareLabelWithDecimal = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 }).format;
 const scopeLabel = (key: ScopeKey) => `Scope ${key.slice(-1)}`;
+const peakEmissionHours = [
+  { day: 'Mon', values: [1, 1, 2, 2, 2, 4, 2, 1] },
+  { day: 'Tue', values: [1, 1, 2, 2, 3, 4, 3, 1] },
+  { day: 'Wed', values: [1, 1, 2, 3, 3, 3, 2, 1] },
+  { day: 'Thu', values: [1, 1, 2, 2, 3, 3, 2, 1] },
+  { day: 'Fri', values: [1, 2, 4, 4, 5, 5, 4, 2] },
+  { day: 'Sat', values: [1, 2, 4, 5, 5, 4, 3, 1] },
+  { day: 'Sun', values: [1, 1, 2, 3, 3, 2, 2, 1] },
+];
+const peakHours = ['12AM', '3AM', '6AM', '9AM', '12PM', '3PM', '6PM', '9PM'];
 
 export function EmissionsBento({ data, filters, children }: { data: YearEmissionsData; filters: LedgerFilters; children?: ReactNode }) {
   const footprintFill = useId();
@@ -27,6 +38,7 @@ export function EmissionsBento({ data, filters, children }: { data: YearEmission
   const reduceMotion = useReducedMotion();
   const [scope, setScope] = useState<'all' | ScopeKey>('all');
   const [monthSort, setMonthSort] = useState<MonthSort>('newest');
+  const [peakPeriod, setPeakPeriod] = useState<PeakPeriod>('weekly');
   const [hoveredMonth, setHoveredMonth] = useState<number | null>(null);
   const [selectedMonth, setSelectedMonth] = useState<number | null>(null);
   const [hoveredScope, setHoveredScope] = useState<ScopeKey | null>(null);
@@ -60,10 +72,12 @@ export function EmissionsBento({ data, filters, children }: { data: YearEmission
     const mid = (previous.x + point.x) / 2;
     return `C ${mid} ${previous.y}, ${mid} ${point.y}, ${point.x} ${point.y}`;
   }).join(' ');
-  const recentMonths = data.monthly.slice(-12);
+  const recentMonths = data.monthly.slice(-8);
   if (monthSort === 'newest') recentMonths.reverse();
   if (monthSort === 'highest') recentMonths.sort((a, b) => b.total - a.total);
   const sources = [...data.topSources].sort((a, b) => b.emissions - a.emissions).slice(0, 8);
+  const visiblePeakDays = peakPeriod === 'workweek' ? peakEmissionHours.slice(0, 5)
+    : peakPeriod === 'weekend' ? peakEmissionHours.slice(5) : peakEmissionHours;
 
   return <section className="workspace-section workspace-bento" aria-labelledby="bento-title">
     <div className="bento-heading"><h2 id="bento-title">Emissions at a glance</h2></div>
@@ -185,6 +199,26 @@ export function EmissionsBento({ data, filters, children }: { data: YearEmission
           </details>
 
         </figure>
+      </article>
+      <article className="bento-card bento-peak-hours" data-period={peakPeriod}>
+        <header className="bento-peak-hours-header">
+          <h3>Peak emission hours</h3>
+          <SelectField label="Peak emission period" aria-label="Peak emission period" value={peakPeriod} onChange={event => setPeakPeriod(event.target.value as PeakPeriod)}>
+            <option value="weekly">Weekly</option>
+            <option value="workweek">Workweek</option>
+            <option value="weekend">Weekend</option>
+          </SelectField>
+        </header>
+        <div className="peak-hours-chart" role="img" aria-label={`${peakPeriod === 'weekly' ? 'Weekly' : peakPeriod === 'workweek' ? 'Workweek' : 'Weekend'} peak emission intensity by day and time. Highest intensity is Friday and Saturday around midday.`}>
+          <div className="peak-hours-days" aria-hidden="true">{visiblePeakDays.map(({ day }) => <span key={day}>{day}</span>)}</div>
+          <div className="peak-hours-plot">
+            {visiblePeakDays.map(({ day, values }) => <div className="peak-hours-row" key={day}>
+              {values.map((level, index) => <span key={`${day}-${peakHours[index]}`} data-level={level} aria-hidden="true" />)}
+            </div>)}
+          </div>
+          <div className="peak-hours-times" aria-hidden="true">{peakHours.map(hour => <span key={hour}>{hour}</span>)}</div>
+        </div>
+        <div className="peak-hours-legend" aria-hidden="true"><span>Low</span><span className="peak-hours-gradient" /><span>High</span></div>
       </article>
     </div>
     {children}
