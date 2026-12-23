@@ -101,18 +101,21 @@ export function Overview({ page, data, rows: selected, allRows, filters, closed,
           description="Resolve returned records or missing results for the selected reporting basis."
           action={{ href: ledgerLink('records', filters), label: 'Review activity records' }} /> :
           <EmptyInventory allRows={allRows} filters={filters} page={page} setupProgress={scenario === 'day-one' ? `0 of ${ledgerSites.length} facilities set up` : undefined} setupAction={{ href: '#sites', label: 'Manage facilities' }} />}
-        {!!rows.length && <article className="overview-ai-insight" aria-labelledby="overview-ai-insight-title">
-          <div className="overview-ai-insight-heading"><h3 id="overview-ai-insight-title">AI Insights</h3></div>
-          <div className="overview-ai-insight-list">
-            <p key={activeInsight}><span aria-hidden="true">✦</span>{overviewInsights[activeInsight]}</p>
-          </div>
-        </article>}
         <div className="overview-controls">
-          <div className="overview-record-actions">
-            <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
-            {role === 'Tenant Admin' ? <ActionLink variant="secondary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink> : <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>}
+          <div className="overview-controls-top">
+            <div className="overview-record-actions">
+              <ActionLink variant="primary" href={ledgerLink('records', filters)}>View activity records</ActionLink>
+              {role === 'Tenant Admin' ? <ActionLink variant="secondary" href={ledgerLink('add-record', filters)}>Add a record</ActionLink> : <Button variant="secondary" disabled={!rows.length} onClick={() => downloadLedger(rows, filters)}>Export CSV</Button>}
+            </div>
+            <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
           </div>
-          <ReportingFilterDialog filters={filters} onChange={onFilterChange} page={page} role={role} />
+          {!!rows.length && <article className="overview-ai-insight" aria-labelledby="overview-ai-insight-title">
+            <span className="overview-ai-insight-mark" aria-hidden="true">✦</span>
+            <div className="overview-ai-insight-copy">
+              <div className="overview-ai-insight-heading"><h3 id="overview-ai-insight-title">Tula AI insight</h3></div>
+              <div className="overview-ai-insight-list"><p key={activeInsight}>{overviewInsights[activeInsight]}</p></div>
+            </div>
+          </article>}
         </div>
       </div>
     </section>
